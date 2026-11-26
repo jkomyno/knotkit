@@ -27,8 +27,8 @@ describe('subtractProjection', () => {
     const third = Float64Array.of(1, 2, 4)
     const firstDirection = Float64Array.of(1, 0, 0)
     const secondDirection = Float64Array.of(0, 1, 0)
-
     const secondSquaredNorm = subtractProjection(second, firstDirection)
+
     subtractProjection(third, firstDirection)
     const thirdSquaredNorm = subtractProjection(third, secondDirection)
     // The first vector is [2, 0, 0]. The Gram matrix is [[4, 2, 2], [2, 10, 7], [2, 7, 21]].

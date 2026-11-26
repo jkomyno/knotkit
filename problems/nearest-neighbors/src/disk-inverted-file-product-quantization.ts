@@ -81,15 +81,18 @@ export async function diskInvertedFileProductQuantization(
     (id) => centroids[assignments[id]],
   )
   const rowsById = new Uint32Array(size)
+
   for (const [row, id] of ids.entries()) {
     rowsById[id] = row
   }
+
   const residentBytes =
     ids.byteLength +
     offsets.byteLength +
     rowsById.byteLength +
     centroids.length * dimensions * Float64Array.BYTES_PER_ELEMENT +
     codes.byteLength
+
   assertResidentBudget(residentBytes, options.ramBudgetBytes)
   const file = await writeVectorRecords(vectors, dimensions, ids, options, residentBytes)
 
@@ -102,16 +105,21 @@ export async function diskInvertedFileProductQuantization(
     }: DiskProductQuantizationSearchBase & { readonly probes: number },
   ): Shortlist {
     const clusters = probeClusters(centroids, query, { k, probes })
+
     assertRerank(rerank, k, size)
     const best = topK(rerank)
+
     let quantizedCandidates = 0
+
     for (const cluster of clusters) {
       const score = codes.scorer(query, centroids[cluster])
+
       for (let row = offsets[cluster]; row < offsets[cluster + 1]; row += 1) {
         best.add(ids[row], score(ids[row]))
         quantizedCandidates += 1
       }
     }
+
     return { rows: best.neighbors().map(({ id }) => rowsById[id]), quantizedCandidates }
   }
 
@@ -124,31 +132,41 @@ export async function diskInvertedFileProductQuantization(
     }: DiskProductQuantizationSearchBase & { readonly eligibleIds: Iterable<number> },
   ): Shortlist {
     const matches = new Set<number>()
+
     for (const id of eligibleIds) {
       if (!Number.isSafeInteger(id) || id < 0 || id >= size) {
         throw invalidOptions('eligibleIds must contain indices into the original vectors')
       }
+
       matches.add(id)
     }
+
     assertRerank(rerank, k, matches.size)
+
     if (k === 0) {
       return { rows: [], quantizedCandidates: 0 }
     }
+
     if (matches.size <= rerank) {
       return { rows: Array.from(matches, (id) => rowsById[id]), quantizedCandidates: 0 }
     }
 
     const scorers = new Map<number, ReturnType<ProductCodes['scorer']>>()
     const best = topK(rerank)
+
     for (const id of matches) {
       const cluster = clusterOfRow(offsets, rowsById[id])
+
       let score = scorers.get(cluster)
+
       if (score === undefined) {
         score = codes.scorer(query, centroids[cluster])
         scorers.set(cluster, score)
       }
+
       best.add(id, score(id))
     }
+
     return { rows: best.neighbors().map(({ id }) => rowsById[id]), quantizedCandidates: matches.size }
   }
 
@@ -161,6 +179,7 @@ export async function diskInvertedFileProductQuantization(
           ? shortlistProbed(ownedQuery, searchOptions)
           : shortlistEligible(ownedQuery, searchOptions)
       const best = topK(searchOptions.k)
+
       await reader.visit(rows, (row, bytes, offset) => {
         best.add(ids[row], squaredDistance(ownedQuery, recordCoordinates(bytes, offset, dimensions)))
       })
@@ -189,13 +208,16 @@ function clusterOfRow(offsets: Uint32Array, row: number): number {
   // Find the last cluster starting at or before this row, skipping empty clusters.
   let low = 0
   let high = offsets.length - 1
+
   while (low + 1 < high) {
     const middle = low + Math.floor((high - low) / 2)
+
     if (offsets[middle] <= row) {
       low = middle
     } else {
       high = middle
     }
   }
+
   return low
 }

@@ -18,6 +18,7 @@ function bloomData(filter: object): SplitBlockBloomFilterData {
 
 function snapshot(filter: object): { readonly words: Uint32Array; readonly updateAttempts: bigint } {
   const data = bloomData(filter)
+
   return { words: data.words.slice(), updateAttempts: data.updateAttempts }
 }
 
@@ -42,11 +43,13 @@ describe('split-block Bloom filter', () => {
         expect.objectContaining({ code: 'INVALID_DIMENSION' }),
       )
     }
+
     for (const targetFalsePositiveProbability of [0, 1, Number.NaN]) {
       expect(() => stringSplitBlockBloomFilter({ expectedEntries: 8, targetFalsePositiveProbability })).toThrow(
         expect.objectContaining({ code: 'INVALID_PROBABILITY' }),
       )
     }
+
     expect(() => stringSplitBlockBloomFilter({ expectedEntries: Number.MAX_SAFE_INTEGER })).toThrow(
       expect.objectContaining({ code: 'STATE_TOO_LARGE' }),
     )
@@ -116,6 +119,7 @@ describe('split-block Bloom filter', () => {
     for (const value of [-1, 1.5, 0x1_0000_0000]) {
       expect(() => uint32.update(value)).toThrow(HashInvalidInputError)
     }
+
     for (const value of [-1n, 0x1_0000_0000_0000_0000n]) {
       expect(() => uint64.update(value)).toThrow(HashInvalidInputError)
     }
@@ -133,21 +137,25 @@ describe('split-block Bloom filter', () => {
       left.update(value)
       fresh.update(value)
     }
+
     for (const value of ['c', 'd', 'e']) {
       right.update(value)
       fresh.update(value)
     }
 
     const rightBefore = snapshot(right)
+
     left.merge(right)
 
     expect(snapshot(left)).toEqual(snapshot(fresh))
     expect(snapshot(right)).toEqual(rightBefore)
+
     for (const value of ['a', 'b', 'c', 'd', 'e']) {
       expect(left.mightContain(value)).toBe(true)
     }
 
     const selfBefore = snapshot(left)
+
     left.merge(left)
     expect(snapshot(left)).toEqual(selfBefore)
   })
@@ -155,12 +163,13 @@ describe('split-block Bloom filter', () => {
   it('folds repeatedly into a new compatible effective identity without changing the source', () => {
     const source = stringSplitBlockBloomFilter({ expectedEntries: 1_000, seed: 13n })
     const values = Array.from({ length: 200 }, (_, index) => `value-${index}`)
+
     for (const value of values) {
       source.update(value)
     }
+
     const before = snapshot(source)
     const sameSizeCopy = source.reduce(source.blockCount)
-
     const half = source.reduce(source.blockCount / 2)
     const quarter = half.reduce(half.blockCount / 2)
 
@@ -173,11 +182,13 @@ describe('split-block Bloom filter', () => {
       modelFalsePositiveProbability(quarter.updateCount, quarter.blockCount),
       13,
     )
+
     for (const value of values) {
       expect(quarter.mightContain(value)).toBe(true)
     }
 
     const freshTarget = stringSplitBlockBloomFilter({ expectedEntries: 250, seed: 13n })
+
     expect(freshTarget.blockCount).toBe(quarter.blockCount)
     expect(() => quarter.merge(freshTarget)).not.toThrow()
   })
@@ -187,6 +198,7 @@ describe('split-block Bloom filter', () => {
     const wrongSeed = stringSplitBlockBloomFilter({ expectedEntries: 500, seed: 2n })
     const wrongSize = stringSplitBlockBloomFilter({ expectedEntries: 1_000, seed: 1n })
     const wrongScalar = bytesSplitBlockBloomFilter({ expectedEntries: 500, seed: 1n })
+
     receiver.update('receiver')
     wrongSeed.update('wrong-seed')
     wrongSize.update('wrong-size')
@@ -215,6 +227,7 @@ describe('split-block Bloom filter', () => {
   it('rejects update-count overflow before changing either operand', () => {
     const receiver = stringSplitBlockBloomFilter({ expectedEntries: 8 })
     const source = stringSplitBlockBloomFilter({ expectedEntries: 8 })
+
     bloomData(receiver).updateAttempts = UINT64_MAX
     const updateBefore = snapshot(receiver)
 
@@ -246,6 +259,7 @@ describe('split-block Bloom filter', () => {
 
   it('admits a fixed seed-zero false-positive trial before and after folding', () => {
     const filter = uint32SplitBlockBloomFilter({ expectedEntries: 1_000 })
+
     for (let value = 0; value < 1_000; value += 1) {
       filter.update(value)
     }
@@ -255,12 +269,14 @@ describe('split-block Bloom filter', () => {
 
     for (const candidate of [filter, folded]) {
       let positives = 0
+
       for (let offset = 0; offset < trials; offset += 1) {
         positives += candidate.mightContain(0x8000_0000 + offset) ? 1 : 0
       }
 
       const reported = candidate.estimatedFalsePositiveProbability
       const samplingAllowance = 8 * Math.sqrt((reported * (1 - reported)) / trials) + 8 / trials
+
       expect(positives / trials).toBeLessThanOrEqual(reported + samplingAllowance)
     }
   })

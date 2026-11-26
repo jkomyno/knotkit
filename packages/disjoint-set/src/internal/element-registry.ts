@@ -75,6 +75,7 @@ export function createElementRegistry<T>(): ElementRegistry<T> {
       }
 
       const index = elements.length
+
       indexByElement.set(element, index)
       elements.push(element)
 

@@ -19,12 +19,14 @@ const partitionSignature = <T>(set: DisjointSet<T>): string => canonicalPartitio
 
 const serializedPartition = <T>(set: GrowableDisjointSet<T>) => {
   const { elements, labels } = serializeDisjointSetJson(set)
+
   return { elements, labels }
 }
 
 describe.each(factories)('serialization of %s', (_name, create) => {
   it('round-trips size, setCount, element order, and connectivity', () => {
     const set = create(['a', 'b', 'c', 'd', 'e'])
+
     set.unite('a', 'c')
     set.unite('c', 'e')
     set.unite('b', 'd')
@@ -47,6 +49,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 
   it('restores membership without promising to restore the representative', () => {
     const set = create(['a', 'b', 'c'])
+
     set.unite('a', 'b')
     set.unite('b', 'c')
 
@@ -87,6 +90,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 
   it('assigns labels from 0 in order of first appearance', () => {
     const set = create(['a', 'b', 'c', 'd'])
+
     set.unite('a', 'c')
     set.unite('b', 'd')
 
@@ -100,6 +104,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 
   it('labels every element of a fully merged structure 0', () => {
     const set = create(['a', 'b', 'c'])
+
     set.unite('a', 'b')
     set.unite('b', 'c')
 
@@ -150,6 +155,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 
   it('re-serializes a restored structure identically', () => {
     const set = create(['a', 'b', 'c', 'd'])
+
     set.unite('b', 'd')
 
     const serialized = serializeDisjointSetJson(set)
@@ -177,10 +183,12 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 describe('serialization determinism', () => {
   it('produces deep-equal output for the same partition reached differently', () => {
     const left = objectDisjointSet(['a', 'b', 'c', 'd'])
+
     left.unite('a', 'c')
     left.unite('b', 'd')
 
     const right = structOfArraysDisjointSet(['a', 'b', 'c', 'd'])
+
     right.unite('d', 'b')
     right.unite('c', 'a')
 
@@ -193,6 +201,7 @@ describe('serialization determinism', () => {
   it('distinguishes different partitions of the same elements', () => {
     const left = objectDisjointSet(['a', 'b'])
     const right = objectDisjointSet(['a', 'b'])
+
     right.unite('a', 'b')
 
     expect(serializeDisjointSetJson(left)).not.toEqual(serializeDisjointSetJson(right))
@@ -202,6 +211,7 @@ describe('serialization determinism', () => {
 describe('cross-implementation restore', () => {
   it('restores one serialized value into either implementation', () => {
     const source = objectDisjointSet(['a', 'b', 'c', 'd'])
+
     source.unite('a', 'b')
     source.unite('c', 'd')
 
@@ -217,6 +227,7 @@ describe('cross-implementation restore', () => {
 
   it('carries a value serialized from the SoA layout into the object layout', () => {
     const source = structOfArraysDisjointSet([1, 2, 3, 4, 5])
+
     source.unite(1, 5)
     source.unite(2, 3)
 
@@ -228,6 +239,7 @@ describe('cross-implementation restore', () => {
 
   it('carries a value serialized from the object layout into the SoA layout', () => {
     const source = objectDisjointSet([1, 2, 3, 4, 5])
+
     source.unite(1, 5)
     source.unite(2, 3)
 
@@ -248,6 +260,7 @@ describe('cross-implementation restore', () => {
 
   it('round-trips the indexed implementation by default', () => {
     const source = indexedDisjointSet(5)
+
     source.unite(0, 4)
     source.unite(1, 3)
 
@@ -266,6 +279,7 @@ describe('cross-implementation restore', () => {
 
   it('converts an indexed structure through an explicit generic factory', () => {
     const source = indexedDisjointSet(4)
+
     source.unite(0, 3)
 
     const restored = deserializeDisjointSetJson(serializeDisjointSetJson(source), structOfArraysDisjointSet)
@@ -278,6 +292,7 @@ describe('cross-implementation restore', () => {
 describe('transport safety', () => {
   it('survives JSON round-tripping', () => {
     const set = objectDisjointSet(['a', 'b', 'c', 'd'])
+
     set.unite('a', 'c')
 
     const serialized = serializeDisjointSetJson(set)
@@ -294,6 +309,7 @@ describe('transport safety', () => {
   it('survives JSON round-tripping for object elements', () => {
     const set = objectDisjointSet([{ id: 1 }, { id: 2 }, { id: 3 }])
     const [first, second] = [...set.elements()]
+
     set.unite(first, second)
 
     const restored = deserializeDisjointSetJson(throughJson(serializeDisjointSetJson(set)))
@@ -307,6 +323,7 @@ describe('transport safety', () => {
 
   it('survives structuredClone', () => {
     const set = objectDisjointSet([1, 2, 3])
+
     set.unite(2, 3)
 
     const serialized = serializeDisjointSetJson(set)

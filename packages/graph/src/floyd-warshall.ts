@@ -50,8 +50,10 @@ export type FloydWarshallResult =
 export function floydWarshall(graph: Graph): FloydWarshallResult {
   const operation = 'floydWarshall'
   const { vertexCount, reader } = viewOf(graph, operation)
+
   assertMatrixBytes(matrixBytes(vertexCount, true), operation)
   const distance = allocate(() => new Float64Array(vertexCount * vertexCount).fill(Infinity), operation)
+
   for (let vertex = 0; vertex < vertexCount; vertex += 1) {
     distance[vertex * vertexCount + vertex] = 0
   }
@@ -61,9 +63,11 @@ export function floydWarshall(graph: Graph): FloydWarshallResult {
     reader.load(from)
     const { targets, weights, end } = reader
     const fromRow = from * vertexCount
+
     for (let index = reader.start; index < end; index += 1) {
       const cell = fromRow + targets[index]
       const weight = weights === undefined ? 1 : weights[index]
+
       if (weight < distance[cell]) {
         distance[cell] = weight
       }
@@ -72,14 +76,18 @@ export function floydWarshall(graph: Graph): FloydWarshallResult {
 
   for (let middle = 0; middle < vertexCount; middle += 1) {
     const middleRow = middle * vertexCount
+
     for (let from = 0; from < vertexCount; from += 1) {
       const fromRow = from * vertexCount
       const toMiddle = distance[fromRow + middle]
+
       if (toMiddle === Infinity) {
         continue
       }
+
       for (let to = 0; to < vertexCount; to += 1) {
         const candidate = toMiddle + distance[middleRow + to]
+
         if (candidate < distance[fromRow + to]) {
           distance[fromRow + to] = candidate
         }
@@ -110,16 +118,21 @@ export function floydWarshall(graph: Graph): FloydWarshallResult {
 function vertexOnNegativeCycle(reader: RowReader, vertexCount: number, fallback: number): number {
   const distance = new Float64Array(vertexCount)
   const parent = new Int32Array(vertexCount).fill(-1)
+
   let relaxed = -1
+
   for (let round = 0; round < vertexCount; round += 1) {
     relaxed = -1
+
     for (let from = 0; from < vertexCount; from += 1) {
       reader.load(from)
       const { targets, weights, end } = reader
       const base = distance[from]
+
       for (let index = reader.start; index < end; index += 1) {
         const to = targets[index]
         const candidate = base + (weights === undefined ? 1 : weights[index])
+
         if (candidate < distance[to]) {
           distance[to] = candidate
           parent[to] = from
@@ -134,8 +147,10 @@ function vertexOnNegativeCycle(reader: RowReader, vertexCount: number, fallback:
   }
 
   let vertex = relaxed
+
   for (let step = 0; step < vertexCount && vertex !== -1; step += 1) {
     vertex = parent[vertex]
   }
+
   return vertex === -1 ? fallback : vertex
 }

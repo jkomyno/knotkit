@@ -5,13 +5,16 @@ import type { BudgetAllocationSpec } from '../../src/index'
 function customerEdges(spec: BudgetAllocationSpec): [number, number][][] {
   const byCustomer = Array.from({ length: spec.customerCount }, () => [] as [number, number][])
   const seen = new Set<string>()
+
   for (const [channel, customer, probability] of spec.edges) {
     const key = `${channel}:${customer}`
+
     if (!seen.has(key)) {
       seen.add(key)
       byCustomer[customer].push([channel, probability])
     }
   }
+
   return byCustomer
 }
 
@@ -30,18 +33,22 @@ export function referenceValue(spec: BudgetAllocationSpec, units: ArrayLike<numb
 export function referenceOptimum(spec: BudgetAllocationSpec, budget: number): number {
   const byCustomer = customerEdges(spec)
   const units = Array.from({ length: spec.channelCount }, () => 0)
+
   let best = 0
   const visit = (channel: number, remaining: number): void => {
     if (channel === spec.channelCount) {
       best = Math.max(best, valueOver(byCustomer, units))
       return
     }
+
     for (let count = 0; count <= Math.min(spec.bounds[channel], remaining); count += 1) {
       units[channel] = count
       visit(channel + 1, remaining - count)
     }
+
     units[channel] = 0
   }
+
   visit(0, budget)
   return best
 }
@@ -64,22 +71,28 @@ export function referenceStochasticGreedy(
   const byCustomer = customerEdges(spec)
   const units = Array.from({ length: spec.channelCount }, () => 0)
   const picks: number[] = []
+
   let evaluations = 0
+
   for (let pass = 0; pass < budget && picks.length < budget; pass += 1) {
     const open = units.flatMap((count, channel) => (count < spec.bounds[channel] ? [channel] : []))
     const order = shuffled(random, open)
+
     for (let start = 0; start < order.length && picks.length < budget; start += batch) {
       const scored = order.slice(start, start + batch).map((channel) => {
         evaluations += 1
         units[channel] += 1
         const value = valueOver(byCustomer, units)
+
         units[channel] -= 1
         return [channel, value] as const
       })
       const [best] = scored.reduce((winner, candidate) => (candidate[1] > winner[1] ? candidate : winner))
+
       units[best] += 1
       picks.push(best)
     }
   }
+
   return { picks, evaluations }
 }

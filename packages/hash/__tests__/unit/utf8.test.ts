@@ -8,6 +8,7 @@ const string16bits = fc
 
 function encoded(input: string): Uint8Array {
   const chunks: number[] = []
+
   encodeUtf8(input, (bytes, length) => {
     chunks.push(...bytes.subarray(0, length))
   })
@@ -28,6 +29,7 @@ describe('encodeUtf8', () => {
       fc.property(string16bits, (input) => {
         const expected = new TextEncoder().encode(input)
         const actual = encoded(input)
+
         return actual.length === expected.length && actual.every((byte, index) => byte === expected[index])
       }),
     )

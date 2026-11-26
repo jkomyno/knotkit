@@ -28,6 +28,7 @@ const acrossBoundary: readonly TraceArrival[] = [
 
 function peakOf(kind: ClientDeciderKind, trace: readonly TraceArrival[], record = parameters): number {
   const time = scriptedClock()
+
   return replayTrace(trace, CLIENT_DECIDER_PRESETS[kind](record, time.clock), time, record).peakAdmittedWeight
 }
 
@@ -41,6 +42,7 @@ it('rejects parameters outside their bound at construction', () => {
 
   for (const values of rejected) {
     const error = captureError(() => PresetParameters.make(values))
+
     expect(error).toBeInstanceOf(PerClientRateLimitInvalidInputError)
     expect(error).toMatchObject({ moduleName: '@knotkit/problem-per-client-rate-limit', code: 'INVALID_PARAMETERS' })
   }
@@ -104,7 +106,6 @@ it('decides what an independent map of fixed-window meters decides, arrival for 
         weight: 1 + Math.floor(random() * 6),
       }
     }).toSorted((left, right) => left.at - right.at || left.key.localeCompare(right.key))
-
     const time = scriptedClock()
     const held = CLIENT_DECIDER_PRESETS['fixed-window'](parameters, time.clock)
     const handWritten = CLIENT_DECIDER_PRESETS['map-fixed-window'](parameters, time.clock)

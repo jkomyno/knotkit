@@ -24,6 +24,7 @@ export interface MinHashAccuracyOverlap {
 
 export const MINHASH_ACCURACY_OVERLAPS: readonly MinHashAccuracyOverlap[] = [64, 128, 192].map((shared) => {
   const size = (EVALUATION_CASE_SCOPE.inputSize + shared) / 2
+
   return { leftSize: size, rightSize: size, shared, jaccard: shared / (size + size - shared) }
 })
 
@@ -113,6 +114,7 @@ function baselineFor(family: EvaluationFamily, scalarKind: EvaluationScalarKind)
         'Its MinHash factory generates an unseeded numeric-only hash schedule, so it cannot match the frozen v1 schedule.',
     }
   }
+
   return {
     package: 'bloom-filters',
     version: '3.0.4',
@@ -143,6 +145,7 @@ export const EVALUATION_CASES: readonly EvaluationCase[] = EVALUATION_FAMILIES.f
 export function createScalarStream(scalarKind: EvaluationScalarKind, size = 256, offset = 0): EvaluationScalarValue[] {
   return Array.from({ length: size }, (_, index) => {
     const value = (index + offset) >>> 0
+
     switch (scalarKind) {
       case 'string':
         return `scalar-sketch-${value.toString(16).padStart(8, '0')}`
@@ -158,8 +161,10 @@ export function createScalarStream(scalarKind: EvaluationScalarKind, size = 256,
 
 export function evaluationCase(family: EvaluationFamily, scalarKind: EvaluationScalarKind): EvaluationCase {
   const value = EVALUATION_CASES.find((candidate) => candidate.family === family && candidate.scalarKind === scalarKind)
+
   if (value === undefined) {
     throw new Error(`Missing evaluation case for ${family}/${scalarKind}`)
   }
+
   return value
 }

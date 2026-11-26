@@ -17,10 +17,13 @@ export const demo: Demo = {
     const farthest = Math.max(...distributions.map(({ counts }) => counts.length - 1))
     const profiles = distributions.map(({ word, counts }) => {
       const within: number[] = []
+
       for (let distance = 0; distance <= farthest; distance += 1) {
         within.push((within[distance - 1] ?? 0) + (counts[distance] ?? 0))
       }
+
       const shares = within.map((total) => (100 * total) / reachable)
+
       return { word, shares, half: shares.findIndex((share) => share >= 50), eccentricity: counts.length - 1 }
     })
     const [chaos, order] = profiles

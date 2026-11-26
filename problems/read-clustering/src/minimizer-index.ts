@@ -40,6 +40,7 @@ export interface MinimizerIndex {
  */
 export function mapOfSetsMinimizerIndex(): MinimizerIndex {
   const postings = new Map<number, Set<number>>()
+
   let nextId = 0
   let postingCount = 0
   return Object.freeze({
@@ -52,21 +53,28 @@ export function mapOfSetsMinimizerIndex(): MinimizerIndex {
     },
     add: (keys: readonly number[]) => {
       const id = nextId
+
       nextId += 1
+
       for (const key of keys) {
         let representatives = postings.get(key)
+
         if (representatives === undefined) {
           representatives = new Set()
           postings.set(key, representatives)
         }
+
         const before = representatives.size
+
         representatives.add(id)
         postingCount += representatives.size - before
       }
+
       return id
     },
     forEachPosting: (key: number, visit: (representative: number) => void) => {
       const representatives = postings.get(key)
+
       if (representatives !== undefined) {
         for (const representative of representatives) {
           visit(representative)
@@ -83,6 +91,7 @@ export function mapOfSetsMinimizerIndex(): MinimizerIndex {
  */
 export function mapOfArraysMinimizerIndex(): MinimizerIndex {
   const postings = new Map<number, number[]>()
+
   let nextId = 0
   let postingCount = 0
   return Object.freeze({
@@ -95,9 +104,12 @@ export function mapOfArraysMinimizerIndex(): MinimizerIndex {
     },
     add: (keys: readonly number[]) => {
       const id = nextId
+
       nextId += 1
+
       for (const key of keys) {
         const representatives = postings.get(key)
+
         if (representatives === undefined) {
           postings.set(key, [id])
           postingCount += 1
@@ -106,10 +118,12 @@ export function mapOfArraysMinimizerIndex(): MinimizerIndex {
           postingCount += 1
         }
       }
+
       return id
     },
     forEachPosting: (key: number, visit: (representative: number) => void) => {
       const representatives = postings.get(key)
+
       if (representatives !== undefined) {
         for (let i = 0; i < representatives.length; i += 1) {
           visit(representatives[i])
@@ -128,6 +142,7 @@ export function mapOfArraysMinimizerIndex(): MinimizerIndex {
  */
 export function inlineSingletonMinimizerIndex(): MinimizerIndex {
   const postings = new Map<number, number | number[]>()
+
   let nextId = 0
   let postingCount = 0
   return Object.freeze({
@@ -140,9 +155,12 @@ export function inlineSingletonMinimizerIndex(): MinimizerIndex {
     },
     add: (keys: readonly number[]) => {
       const id = nextId
+
       nextId += 1
+
       for (const key of keys) {
         const representatives = postings.get(key)
+
         if (representatives === undefined) {
           postings.set(key, id)
           postingCount += 1
@@ -156,17 +174,21 @@ export function inlineSingletonMinimizerIndex(): MinimizerIndex {
           postingCount += 1
         }
       }
+
       return id
     },
     forEachPosting: (key: number, visit: (representative: number) => void) => {
       const representatives = postings.get(key)
+
       if (representatives === undefined) {
         return
       }
+
       if (typeof representatives === 'number') {
         visit(representatives)
         return
       }
+
       for (let i = 0; i < representatives.length; i += 1) {
         visit(representatives[i])
       }

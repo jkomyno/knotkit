@@ -107,6 +107,7 @@ export function metricTspInstance(options: MetricTspInstanceOptions): MetricTspI
   const sources = new Int32Array(edgeCount)
   const targets = new Int32Array(edgeCount)
   const weights = new Float64Array(edgeCount)
+
   let edge = 0
 
   for (let from = 0; from < vertexCount; from += 1) {
@@ -132,7 +133,6 @@ export function metricTspInstance(options: MetricTspInstanceOptions): MetricTspI
     weighted: true,
     edges: { sources, targets, weights },
   })
-
   const instance: MetricTspInstance = Object.freeze({
     name,
     distanceKind,

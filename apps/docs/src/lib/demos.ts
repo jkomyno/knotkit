@@ -52,6 +52,7 @@ function makeSortedSources(count: number, size: number, seed: number): MergeItem
 export function measureMergedPrefix(count: number, size: number, prefix: number, seed = 42): MergeMeasurement {
   const sources = makeSortedSources(count, size, seed)
   const pulls = Array.from({ length: count }, () => 0)
+
   let comparisons = 0
   const order: Order<MergeItem> = (self, that) => {
     comparisons += 1
@@ -73,6 +74,7 @@ export function measureMergedPrefix(count: number, size: number, prefix: number,
     sources.map((items, source) => counted(items, source)),
   )) {
     emitted.push(item)
+
     if (emitted.length === taken) {
       break
     }
@@ -82,6 +84,7 @@ export function measureMergedPrefix(count: number, size: number, prefix: number,
 
   comparisons = 0
   const materialized = sources.flat()
+
   materialized.sort(order)
 
   return {

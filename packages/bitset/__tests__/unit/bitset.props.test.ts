@@ -40,6 +40,7 @@ function applyToModel(model: Set<number>, operation: Operation): number {
   switch (operation.kind) {
     case 'add': {
       const absent = !model.has(operation.id)
+
       model.add(operation.id)
       return absent ? 1 : 0
     }
@@ -50,6 +51,7 @@ function applyToModel(model: Set<number>, operation: Operation): number {
     case 'addRange':
     case 'deleteRange': {
       let changed = 0
+
       for (let id = operation.start; id < operation.end; id += 1) {
         if (operation.kind === 'addRange') {
           if (!model.has(id)) {
@@ -66,6 +68,7 @@ function applyToModel(model: Set<number>, operation: Operation): number {
 
     case 'addAll': {
       let changed = 0
+
       for (const id of operation.ids) {
         if (!model.has(id)) {
           model.add(id)
@@ -78,17 +81,21 @@ function applyToModel(model: Set<number>, operation: Operation): number {
 
     case 'deleteAll': {
       let changed = 0
+
       for (const id of operation.ids) {
         if (model.delete(id)) {
           changed += 1
         }
       }
+
       return changed
     }
 
     case 'retainAll': {
       const keep = new Set(operation.ids)
+
       let changed = 0
+
       for (const id of Array.from(model)) {
         if (!keep.has(id)) {
           model.delete(id)
@@ -101,6 +108,7 @@ function applyToModel(model: Set<number>, operation: Operation): number {
 
     case 'clear': {
       const changed = model.size
+
       model.clear()
       return changed
     }
@@ -125,6 +133,7 @@ function applyToBitset(bitset: ReturnType<typeof roaringBitset>, operation: Oper
       return bitset.retainAll(operation.ids)
     case 'clear': {
       const removed = bitset.size
+
       bitset.clear()
       return removed
     }
@@ -207,6 +216,7 @@ function applyWideToModel(model: Set<number>, operation: WideOperation): number 
   if ('start' in operation) {
     return applyToModel(model, operation)
   }
+
   return applyToModel(model, { kind: operation.kind, ids: operation.ids })
 }
 
@@ -219,6 +229,7 @@ function applyWideToBitset(bitset: Bitset, operation: WideOperation): number {
 
   const operand =
     operation.operand === 'array' ? operation.ids : __BITSET_LAYOUTS[operation.operand]({ items: operation.ids })
+
   return bitset[operation.kind](operand)
 }
 
@@ -236,10 +247,12 @@ const comparisonPairArb: fc.Arbitrary<readonly [readonly number[], readonly numb
 
 function firstMismatch(bitset: Bitset, expected: readonly number[]): number {
   let index = 0
+
   for (const id of bitset) {
     if (id !== expected[index]) {
       return index
     }
+
     index += 1
   }
 
@@ -249,8 +262,10 @@ function firstMismatch(bitset: Bitset, expected: readonly number[]): number {
 function countAtOrBelow(ascending: readonly number[], bound: number): number {
   let lo = 0
   let hi = ascending.length
+
   while (lo < hi) {
     const mid = (lo + hi) >>> 1
+
     if (ascending[mid] <= bound) {
       lo = mid + 1
     } else {
@@ -274,7 +289,9 @@ describe.each(factories)('%s container promotion and cross-layout operands', (_,
         }
 
         const expected = sortedIds(model)
+
         expect(firstMismatch(bitset, expected)).toBe(-1)
+
         for (const probe of [0, 4_095, 4_096, 65_535, 65_536, 131_071, 131_072, WIDE_UNIVERSE]) {
           expect(bitset.has(probe)).toBe(model.has(probe))
           expect(bitset.rank(probe)).toBe(countAtOrBelow(expected, probe))
@@ -282,6 +299,7 @@ describe.each(factories)('%s container promotion and cross-layout operands', (_,
 
         const middle = expected.length >>> 1
         const ends = expected.length === 0 ? [] : [bitset.at(0), bitset.at(-1), bitset.at(middle)]
+
         expect(ends).toStrictEqual(expected.length === 0 ? [] : [expected[0], expected.at(-1), expected[middle]])
       }),
       { numRuns: 25 },

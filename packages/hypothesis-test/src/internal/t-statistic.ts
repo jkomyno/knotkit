@@ -14,11 +14,14 @@ export function tPValue(
   alternative: HypothesisTestAlternative,
 ): Probability {
   const distribution = studentTDistribution({ degreesOfFreedom })
+
   if (alternative === 'less') {
     return distribution.cumulativeProbability(statistic)
   }
+
   if (alternative === 'greater') {
     return distribution.survivalProbability(statistic)
   }
+
   return clampPValue(2 * distribution.survivalProbability(Math.abs(statistic)))
 }

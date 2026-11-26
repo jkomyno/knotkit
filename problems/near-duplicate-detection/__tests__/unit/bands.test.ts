@@ -16,6 +16,7 @@ const options = {
 
 test('visits identical documents once and skips disjoint sets for the pinned seed', () => {
   const result = localitySensitiveHashing(options).detect(['one two', 'two one', 'three four'])
+
   expect(result.pairs).toEqual([{ left: 0, right: 1, intersection: 2, union: 2 }])
   expect(result.groups).toEqual([[0, 1]])
   expect(result.candidateCount).toBe(1)
@@ -27,9 +28,11 @@ test('a larger signature can be re-banded from the same prefix', () => {
   const large = signDocuments(documents, createSignature({ ...options, signatureSize: 128 }))
   const collect = (signatures: typeof small): readonly number[][] => {
     const pairs: number[][] = []
+
     bandCandidates(signatures, options)((left, right) => pairs.push([left, right]))
     return pairs
   }
+
   expect(collect(small)).toContainEqual([0, 1])
   expect(collect(large)).toEqual(collect(small))
 })

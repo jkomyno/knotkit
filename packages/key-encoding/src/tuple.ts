@@ -86,18 +86,21 @@ function prepare(part: unknown, index: number): PreparedPart {
   if (typeof part !== 'object' || part === null) {
     throw new KeyEncodingInvalidInputError('INVALID_KEY_VALUE', `Tuple part ${index} must be an object`)
   }
+
   const { kind, value, direction } = part as {
     kind?: unknown
     value?: unknown
     direction?: unknown
   }
   const kindIndex = KEY_TUPLE_PART_KINDS.indexOf(kind as KeyTuplePartKind)
+
   if (kindIndex === -1) {
     throw new KeyEncodingInvalidInputError(
       'INVALID_KEY_VALUE',
       `Tuple part ${index} has kind ${String(kind)}; expected one of ${KEY_TUPLE_PART_KINDS.join(', ')}`,
     )
   }
+
   if (direction !== undefined && direction !== 'ascending' && direction !== 'descending') {
     throw new KeyEncodingInvalidInputError(
       'INVALID_KEY_VALUE',
@@ -124,6 +127,7 @@ function prepare(part: unknown, index: number): PreparedPart {
     }
     case 'string': {
       const payload = encodeUtf8Strict(value)
+
       return {
         kind: checkedKind,
         value: payload,
@@ -153,6 +157,7 @@ function prepare(part: unknown, index: number): PreparedPart {
       break
     }
   }
+
   return {
     kind: checkedKind,
     value: value as number | bigint,
@@ -192,6 +197,7 @@ function write(target: Uint8Array, offset: number, part: PreparedPart): number {
       break
     }
   }
+
   return offset + part.length
 }
 
@@ -216,24 +222,31 @@ export function encodeKeyTuple(parts: readonly KeyTuplePart[]): Uint8Array {
   }
 
   const prepared: PreparedPart[] = []
+
   let length = 0
+
   for (const [index, part] of parts.entries()) {
     const next = prepare(part, index)
+
     prepared.push(next)
     length += next.length
   }
 
   const bytes = new Uint8Array(length)
+
   let offset = 0
+
   for (const part of prepared) {
     offset = write(bytes, offset, part)
   }
+
   return bytes
 }
 
 function readPart(bytes: Uint8Array, offset: number): readonly [part: KeyTuplePart, next: number] {
   const tag = bytes[offset]
   const kind = KEY_TUPLE_PART_KINDS[(tag & ~DESCENDING_TAG_BIT) - 1]
+
   if (kind === undefined) {
     throw new KeyEncodingParseError(
       'UNKNOWN_PART_TAG',
@@ -249,10 +262,12 @@ function readPart(bytes: Uint8Array, offset: number): readonly [part: KeyTuplePa
   switch (kind) {
     case 'bytes': {
       const [value, next] = readEscaped(bytes, start, mask)
+
       return [{ kind, value, direction }, next]
     }
     case 'string': {
       const [payload, next] = readEscaped(bytes, start, mask)
+
       return [{ kind, value: decodeUtf8Strict(payload), direction }, next]
     }
     case 'uint32': {
@@ -288,11 +303,15 @@ export function decodeKeyTuple(bytes: Uint8Array): readonly KeyTuplePart[] {
   assertBytes(bytes, 'Encoded key')
 
   const parts: KeyTuplePart[] = []
+
   let offset = 0
+
   while (offset < bytes.byteLength) {
     const [part, next] = readPart(bytes, offset)
+
     parts.push(part)
     offset = next
   }
+
   return parts
 }

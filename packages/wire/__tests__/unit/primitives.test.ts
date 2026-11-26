@@ -29,6 +29,7 @@ describe('writeIntegerRun', () => {
 
   it('round-trips fixed-width and delta runs', () => {
     const values = [1, 4, 255, 65_535]
+
     expect(readIntegerRun(writeIntegerRun(values, 2), 2, values.length, failureFactories)).toEqual(values)
     expect(decodeDeltas(encodeDeltas(values))).toEqual(values)
     expect(decodeDeltas([99, ...encodeDeltas(values), 99], 1, values.length)).toEqual(values)
@@ -42,9 +43,11 @@ describe('writeIntegerRun', () => {
 
   it('uses a view only when the underlying offset is aligned', () => {
     const aligned = new Uint8Array(8)
+
     new DataView(aligned.buffer).setUint32(0, 7, true)
     const view = readUint32ViewOrCopy(aligned, 0, 1)
     const unalignedBytes = new Uint8Array(8)
+
     new DataView(unalignedBytes.buffer).setUint32(1, 9, true)
     const unaligned = readUint32ViewOrCopy(unalignedBytes.subarray(1), 0, 1)
 
@@ -64,6 +67,7 @@ describe('readIntegerRun', () => {
 
   it('rejects a width-8 field above the safe-integer range', () => {
     const bytes = new Uint8Array(8)
+
     new DataView(bytes.buffer).setBigUint64(0, BigInt(Number.MAX_SAFE_INTEGER) + 1n, true)
 
     expect(() => readIntegerRun(bytes, 8, 1, failureFactories)).toThrow(/safe-integer range/i)
@@ -85,6 +89,7 @@ describe('writeUnsigned and readUnsigned', () => {
   it('agrees with writeIntegerRun byte for byte', () => {
     const values = [0, 1, 0x1234, 0xffff]
     const view = new DataView(new ArrayBuffer(values.length * 2))
+
     values.forEach((value, index) => writeUnsigned(view, index * 2, 2, value))
 
     expect(new Uint8Array(view.buffer)).toEqual(writeIntegerRun(values, 2))

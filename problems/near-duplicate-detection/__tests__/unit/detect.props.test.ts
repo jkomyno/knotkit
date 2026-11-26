@@ -19,6 +19,7 @@ describe.each(layoutRows(DISJOINT_SET_KINDS, DISJOINT_SET_PRESETS))('%s disjoint
     fc.assert(
       fc.property(corpus, detectionOptions, (documents, options) => {
         const result = exhaustive(options, createDisjointSet).detect(documents)
+
         expect({ pairs: result.pairs, groups: result.groups }).toEqual(
           oracle(documents, options.wordWindowLength, options.similarityThreshold),
         )
@@ -37,6 +38,7 @@ test('the banded detector reports only exhaustive pairs with identical counts', 
       const exact = exhaustive(options).detect(documents)
       const banded = localitySensitiveHashing({ ...options, ...banding }).detect(documents)
       const exactPairs = new Set(exact.pairs.map((pair) => JSON.stringify(pair)))
+
       expect(banded.pairs.every((pair) => exactPairs.has(JSON.stringify(pair)))).toBe(true)
       expect(banded.candidateCount).toBeLessThanOrEqual(exact.candidateCount)
     }),
@@ -69,6 +71,7 @@ test('both detectors commute with permuting documents', () => {
         const groups = shuffled.groups
           .map((group) => group.map((index) => order[index]).toSorted((a, b) => a - b))
           .toSorted((a, b) => a[0] - b[0])
+
         expect({ ...shuffled, pairs, groups }).toEqual(original)
       }
     }),

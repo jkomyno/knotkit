@@ -7,5 +7,6 @@ export function logBigInt(value: bigint): number {
   }
 
   const shift = value.toString(2).length - SIGNIFICANT_BITS
+
   return Math.log(Number(value >> BigInt(shift))) + shift * Math.LN2
 }

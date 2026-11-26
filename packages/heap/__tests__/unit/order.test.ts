@@ -60,7 +60,6 @@ describe('makeOrder', () => {
       calls += 1
       return self.id < that.id ? -1 : self.id > that.id ? 1 : 0
     }
-
     const order = makeOrder(wrapped)
     const value = { id: 1 }
 
@@ -75,7 +74,6 @@ describe('makeOrder', () => {
       calls += 1
       return self.id < that.id ? -1 : self.id > that.id ? 1 : 0
     }
-
     const order = makeOrder(wrapped)
 
     expect(order({ id: 1 }, { id: 2 })).toBe(-1)

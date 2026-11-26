@@ -62,6 +62,7 @@ describe('challenge 9 road networks', () => {
 
   it.each(INVENTORY)('parses $fileName into the shape its header declares', (inventory) => {
     const network = fixtureNamed(inventory.fileName).load()
+
     let minWeight = Infinity
     let maxWeight = -Infinity
 

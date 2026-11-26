@@ -90,6 +90,7 @@ function compareLimits(): DemoResult {
     const lastTerm = terms.at(-1)
     const example = hits.find(({ id }) => articles[id].toLowerCase().startsWith(`${lastTerm} `))
     const suggested = terms.length <= 4 ? terms : [...terms.slice(0, 2), '…', terms[terms.length - 1]]
+
     return { limit, suggested, matches: hits.length, example: example === undefined ? undefined : articles[example.id] }
   })
 

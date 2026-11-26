@@ -230,7 +230,6 @@ describe('replaceRoot', () => {
 describe('NaN under numberOrder', () => {
   it('drains NaN last from a min heap', () => {
     const heap = minBinaryHeap(numberOrder, [3, Number.NaN, 1])
-
     const drained = drain(heap)
 
     expect(drained).toHaveLength(3)
@@ -241,7 +240,6 @@ describe('NaN under numberOrder', () => {
 
   it('drains NaN first from a max heap', () => {
     const heap = maxBinaryHeap(numberOrder, [3, Number.NaN, 1])
-
     const drained = drain(heap)
 
     expect(drained).toHaveLength(3)
@@ -277,11 +275,12 @@ describe('large input', () => {
   it('drains a 100-element seeded permutation fully sorted', () => {
     const rng = splitmix32(0x600d)
     const data = Array.from({ length: 100 }, () => Math.floor(rng() * 1_000))
-
     const min = minBinaryHeap(numberOrder, data)
+
     expect(drain(min)).toEqual([...data].toSorted((a, b) => a - b))
 
     const max = maxBinaryHeap(numberOrder, data)
+
     expect(drain(max)).toEqual([...data].toSorted((a, b) => b - a))
   })
 })
@@ -297,7 +296,6 @@ describe('internal state bridge', () => {
 
   it('is not enumerable on the public object', () => {
     const heap = minBinaryHeap(numberOrder, [777, 333])
-
     const symbolKeys = Object.getOwnPropertySymbols(heap)
 
     expect(symbolKeys).toHaveLength(2)
@@ -337,6 +335,7 @@ describe('invariant smoke loop', () => {
 
     for (let op = 0; op < 200; op += 1) {
       const value = Math.floor(rng() * 24)
+
       let popped: number | undefined
       let expected: number | undefined
 

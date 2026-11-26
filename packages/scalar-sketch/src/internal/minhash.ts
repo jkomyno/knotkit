@@ -53,6 +53,7 @@ export function resolveMinHashOptions(options: MinHashOptions): ResolvedMinHashO
   }
 
   const signatureSize = assertMinHashSignatureSize(options.signatureSize ?? DEFAULT_MINHASH_SIGNATURE_SIZE)
+
   checkedStateByteLength(signatureSize, BYTES_PER_COORDINATE, 'MinHash')
 
   return { signatureSize, seed: options.seed ?? DEFAULT_HASH_SEED }
@@ -65,6 +66,7 @@ export function buildMinHash<Value, Kind extends ScalarKind>(
 ): InternalMinHash<Value, Kind> {
   const baseHash = bindHash(seed)
   const coordinateHashes = deriveSplitMix64Seeds(seed, MINHASH_SEED_DOMAIN, signatureSize).map(bindHash)
+
   return createMinHash(baseHash, coordinateHashes, initialData)
 }
 
@@ -83,7 +85,6 @@ function createMinHash<Value, Kind extends ScalarKind>(
   })
   const data = initialData ?? createEmptyData(signatureSize)
   const digest = new Uint32Array(WORDS_PER_COORDINATE)
-
   const sketch: InternalMinHash<Value, Kind> = {
     kind: 'minhash',
     scalarKind: baseHash.scalarKind,
@@ -98,16 +99,19 @@ function createMinHash<Value, Kind extends ScalarKind>(
       for (let coordinate = 0; coordinate < signatureSize; coordinate += 1) {
         coordinateHashes[coordinate].hashInto(value, digest)
         const offset = coordinate * WORDS_PER_COORDINATE
+
         if (isLess(digest[0], digest[1], data.signatureWords[offset], data.signatureWords[offset + 1])) {
           data.signatureWords[offset] = digest[0]
           data.signatureWords[offset + 1] = digest[1]
         }
       }
+
       data.observed = true
     },
 
     similarity(other): number {
       const otherState = readInternalState<'minhash', MinHashData>(other, 'minhash')
+
       assertSketchesCompatible(identity, otherState.identity)
 
       if (!data.observed || !otherState.data.observed) {
@@ -115,8 +119,10 @@ function createMinHash<Value, Kind extends ScalarKind>(
       }
 
       let equalCoordinates = 0
+
       for (let coordinate = 0; coordinate < signatureSize; coordinate += 1) {
         const offset = coordinate * WORDS_PER_COORDINATE
+
         if (
           data.signatureWords[offset] === otherState.data.signatureWords[offset] &&
           data.signatureWords[offset + 1] === otherState.data.signatureWords[offset + 1]
@@ -124,11 +130,13 @@ function createMinHash<Value, Kind extends ScalarKind>(
           equalCoordinates += 1
         }
       }
+
       return equalCoordinates / signatureSize
     },
 
     merge(other): void {
       const otherState = readInternalState<'minhash', MinHashData>(other, 'minhash')
+
       assertSketchesCompatible(identity, otherState.identity)
 
       if (other === sketch) {
@@ -139,11 +147,13 @@ function createMinHash<Value, Kind extends ScalarKind>(
         const offset = coordinate * WORDS_PER_COORDINATE
         const sourceLow = otherState.data.signatureWords[offset]
         const sourceHigh = otherState.data.signatureWords[offset + 1]
+
         if (isLess(sourceLow, sourceHigh, data.signatureWords[offset], data.signatureWords[offset + 1])) {
           data.signatureWords[offset] = sourceLow
           data.signatureWords[offset + 1] = sourceHigh
         }
       }
+
       data.observed ||= otherState.data.observed
     },
 
@@ -163,6 +173,7 @@ function createMinHash<Value, Kind extends ScalarKind>(
 
 function createEmptyData(signatureSize: number): MinHashData {
   const signatureWords = new Uint32Array(signatureSize * WORDS_PER_COORDINATE)
+
   signatureWords.fill(UINT32_MAX)
   return { signatureWords, observed: false }
 }

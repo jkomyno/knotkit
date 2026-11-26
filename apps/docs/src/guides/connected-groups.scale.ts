@@ -9,12 +9,14 @@ const accounts = objectDisjointSet(Array.from({ length: 10_000 }, (_, index) => 
 const chain = Array.from({ length: 9_999 }, (_, index) => [index, index + 1] as const)
 const extra = Array.from({ length: 1_000 }, () => {
   const left = uniformInt(random, 10_000)
+
   return [left, (left + 1 + uniformInt(random, 9_999)) % 10_000] as const
 })
 const links = shuffled(random, [...chain, ...extra])
 
 let merged = 0
 let redundant = 0
+
 for (const [left, right] of links) {
   if (accounts.unite(`account-${left}`, `account-${right}`)) {
     merged += 1

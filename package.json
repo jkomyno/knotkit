@@ -106,6 +106,7 @@
     "@arethetypeswrong/cli": "catalog:",
     "@changesets/cli": "catalog:",
     "@clack/prompts": "1.9.0",
+    "@stylistic/eslint-plugin": "6.0.1",
     "@types/bun": "catalog:",
     "knotkit": "workspace:*",
     "lefthook": "catalog:",

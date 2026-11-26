@@ -139,6 +139,7 @@ describe.each(CONFIGURATIONS)('customCache with a least-recently-used policy ($l
         fc.modelRun(() => {
           const clock = manualClock(0)
           const options = optionsFor(configuration, clock)
+
           let built: InspectablePolicy<number> | undefined
           const real = customCache<number, number>({
             ...options,
@@ -151,6 +152,7 @@ describe.each(CONFIGURATIONS)('customCache with a least-recently-used policy ($l
             assert.ok(built !== undefined, 'customCache did not call its policy factory')
             return built
           }
+
           return { model: { reference: referenceLeastRecentlyUsedCache(options), clock, policy }, real }
         }, sequence)
       }),

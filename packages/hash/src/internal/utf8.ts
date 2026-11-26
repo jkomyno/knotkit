@@ -11,6 +11,7 @@ export function encodeUtf8(input: string, sink: (bytes: Uint8Array, length: numb
 
     if (codePoint >= 0xd800 && codePoint <= 0xdbff) {
       const low = input.charCodeAt(index + 1)
+
       if (low >= 0xdc00 && low <= 0xdfff) {
         codePoint = 0x1_0000 + ((codePoint - 0xd800) << 10) + (low - 0xdc00)
         index += 1

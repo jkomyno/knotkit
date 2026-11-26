@@ -53,6 +53,7 @@ function replay(kind: RateLimiterKind, arrivals: readonly Arrival[], capacity: n
   }
 
   const now = probeAt ?? arrivals.at(-1)?.at ?? 0
+
   time.set(now)
 
   return { admitted, last: meter.take(1), now }
@@ -85,7 +86,6 @@ function build(capacity: number, schedule: ArrivalScheduleKind): DemoResult {
     windowDuration: WINDOW_DURATION,
     count: COUNT,
   })[schedule]
-
   const replays = RATE_LIMITER_KINDS.map((kind) => ({ kind, ...replay(kind, arrivals, capacity) }))
   const bounds: Readonly<Record<RateLimiterKind, string>> = {
     'fixed-window': `${2 * capacity}`,
@@ -93,8 +93,8 @@ function build(capacity: number, schedule: ArrivalScheduleKind): DemoResult {
     'sliding-window-counter': `up to ${2 * capacity}`,
     'token-bucket': `up to ${2 * capacity}`,
   }
-
   const denied = replays.find(({ last }) => last.outcome === 'denied')
+
   let leastWait:
     | { readonly kind: RateLimiterKind; readonly retryAfter: number; readonly onTime: boolean; readonly early: boolean }
     | undefined

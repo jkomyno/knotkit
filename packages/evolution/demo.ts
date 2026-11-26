@@ -17,9 +17,11 @@ export const demo: Demo = {
       nextPopulation: ({ snapshot, random }) => {
         const scores = snapshot.population.map(({ score }) => score)
         const parents = rankSelection(random, scores, scores.length, 'minimize')
+
         return parents.map((index) => {
           const first = uniformInt(random, items.length)
           const second = (first + 1 + uniformInt(random, items.length - 1)) % items.length
+
           return swapMutation(snapshot.population[index].value, first, second)
         })
       },
@@ -32,6 +34,7 @@ export const demo: Demo = {
     const optimumAt = bestSoFar.indexOf(finalBest.score)
     const later = generationBest.slice(optimumAt + 1)
     const regressions = later.filter((score) => score > finalBest.score).length
+
     return {
       summary: [
         'Evolve 12 permutations of 8 items for 30 generations, using seeds 17 and 42.',

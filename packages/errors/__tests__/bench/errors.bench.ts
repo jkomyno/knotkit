@@ -43,23 +43,29 @@ describe(`KnotkitError construction (throws = ${CONSTRUCTION_BATCH_SIZE.toLocale
     await bench.compare(
       bench('new Error', () => {
         let checksum = 0
+
         for (let index = 0; index < CONSTRUCTION_BATCH_SIZE; index += 1) {
           checksum += new Error(`failure ${index}`).message.length
         }
+
         benchmarkSink[0] = checksum
       }),
       bench('new BenchInvalidInputError', () => {
         let checksum = 0
+
         for (let index = 0; index < CONSTRUCTION_BATCH_SIZE; index += 1) {
           checksum += new BenchInvalidInputError(`failure ${index}`).message.length
         }
+
         benchmarkSink[0] = checksum
       }),
       bench('new BenchParseError', () => {
         let checksum = 0
+
         for (let index = 0; index < CONSTRUCTION_BATCH_SIZE; index += 1) {
           checksum += new BenchParseError(`failure ${index}`).message.length
         }
+
         benchmarkSink[0] = checksum
       }),
       benchOptions,
@@ -76,47 +82,59 @@ describe(`isInvalidInputError (classifications = ${CLASSIFICATION_BATCH_SIZE.toL
     await bench.compare(
       bench('isInvalidInputError', () => {
         let matches = 0
+
         for (let index = 0; index < CLASSIFICATION_BATCH_SIZE; index += 1) {
           if (isInvalidInputError(invalidInput)) {
             matches += 1
           }
+
           if (isInvalidInputError(parse)) {
             matches += 1
           }
+
           if (isInvalidInputError(foreign)) {
             matches += 1
           }
         }
+
         benchmarkSink[0] = matches
       }),
       bench('instanceof BenchInvalidInputError', () => {
         let matches = 0
+
         for (let index = 0; index < CLASSIFICATION_BATCH_SIZE; index += 1) {
           if (invalidInput instanceof BenchInvalidInputError) {
             matches += 1
           }
+
           if (parse instanceof BenchInvalidInputError) {
             matches += 1
           }
+
           if (foreign instanceof BenchInvalidInputError) {
             matches += 1
           }
         }
+
         benchmarkSink[0] = matches
       }),
       bench('isKnotkitError', () => {
         let matches = 0
+
         for (let index = 0; index < CLASSIFICATION_BATCH_SIZE; index += 1) {
           if (isKnotkitError(invalidInput)) {
             matches += 1
           }
+
           if (isKnotkitError(parse)) {
             matches += 1
           }
+
           if (isKnotkitError(foreign)) {
             matches += 1
           }
         }
+
         benchmarkSink[0] = matches
       }),
       benchOptions,
@@ -129,23 +147,29 @@ describe(`safeString (formats = ${FORMAT_BATCH_SIZE.toLocaleString()})`, () => {
     await bench.compare(
       bench('String(plain)', () => {
         let checksum = 0
+
         for (let index = 0; index < FORMAT_BATCH_SIZE; index += 1) {
           checksum += String(plainValue).length
         }
+
         benchmarkSink[0] = checksum
       }),
       bench('safeString(plain)', () => {
         let checksum = 0
+
         for (let index = 0; index < FORMAT_BATCH_SIZE; index += 1) {
           checksum += safeString(plainValue).length
         }
+
         benchmarkSink[0] = checksum
       }),
       bench('safeString(hostile)', () => {
         let checksum = 0
+
         for (let index = 0; index < FORMAT_BATCH_SIZE; index += 1) {
           checksum += safeString(hostileValue).length
         }
+
         benchmarkSink[0] = checksum
       }),
       benchOptions,

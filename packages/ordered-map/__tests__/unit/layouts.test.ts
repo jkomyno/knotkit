@@ -15,6 +15,7 @@ describe('__ORDERED_MAP_LAYOUTS', () => {
 
   it('accepts an injected random source through the skip-list table entry', () => {
     const map = __ORDERED_MAP_LAYOUTS['indexed-skip-list'](numberOrder, splitmix32(42))
+
     map.set(1, 'one')
     expect(map.get(1)).toBe('one')
   })

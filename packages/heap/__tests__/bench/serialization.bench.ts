@@ -98,12 +98,14 @@ for (const size of [1_000, 10_000]) {
     const binaryInputs = inputs.map((input) => serializeHeap(input, uint32Codec))
     const sizeRatios = binaryInputs.map((bytes, index) => bytes.byteLength / utf8.encode(jsonInputs[index]).byteLength)
     const maximumSizeRatio = Math.max(...sizeRatios)
+
     assert.isAtMost(maximumSizeRatio, 0.5)
     let inputIndex = 0
 
     test(`serialize JSON (kind = ${layout.kind}, N = ${size})`, async ({ bench }) => {
       await bench(`serialize JSON (kind = ${layout.kind}, N = ${size})`, () => {
         const json = JSON.stringify(serializeHeapJson(inputs[inputIndex]))
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = json.length
       }).run(options)
@@ -113,6 +115,7 @@ for (const size of [1_000, 10_000]) {
       await bench(`deserialize JSON (kind = ${layout.kind}, N = ${size})`, () => {
         const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
         const restored = deserializeHeapJson(parsed, numberOrder, { isElement: isNumber })
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = restored.size
       }).run(options)
@@ -121,6 +124,7 @@ for (const size of [1_000, 10_000]) {
     test(`serialize binary (kind = ${layout.kind}, N = ${size})`, async ({ bench }) => {
       await bench(`serialize binary (kind = ${layout.kind}, N = ${size})`, () => {
         const bytes = serializeHeap(inputs[inputIndex], uint32Codec)
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = bytes.byteLength
       }).run(options)
@@ -129,6 +133,7 @@ for (const size of [1_000, 10_000]) {
     test(`deserialize binary (kind = ${layout.kind}, N = ${size})`, async ({ bench }) => {
       await bench(`deserialize binary (kind = ${layout.kind}, N = ${size})`, () => {
         const restored = deserializeHeap(binaryInputs[inputIndex], numberOrder, { codec: uint32Codec })
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = restored.size
       }).run(options)
@@ -154,12 +159,14 @@ for (const size of [1_000, 10_000]) {
     const binaryInputs = inputs.map((input) => serializePriorityQueue(input, uint32Codec, uint32Codec))
     const sizeRatios = binaryInputs.map((bytes, index) => bytes.byteLength / utf8.encode(jsonInputs[index]).byteLength)
     const maximumSizeRatio = Math.max(...sizeRatios)
+
     assert.isAtMost(maximumSizeRatio, 0.5)
     let inputIndex = 0
 
     test(`serialize JSON (kind = ${layout.kind}, N = ${size})`, async ({ bench }) => {
       await bench(`serialize JSON (kind = ${layout.kind}, N = ${size})`, () => {
         const json = JSON.stringify(serializePriorityQueueJson(inputs[inputIndex]))
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = json.length
       }).run(options)
@@ -172,6 +179,7 @@ for (const size of [1_000, 10_000]) {
           isKey: isNumber,
           isValue: isNumber,
         })
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = restored.size
       }).run(options)
@@ -180,6 +188,7 @@ for (const size of [1_000, 10_000]) {
     test(`serialize binary (kind = ${layout.kind}, N = ${size})`, async ({ bench }) => {
       await bench(`serialize binary (kind = ${layout.kind}, N = ${size})`, () => {
         const bytes = serializePriorityQueue(inputs[inputIndex], uint32Codec, uint32Codec)
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = bytes.byteLength
       }).run(options)
@@ -191,6 +200,7 @@ for (const size of [1_000, 10_000]) {
           keyCodec: uint32Codec,
           valueCodec: uint32Codec,
         })
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = restored.size
       }).run(options)

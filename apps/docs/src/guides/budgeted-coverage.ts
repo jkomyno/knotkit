@@ -24,15 +24,19 @@ const frontier = maxBinaryHeap(
 )
 
 const picks: number[] = []
+
 while (picks.length < 2) {
   const top = frontier.peek()
   const fresh = gainOf(top.index)
+
   if (fresh < top.gain) {
     frontier.replaceRoot({ ...top, gain: fresh }) // stale bound: lower it and look again
     continue
   }
+
   frontier.pop()
   picks.push(top.index)
+
   for (const user of audiences[top.index] ?? []) {
     reached.add(user)
   }

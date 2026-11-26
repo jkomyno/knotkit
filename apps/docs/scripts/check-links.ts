@@ -20,6 +20,7 @@ if (!existsSync(dist)) {
 function walk(directory: string): string[] {
   return readdirSync(directory).flatMap((entry) => {
     const absolute = path.join(directory, entry)
+
     return statSync(absolute).isDirectory() ? walk(absolute) : [absolute]
   })
 }
@@ -38,6 +39,7 @@ function resolves(urlPath: string): boolean {
 
   return candidates.some((candidate) => {
     const absolute = path.join(dist, candidate.replace(/^\//, ''))
+
     return existsSync(absolute) && statSync(absolute).isFile()
   })
 }
@@ -49,12 +51,15 @@ function resolves(urlPath: string): boolean {
  */
 const repoRoot = path.resolve(import.meta.dir, '../../..')
 const tracked = new Set<string>()
+
 for (const file of execFileSync('git', ['ls-files'], { cwd: repoRoot, encoding: 'utf8' }).split('\n')) {
   const parts = file.split('/')
+
   for (let depth = 1; depth <= parts.length; depth += 1) {
     tracked.add(parts.slice(0, depth).join('/'))
   }
 }
+
 const repoLink = /^https:\/\/github\.com\/jkomyno\/knotkit\/(?:blob|tree)\/main\/(.+)$/
 
 const htmlFiles = walk(dist).filter((file) => file.endsWith('.html'))
@@ -67,15 +72,18 @@ for (const file of htmlFiles) {
 
   for (const match of html.matchAll(/href="([^"#?]+)[^"]*"/g)) {
     const href = match[1] ?? ''
-
     const repoPath = repoLink.exec(href)?.[1]
+
     if (repoPath !== undefined) {
       checked += 1
+
       if (!tracked.has(decodeURIComponent(repoPath).replace(/\/$/, ''))) {
         const pages = broken.get(href) ?? new Set<string>()
+
         pages.add(page)
         broken.set(href, pages)
       }
+
       continue
     }
 
@@ -88,6 +96,7 @@ for (const file of htmlFiles) {
     // `base` is not set, so a root-relative href is a path in dist.
     if (!resolves(decodeURIComponent(href))) {
       const pages = broken.get(href) ?? new Set<string>()
+
       pages.add(page)
       broken.set(href, pages)
     }
@@ -103,6 +112,7 @@ console.error(`${broken.size} broken internal link target(s):\n`)
 
 for (const [href, pages] of [...broken].toSorted()) {
   console.error(`  ${href}`)
+
   for (const page of [...pages].slice(0, 3)) {
     console.error(`    from ${page}`)
   }

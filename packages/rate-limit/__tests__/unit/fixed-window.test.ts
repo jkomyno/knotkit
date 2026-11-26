@@ -71,7 +71,6 @@ describe('fixedWindowRateLimiter', () => {
   it('admits the whole capacity at once and reports a weight above it as never fitting', () => {
     const time = scriptedClock(1_500)
     const meter = fixedWindowRateLimiter({ capacity: 5, windowDuration: 1_000, clock: time.clock })
-
     const neverFits = meter.take(6)
 
     expect(neverFits).toEqual({ outcome: 'never-fits' })

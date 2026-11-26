@@ -19,13 +19,16 @@ export type TraceShape = 'insert-only' | 'update-heavy'
 export function compactionTrace(shape: TraceShape, seed: number = TRACE_SEED): readonly TraceBatch[] {
   const random = splitmix32(seed)
   const keyCount = shape === 'insert-only' ? 8192 : 1024
+
   return Array.from({ length: workloads.batchCount }, (_batch, batch) => {
     const updates = Array.from({ length: FLUSH_ENTRIES }, (_, offset): RunEntry => {
       if (shape === 'insert-only') {
         // Odd multiplication permutes the power-of-two domain. This gives distinct keys with overlapping runs.
         return [(((batch * FLUSH_ENTRIES + offset) * 4051) % keyCount) * 2, 1]
       }
+
       const key = Math.floor(random() * (random() < 0.8 ? 128 : keyCount)) * 2
+
       return [key, random() < 0.2 ? null : batch * FLUSH_ENTRIES + offset]
     })
     const points = Array.from({ length: 16 }, (_, index) =>
@@ -33,8 +36,10 @@ export function compactionTrace(shape: TraceShape, seed: number = TRACE_SEED): r
     )
     const ranges = Array.from({ length: 4 }, (): readonly [number, number] => {
       const start = Math.floor(random() * (shape === 'update-heavy' ? 128 : keyCount)) * 2
+
       return [start, start + 32]
     })
+
     return { updates, points, ranges }
   })
 }
@@ -65,6 +70,7 @@ export function replayTrace(
   const store = compactionStore(policy, geometry)
   const points: (number | undefined)[] = []
   const ranges: (readonly RunEntry[])[] = []
+
   let inputBytes = 0
   let flushedBytes = 0
   let compactedBytes = 0
@@ -74,6 +80,7 @@ export function replayTrace(
   for (const batch of trace) {
     for (const [key, value] of batch.updates) {
       inputBytes += recordBytes(value)
+
       if (value === null) {
         store.delete(key)
       } else {
@@ -82,17 +89,21 @@ export function replayTrace(
     }
 
     flushedBytes += store.flush()
+
     for (let written = store.compact(); written > 0; written = store.compact()) {
       compactedBytes += written
     }
 
     for (const key of batch.points) {
       const read = store.get(key)
+
       points.push(read.value)
       pointRunProbes += read.runProbes
     }
+
     for (const [start, end] of batch.ranges) {
       const read = store.scan(start, end)
+
       ranges.push(read.entries)
       rangeRunProbes += read.runProbes
     }

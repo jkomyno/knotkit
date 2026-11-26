@@ -22,9 +22,11 @@ test('set-level pairs at Jaccard 1/2 agree with the independent-band model at al
   const pairStride = setSize + mateOffset
   const rows = Array.from({ length: trials * 2 }, (_, document) => {
     const start = (document >>> 1) * pairStride + (document % 2) * mateOffset
+
     return Uint32Array.from({ length: setSize }, (_element, offset) => start + offset)
   })
   const signatures = signDocuments(rows, createSignature({ signatureSize: 64, seed: PINNED_OPTIONS.seed }))
+
   let successes = 0
   bandCandidates(
     signatures,
@@ -38,6 +40,7 @@ test('set-level pairs at Jaccard 1/2 agree with the independent-band model at al
     successProbability: Probability.make(0.5 ** setting.rowsPerBand),
   })
   const result = binomialTest(successes, trials, { successProbability: bands.survivalProbability(0) })
+
   expect(result.pValue).toBeGreaterThanOrEqual(0.01)
 })
 
@@ -47,13 +50,17 @@ test('planted-pair candidacy is within four standard deviations of the Poisson-b
   const signatures = signDocuments(windowIds, createSignature(PINNED_OPTIONS))
   const setting = { bandCount: 16, rowsPerBand: 4 }
   const mates = new Map(corpus.plantedPairs)
+
   let expected = 0
   let variance = 0
+
   for (const [left, right] of corpus.plantedPairs) {
     const probability = candidateProbability(jaccardSimilarity(windowIds[left], windowIds[right]), setting)
+
     expected += probability
     variance += probability * (1 - probability)
   }
+
   let observed = 0
   bandCandidates(
     signatures,

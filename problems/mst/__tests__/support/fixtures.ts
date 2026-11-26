@@ -24,7 +24,6 @@ const INPUT_PATTERN = /^input_random_(\d+)_(\d+)\.txt$/
 
 export function loadFixtures(): readonly Fixture[] {
   const names = fixtureNames(INPUT_PATTERN)
-
   const fixtures = names.map((name): Fixture => {
     const match = INPUT_PATTERN.exec(name)
 

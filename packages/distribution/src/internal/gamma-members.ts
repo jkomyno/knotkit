@@ -27,25 +27,33 @@ export function gammaMembers<K extends string, P extends object>(
     if (x === 0) {
       return Math.log(zeroDensity)
     }
+
     const scaled = x * rate
+
     if (scaled === Infinity) {
       return -Infinity
     }
+
     if (shape === 1) {
       return logRate - scaled
     }
+
     if (shape < 1) {
       const logFactor = smallShapeLogFactor(x, scaled)
       const numerator = shape * Math.exp(logFactor)
       const density = numerator / x
+
       if (numerator >= MIN_NORMAL && density >= MIN_NORMAL && Number.isFinite(density)) {
         return Math.log(density)
       }
+
       return logFactor + Math.log(shape) - Math.log(x)
     }
+
     if (scaled < MIN_NORMAL) {
       return logLowerAtSmallScaled(x) + Math.log(shape) - Math.log(x)
     }
+
     return logGammaPrefix(shape, scaled) - Math.log(x)
   }
 
@@ -57,10 +65,12 @@ export function gammaMembers<K extends string, P extends object>(
     density: (x) => (x === 0 ? zeroDensity : Math.exp(logDensityAt(x))),
     lowerTail: (x) => {
       const scaled = x * rate
+
       return scaled < MIN_NORMAL ? Math.exp(logLowerAtSmallScaled(x)) : regularizedGammaLower(shape, scaled)
     },
     upperTail: (x) => {
       const scaled = x * rate
+
       return scaled < MIN_NORMAL ? -Math.expm1(logLowerAtSmallScaled(x)) : regularizedGammaUpper(shape, scaled)
     },
     quantile: {
@@ -75,9 +85,11 @@ export function gammaMembers<K extends string, P extends object>(
       variance,
       rawMomentFromOrderTwo: (order) => {
         let moment = 1
+
         for (let i = 0; i < order; i += 1) {
           moment *= (shape + i) / rate
         }
+
         return moment
       },
     },

@@ -7,6 +7,7 @@ export function emitGeneratedFile(
   check: boolean,
 ): 'unchanged' | 'drifted' | 'written' {
   const bytes = typeof contents === 'string' ? new TextEncoder().encode(contents) : contents
+
   if (existsSync(target) && readFileSync(target).equals(bytes)) {
     return 'unchanged'
   }

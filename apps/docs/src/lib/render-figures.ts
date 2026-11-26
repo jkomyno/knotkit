@@ -23,6 +23,7 @@ export interface RenderedDemo {
 function variantOf(style: string, figure: Figure, idPrefix: string, layout: FigureLayout): RenderedVariant {
   const svg = figureSvg(figure, style, idPrefix, layout)
   const [, width = '4', height = '3'] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg) ?? []
+
   return { svg, width: Number(width), height: Number(height) }
 }
 

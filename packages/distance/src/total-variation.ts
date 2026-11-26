@@ -11,15 +11,19 @@ export function totalVariationDistance(first: NumericVector, second: NumericVect
   assertSameDimension(first, second)
   const firstTotal = checkedProbabilityTotal(first)
   const secondTotal = checkedProbabilityTotal(second)
+
   let difference = 0
   let lost = 0
+
   for (let index = 0; index < first.length; index += 1) {
     const gap = Math.abs(first[index] / firstTotal - second[index] / secondTotal)
     const corrected = gap - lost
     const next = difference + corrected
+
     lost = next - difference - corrected
     difference = next
   }
+
   // Rounded normalized masses can sum to slightly more than one.
   return Math.min(1, difference / 2)
 }

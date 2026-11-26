@@ -33,27 +33,35 @@ export function stirlingError(x: number): number {
   if (x === 0) {
     return 0
   }
+
   if (x < 8 && Number.isInteger(2 * x)) {
     return HALF_INTEGER_ERRORS[2 * x - 1]
   }
+
   if (x < 1) {
     return logGammaOnePlus(x) + x - ((x + 0.5) * Math.log(x) + LOG_SQRT_TWO_PI)
   }
 
   let shifted = x
   let correction = 0
+
   while (shifted < 8) {
     // Reduce (x + 1/2) log(1 + 1/x) - 1 by the odd logarithm series.
     const reciprocal = 1 / (2 * shifted + 1)
     const square = reciprocal * reciprocal
+
     let term = square
+
     for (let k = 3; k < 39; k += 2) {
       correction += term / k
       term *= square
     }
+
     shifted += 1
   }
+
   const inverse = 1 / shifted
+
   return correction + inverse * polynomial(STIRLING_COEFFICIENTS, inverse * inverse)
 }
 
@@ -68,20 +76,25 @@ export function deviancePart(x: number, mean: number): number {
   }
 
   const difference = x - mean
+
   if (Math.abs(difference) >= 0.1 * (x + mean)) {
     const ratio = x / mean
     const logarithm = ratio > 0 && Number.isFinite(ratio) ? Math.log(ratio) : Math.log(x) - Math.log(mean)
+
     return x * logarithm - difference
   }
 
   const v = difference / (x + mean)
+
   let result = difference * v
   let term = 2 * x * v
   const square = v * v
+
   for (let k = 3; k <= 21; k += 2) {
     term *= square
     result += term / k
   }
+
   return result
 }
 
@@ -94,6 +107,7 @@ function productError(a: number, b: number, product: number): number {
   const bHigh = bSplit - (bSplit - b)
   const aLow = a - aHigh
   const bLow = b - bHigh
+
   return aHigh * bHigh - product + aHigh * bLow + aLow * bHigh + aLow * bLow
 }
 
@@ -101,6 +115,7 @@ function compensatedDeviance(x: number, mean: number, meanError: number): number
   if (mean === 0) {
     return deviancePart(x, mean)
   }
+
   return deviancePart(x, mean) + (meanError - x * Math.log1p(meanError / mean))
 }
 
@@ -109,9 +124,11 @@ export function logPoissonMass(k: number, mean: number): number {
   if (k === 0) {
     return -mean
   }
+
   if (mean === 0 || mean === Infinity || k === Infinity) {
     return -Infinity
   }
+
   return -stirlingError(k) - deviancePart(k, mean) - (LOG_SQRT_TWO_PI + 0.5 * Math.log(k))
 }
 
@@ -129,6 +146,7 @@ export function logBinomialParts(k: number, complement: number, probability: num
   const error = stirlingError(n) - stirlingError(k) - stirlingError(complement)
   const deviance =
     compensatedDeviance(k, mean, meanError) + compensatedDeviance(complement, complementMean, complementError)
+
   return error - deviance - (LOG_SQRT_TWO_PI + 0.5 * Math.log((k / n) * complement))
 }
 
@@ -137,12 +155,15 @@ export function logBinomialMass(k: number, n: number, probability: number): numb
   if (k === 0) {
     return n === 0 ? 0 : n * Math.log1p(-probability)
   }
+
   if (k === n) {
     return n * Math.log(probability)
   }
+
   if (probability === 0 || probability === 1) {
     return -Infinity
   }
+
   return logBinomialParts(k, n - k, probability)
 }
 
@@ -155,10 +176,12 @@ export function logHypergeometricMass(k: number, population: number, successes: 
   if (sample === 0 || sample === population || successes === 0 || successes === population) {
     return 0
   }
+
   const useComplement = sample > population / 2
   const draws = useComplement ? population - sample : sample
   const hits = useComplement ? successes - k : k
   const probability = draws / population
+
   return (
     logBinomialMass(hits, successes, probability) +
     logBinomialMass(draws - hits, population - successes, probability) -

@@ -27,27 +27,34 @@ function appendChecksum(checksum: number, value: number): number {
 
 function integers(length: number): Float64Array {
   const values = new Float64Array(length)
+
   let state = 0x5eed
+
   for (let index = 0; index < length; index += 1) {
     state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0
     values[index] = state >>> 12
   }
+
   return values
 }
 
 function cursorQueueStream(values: Float64Array): number {
   const queue = new Int32Array(values.length)
+
   let head = 0
   let tail = 0
   let checksum = 0
+
   for (const value of values) {
     queue[tail] = value
     tail += 1
   }
+
   while (head < tail) {
     checksum = appendChecksum(checksum, queue[head])
     head += 1
   }
+
   return checksum
 }
 
@@ -60,36 +67,48 @@ for (const length of [1_000, 100_000]) {
       ...DEQUE_KINDS.map((kind) =>
         checkedBench(bench, kind, expected, () => {
           const deque = __DEQUE_LAYOUTS[kind]()
+
           let checksum = 0
+
           for (const value of values) {
             deque.pushBack(value)
           }
+
           while (deque.size > 0) {
             checksum = appendChecksum(checksum, deque.popFront())
           }
+
           return checksum
         }),
       ),
       checkedBench(bench, 'Array push/shift', expected, () => {
         const queue: number[] = []
+
         let checksum = 0
+
         for (const value of values) {
           queue.push(value)
         }
+
         while (queue.length > 0) {
           checksum = appendChecksum(checksum, queue.shift()!)
         }
+
         return checksum
       }),
       checkedBench(bench, 'denque', expected, () => {
         const queue = new Denque<number>()
+
         let checksum = 0
+
         for (const value of values) {
           queue.push(value)
         }
+
         while (!queue.isEmpty()) {
           checksum = appendChecksum(checksum, queue.shift()!)
         }
+
         return checksum
       }),
       checkedBench(bench, 'pre-sized Int32Array cursors', expected, () => cursorQueueStream(values)),
@@ -103,15 +122,20 @@ const STREAM = integers(100_000)
 
 function arraySlidingWindow(): number {
   const window: number[] = []
+
   let sum = 0
   let checksum = 0
+
   for (const value of STREAM) {
     sum += value
+
     if (window.push(value) > WINDOW) {
       sum -= window.shift()!
     }
+
     checksum += sum
   }
+
   return checksum
 }
 
@@ -124,30 +148,40 @@ test(`sliding-window sum (window = ${WINDOW.toLocaleString()}, N = ${STREAM.leng
     ...DEQUE_KINDS.map((kind) =>
       checkedBench(bench, kind, expected, () => {
         const window = __DEQUE_LAYOUTS[kind]({ capacity: WINDOW })
+
         let sum = 0
         let checksum = 0
+
         for (const value of STREAM) {
           sum += value
           const evicted = window.pushBack(value)
+
           if (evicted !== undefined) {
             sum -= evicted
           }
+
           checksum += sum
         }
+
         return checksum
       }),
     ),
     checkedBench(bench, 'denque', expected, () => {
       const window = new Denque<number>()
+
       let sum = 0
       let checksum = 0
+
       for (const value of STREAM) {
         sum += value
+
         if (window.push(value) > WINDOW) {
           sum -= window.shift()!
         }
+
         checksum += sum
       }
+
       return checksum
     }),
     bench('Array push/shift', () => {
@@ -159,18 +193,23 @@ test(`sliding-window sum (window = ${WINDOW.toLocaleString()}, N = ${STREAM.leng
 
 function arrayBothEnds(): number {
   const deque: number[] = []
+
   let checksum = 0
+
   for (let index = 0; index < STREAM.length; index += 1) {
     const value = STREAM[index]
+
     if (index % 2 === 0) {
       deque.unshift(value)
     } else {
       deque.push(value)
     }
+
     if (index % 3 === 2) {
       checksum = appendChecksum(checksum, index % 6 === 2 ? deque.pop()! : deque.shift()!)
     }
   }
+
   return appendChecksum(checksum, deque.length)
 }
 
@@ -181,35 +220,45 @@ test(`both-ends traffic (N = ${STREAM.length.toLocaleString()})`, async ({ bench
     ...DEQUE_KINDS.map((kind) =>
       checkedBench(bench, kind, expected, () => {
         const deque = __DEQUE_LAYOUTS[kind]()
+
         let checksum = 0
+
         for (let index = 0; index < STREAM.length; index += 1) {
           const value = STREAM[index]
+
           if (index % 2 === 0) {
             deque.pushFront(value)
           } else {
             deque.pushBack(value)
           }
+
           if (index % 3 === 2) {
             checksum = appendChecksum(checksum, index % 6 === 2 ? deque.popBack() : deque.popFront())
           }
         }
+
         return appendChecksum(checksum, deque.size)
       }),
     ),
     checkedBench(bench, 'denque', expected, () => {
       const deque = new Denque<number>()
+
       let checksum = 0
+
       for (let index = 0; index < STREAM.length; index += 1) {
         const value = STREAM[index]
+
         if (index % 2 === 0) {
           deque.unshift(value)
         } else {
           deque.push(value)
         }
+
         if (index % 3 === 2) {
           checksum = appendChecksum(checksum, index % 6 === 2 ? deque.pop()! : deque.shift()!)
         }
       }
+
       return appendChecksum(checksum, deque.length)
     }),
     bench('Array unshift/push/pop/shift', () => {
@@ -231,17 +280,21 @@ test(`full iteration (N = ${ITERATED.toLocaleString()})`, async ({ bench }) => {
     ...deques.map(([kind, deque]) =>
       checkedBench(bench, kind, expected, () => {
         let checksum = 0
+
         for (const value of deque) {
           checksum = appendChecksum(checksum, value)
         }
+
         return checksum
       }),
     ),
     checkedBench(bench, 'Array', expected, () => {
       let checksum = 0
+
       for (const value of array) {
         checksum = appendChecksum(checksum, value)
       }
+
       return checksum
     }),
     BENCH_OPTIONS,

@@ -17,12 +17,14 @@ const entries: readonly SortedBlockEntry[] = Array.from({ length: ENTRIES }, (_,
     { kind: 'uint64', value: BigInt(index % 10), direction: 'descending' },
   ])
   const value = new Uint8Array(32).fill(index & 0xff)
+
   return [key, value] as const
 }).toSorted((left, right) => compareBytes(left[0], right[0]))
 
 /** Half the probes hit a stored key; the other half miss by one trailing byte. */
 const probes: readonly Uint8Array[] = Array.from({ length: PROBES }, (_, index) => {
   const stored = entries[(index * 7_919) % ENTRIES][0]
+
   return index % 2 === 0 ? stored : Uint8Array.from([...stored, 0])
 })
 
@@ -30,18 +32,22 @@ const probes: readonly Uint8Array[] = Array.from({ length: PROBES }, (_, index) 
 function arrayGet(sorted: readonly SortedBlockEntry[], key: Uint8Array): Uint8Array | undefined {
   let low = 0
   let high = sorted.length - 1
+
   while (low <= high) {
     const middle = (low + high) >>> 1
     const order = compareBytes(sorted[middle][0], key)
+
     if (order === 0) {
       return sorted[middle][1]
     }
+
     if (order < 0) {
       low = middle + 1
     } else {
       high = middle - 1
     }
   }
+
   return undefined
 }
 
@@ -79,6 +85,7 @@ test(`get (entries = ${ENTRIES.toLocaleString()}, probes = ${PROBES.toLocaleStri
 }) => {
   const built = blocks()
   const expectedHits = probes.filter((probe) => arrayGet(entries, probe) !== undefined).length
+
   for (const [label, block] of built) {
     expect(probes.filter((probe) => block.get(probe) !== undefined).length, label).toBe(expectedHits)
   }
@@ -87,17 +94,21 @@ test(`get (entries = ${ENTRIES.toLocaleString()}, probes = ${PROBES.toLocaleStri
     ...built.map(([label, block]) =>
       bench(label, () => {
         let bytes = 0
+
         for (const probe of probes) {
           bytes += block.get(probe)?.byteLength ?? 0
         }
+
         sink[0] = bytes
       }),
     ),
     bench('sorted array of pairs, binary search', () => {
       let bytes = 0
+
       for (const probe of probes) {
         bytes += arrayGet(entries, probe)?.byteLength ?? 0
       }
+
       sink[0] = bytes
     }),
     benchOptions,
@@ -109,17 +120,21 @@ test(`entries full scan (entries = ${ENTRIES.toLocaleString()})`, async ({ bench
     ...blocks().map(([label, block]) =>
       bench(label, () => {
         let bytes = 0
+
         for (const [key, value] of block) {
           bytes += key.byteLength + value.byteLength
         }
+
         sink[0] = bytes
       }),
     ),
     bench('sorted array of pairs, copying each pair', () => {
       let bytes = 0
+
       for (const [key, value] of entries) {
         bytes += key.slice().byteLength + value.slice().byteLength
       }
+
       sink[0] = bytes
     }),
     benchOptions,

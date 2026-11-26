@@ -14,6 +14,7 @@ describe('regularizedBetaLower', () => {
   it.each(fixtures.kernel.incompleteBeta)('preserves the lower tail for shapes %s and %s at %s', (a, b, x, lower) => {
     const alpha = Number(a)
     const beta = Number(b)
+
     expect(tailError(regularizedBetaLower(alpha, beta, Number(x)), Number(lower))).toBeLessThanOrEqual(
       alpha >= 1e3 && beta >= 1e3 ? 1e-10 : 5e-12,
     )
@@ -26,6 +27,7 @@ describe('regularizedBetaUpper', () => {
     (a, b, x, _lower, upper) => {
       const alpha = Number(a)
       const beta = Number(b)
+
       expect(tailError(regularizedBetaUpper(alpha, beta, Number(x)), Number(upper))).toBeLessThanOrEqual(
         alpha >= 1e3 && beta >= 1e3 ? 1e-10 : 5e-12,
       )

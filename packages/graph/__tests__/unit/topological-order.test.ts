@@ -11,6 +11,7 @@ describe('topologicalOrder', () => {
       [3, 2],
     ] as const
     const edges = prerequisites.map(([course, before]) => [before, course] as const)
+
     expect(topologicalOrder(create({ vertexCount: 4, directed: true, weighted: false, edges }))).toStrictEqual({
       acyclic: true,
       order: Int32Array.of(0, 1, 2, 3),
@@ -19,6 +20,7 @@ describe('topologicalOrder', () => {
     const cyclic = topologicalOrder(
       create({ vertexCount: 4, directed: true, weighted: false, edges: [...edges, [3, 0]] }),
     )
+
     expect(cyclic).toStrictEqual({ acyclic: false, cycle: Int32Array.of(0, 1, 3) })
   })
 
@@ -33,6 +35,7 @@ describe('topologicalOrder', () => {
         [1, 1],
       ],
     })
+
     expect(topologicalOrder(graph)).toStrictEqual({ acyclic: false, cycle: Int32Array.of(1) })
   })
 
@@ -47,6 +50,7 @@ describe('topologicalOrder', () => {
         [3, 2],
       ],
     })
+
     expect(topologicalOrder(graph)).toStrictEqual({ acyclic: false, cycle: Int32Array.of(2, 3) })
   })
 
@@ -65,6 +69,7 @@ describe('topologicalOrder', () => {
         [3, 2],
       ],
     })
+
     expect(topologicalOrder(graph)).toStrictEqual({ acyclic: false, cycle: Int32Array.of(2, 3) })
   })
 
@@ -85,6 +90,7 @@ describe('topologicalOrder', () => {
 
   it('rejects an undirected graph', () => {
     const graph = compressedSparseRowGraph({ vertexCount: 2, directed: false, weighted: false })
+
     expect(captureError(() => topologicalOrder(graph))).toEqual(invalidInput('DIRECTED_GRAPH_REQUIRED'))
   })
 })

@@ -20,6 +20,7 @@ export function edgeOrder(weights: Int32Array): EdgeOrder {
     comparisons += 1
     const leftWeight = weights[left]
     const rightWeight = weights[right]
+
     return leftWeight < rightWeight || (leftWeight === rightWeight && left < right)
   }
 

@@ -24,9 +24,11 @@ export function expectedHashCost(
   if (operation === 'update') {
     return 'included'
   }
+
   if (operation === 'query' && (family === 'split-block-bloom-filter' || family === 'count-min-sketch')) {
     return 'included'
   }
+
   return 'not-applicable'
 }
 
@@ -37,11 +39,13 @@ export function expectedTimedBoundary(
   if (operation === 'query') {
     return EXPECTED_QUERY_BOUNDARIES[family]
   }
+
   return EXPECTED_BOUNDARIES[operation]
 }
 
 export function admitEvaluationRecord(record: EvaluationRawRecord): EvaluationRawRecord {
   let invalidReason: string | null = null
+
   if (!record.accuracy.admitted || record.accuracy.observed > record.accuracy.targetMaximum) {
     invalidReason = 'accuracy admission failed'
   } else if (record.hashCost !== expectedHashCost(record.family, record.operation)) {
@@ -53,5 +57,6 @@ export function admitEvaluationRecord(record: EvaluationRawRecord): EvaluationRa
   } else if (record.browserBudget !== null && !record.browserBudget.met) {
     invalidReason = 'browser workload exceeded its predeclared main-thread budget'
   }
+
   return { ...record, admitted: invalidReason === null, invalidReason }
 }

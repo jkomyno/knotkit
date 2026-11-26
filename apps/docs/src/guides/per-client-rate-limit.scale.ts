@@ -11,12 +11,15 @@ const limits = keyedRateLimitTable<string>({
 
 function requests(firstClient: number, endClient: number, each: number): Record<string, number> {
   const outcomes: Record<string, number> = {}
+
   for (let client = firstClient; client < endClient; client += 1) {
     for (let request = 0; request < each; request += 1) {
       const { outcome } = limits.take(`client-${client}`, 1)
+
       outcomes[outcome] = (outcomes[outcome] ?? 0) + 1
     }
   }
+
   return outcomes
 }
 

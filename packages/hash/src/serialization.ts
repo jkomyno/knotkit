@@ -25,10 +25,12 @@ function identitySchemasOf() {
       z.string().check(z.regex(/^(0|[1-9][0-9]*)$/)),
       z.transform((digits, ctx) => {
         const seed = BigInt(digits)
+
         if (seed > UINT64_MAX) {
           ctx.issues.push({ code: 'custom', message: 'must be a seed in the unsigned 64-bit domain', input: digits })
           return z.NEVER
         }
+
         return seed
       }),
     ),
@@ -63,33 +65,41 @@ export function serializeHashIdentity(identity: AnyHashIdentity): SerializedHash
 export function deserializeHashIdentity(value: unknown): AnyHashIdentity {
   const schemas = (identitySchemas ??= identitySchemasOf())
   const shapeResult = schemas.shape.safeParse(value)
+
   if (!shapeResult.success) {
     throw new HashParseError(
       'INVALID_SHAPE',
       `Hash identity must be an object with exactly three fields: ${shapeResult.error.message}`,
     )
   }
+
   const shape = shapeResult.data
   const kindResult = schemas.kind.safeParse(shape.kind)
+
   if (!kindResult.success) {
     throw new HashParseError(
       'UNKNOWN_KIND',
       `Hash identity names an unknown algorithm kind: ${kindResult.error.message}`,
     )
   }
+
   const versionResult = schemas.version.safeParse(shape.version)
+
   if (!versionResult.success) {
     throw new HashParseError(
       'UNSUPPORTED_VERSION',
       `Hash identity has an unsupported identity version: ${versionResult.error.message}`,
     )
   }
+
   const seedResult = schemas.seed.safeParse(shape.seed)
+
   if (!seedResult.success) {
     throw new HashParseError(
       'INVALID_SEED',
       `Hash identity seed must be a canonical unsigned 64-bit decimal: ${seedResult.error.message}`,
     )
   }
+
   return { kind: kindResult.data, version: versionResult.data, seed: seedResult.data }
 }

@@ -117,6 +117,7 @@ describe.each(factories)('%s', (_name, create) => {
   describe('add', () => {
     it('adds an element as a new singleton set', () => {
       const set = create(['a', 'b'])
+
       set.unite('a', 'b')
 
       set.add('c')
@@ -148,6 +149,7 @@ describe.each(factories)('%s', (_name, create) => {
 
     it('throws on an element added twice through add', () => {
       const set = create<string>()
+
       set.add('a')
 
       expect(() => set.add('a')).toThrow(DUPLICATE)
@@ -164,6 +166,7 @@ describe.each(factories)('%s', (_name, create) => {
 
     it('returns false when both elements are already connected', () => {
       const set = create(['a', 'b', 'c'])
+
       set.unite('a', 'b')
       set.unite('b', 'c')
 
@@ -203,6 +206,7 @@ describe.each(factories)('%s', (_name, create) => {
 
     it('merges whole sets, not just the two elements', () => {
       const set = create([1, 2, 3, 4])
+
       set.unite(1, 2)
       set.unite(3, 4)
 
@@ -244,6 +248,7 @@ describe.each(factories)('%s', (_name, create) => {
 
     it('returns a member of the set it represents', () => {
       const set = create(['a', 'b', 'c'])
+
       set.unite('a', 'b')
       set.unite('b', 'c')
 
@@ -256,6 +261,7 @@ describe.each(factories)('%s', (_name, create) => {
 
     it('returns the same representative for every member of a set', () => {
       const set = create([1, 2, 3, 4])
+
       set.unite(1, 2)
       set.unite(3, 4)
       set.unite(2, 4)
@@ -374,6 +380,7 @@ describe.each(factories)('%s', (_name, create) => {
 
     it('lists exactly the members reported by sets', () => {
       const set = create([1, 2, 3, 4])
+
       set.unite(1, 3)
 
       const members = [...set.sets().values()].flat()
@@ -385,6 +392,7 @@ describe.each(factories)('%s', (_name, create) => {
   describe('sets', () => {
     it('groups members under their representative in insertion order', () => {
       const set = create(['a', 'b', 'c', 'd'])
+
       set.unite('a', 'c')
 
       const sets = set.sets()
@@ -397,6 +405,7 @@ describe.each(factories)('%s', (_name, create) => {
 
     it('keys every group by a member that reports itself as the representative', () => {
       const set = create([1, 2, 3, 4])
+
       set.unite(1, 2)
       set.unite(3, 4)
 
@@ -434,6 +443,7 @@ describe.each(factories)('%s', (_name, create) => {
 
     it('returns independent group arrays on each call', () => {
       const set = create(['a', 'b'])
+
       set.unite('a', 'b')
 
       const first = set.sets().get(set.find('a'))

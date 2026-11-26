@@ -38,14 +38,17 @@ function loadSearchPool(): SearchPool {
   const centers = Array.from({ length: spec.topicCount }, () =>
     Array.from({ length: spec.dimensions }, () => 2 * random() - 1),
   )
+
   for (let result = 0; result < spec.resultsPerTopic; result += 1) {
     for (let topic = 0; topic < spec.topicCount; topic += 1) {
       const features = centers[topic].map((center) => center + (random() - 0.5) * 0.04)
       const quality = 1 - 0.055 * topic - 0.02 * random()
+
       candidates.push({ features, quality })
       topics.push(topic)
     }
   }
+
   return { candidates, topics, subsetSize: spec.subsetSize }
 }
 

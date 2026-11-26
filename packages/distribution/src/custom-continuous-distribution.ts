@@ -41,6 +41,7 @@ export function customContinuousDistribution(
     survivalProbability: survivalAt,
     quantile: quantileAt,
   } = parameters
+
   assertParameter(
     'customContinuousDistribution',
     'lowerBound',
@@ -80,6 +81,7 @@ export function customContinuousDistribution(
 
   const density = (x: number): number => {
     const value = densityAt(x)
+
     return callbackValue(
       'custom-continuous',
       'density',
@@ -107,6 +109,7 @@ export function customContinuousDistribution(
         : {
             inverse: (p) => {
               const x = quantileAt(p)
+
               return callbackValue(
                 'custom-continuous',
                 'quantile',

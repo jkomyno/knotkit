@@ -9,8 +9,10 @@ describe('hypergeometricDistribution', () => {
     (row) => {
       const distribution = hypergeometricDistribution(row.parameters)
       const tolerance = 1e-12
+
       expect(scaledLogMassError(distribution.logProbability(row.x), Number(row.logValue))).toBeLessThanOrEqual(1)
       const expectedMass = Number(row.value)
+
       expect(tailError(distribution.probability(row.x), expectedMass)).toBeLessThanOrEqual(
         expectedMass < 1e-100 ? 1e-12 : 1e-13,
       )
@@ -29,6 +31,7 @@ describe('hypergeometricDistribution', () => {
       const distribution = hypergeometricDistribution(row.parameters)
       const probability = Probability.make(row.probability)
       const outcome = distribution.quantile(probability)
+
       expect(outcome).toBe(Number(row.value))
       expect(distribution.cumulativeProbability(outcome)).toBeGreaterThanOrEqual(probability)
       expect(distribution.cumulativeProbability(outcome - 1)).toBeLessThan(probability)

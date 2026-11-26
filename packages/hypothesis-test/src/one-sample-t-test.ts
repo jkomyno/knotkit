@@ -28,11 +28,14 @@ export function oneSampleTTest(
   const alternative = normalizeAlternative(options?.alternative)
   const n = sample.length
   const variance = sampleVariance(sample)
+
   if (!(variance > 0)) {
     throw zeroVarianceError('oneSampleTTest')
   }
+
   const statistic = (sampleMean(sample) - expectedMean) / Math.sqrt(variance / n)
   const degreesOfFreedom = n - 1
+
   return {
     statistic,
     degreesOfFreedom,

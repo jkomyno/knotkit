@@ -68,6 +68,7 @@ function invertRange(bytes: Uint8Array, start: number, end: number, mask: number
   if (mask === ASCENDING_MASK) {
     return
   }
+
   for (let index = start; index < end; index += 1) {
     bytes[index] ^= mask
   }
@@ -78,7 +79,9 @@ function plain(bytes: Uint8Array, offset: number, width: number, mask: number): 
   if (mask === ASCENDING_MASK) {
     return new DataView(bytes.buffer, bytes.byteOffset + offset, width)
   }
+
   const copy = new Uint8Array(bytes.subarray(offset, offset + width))
+
   invertRange(copy, 0, width, mask)
   return view(copy)
 }
@@ -104,6 +107,7 @@ export function writeInt64(target: Uint8Array, offset: number, value: bigint, ma
 export function writeFloat64(target: Uint8Array, offset: number, value: number, mask: number): void {
   // `value === 0` is true for -0 too, so both zeros write the +0 bit pattern.
   view(target).setFloat64(offset, value === 0 ? 0 : value)
+
   if ((target[offset] & 0x80) === 0) {
     target[offset] ^= 0x80
     invertRange(target, offset, offset + 8, mask)
@@ -133,6 +137,7 @@ export function readInt64(bytes: Uint8Array, offset: number, mask: number): bigi
 export function readFloat64(bytes: Uint8Array, offset: number, mask: number): number {
   assertAvailable(bytes, offset, 8)
   const copy = new Uint8Array(bytes.subarray(offset, offset + 8))
+
   // A set top bit, after undoing the direction mask, marks a non-negative value whose sign bit was flipped.
   if (((copy[0] ^ mask) & 0x80) === 0) {
     invertRange(copy, 0, 8, mask ^ 0xff)
@@ -142,38 +147,46 @@ export function readFloat64(bytes: Uint8Array, offset: number, mask: number): nu
   }
 
   const value = view(copy).getFloat64(0)
+
   if (Number.isNaN(value) || Object.is(value, -0)) {
     throw new KeyEncodingParseError(
       'NON_CANONICAL_FLOAT64',
       `float64 key at offset ${offset} holds a ${Number.isNaN(value) ? 'NaN' : 'negative zero'} bit pattern, which no encoder writes`,
     )
   }
+
   return value
 }
 
 /** Encoded size of `value` under the escape encoding: one extra byte per `0x00`, plus the two-byte terminator. */
 export function escapedLength(value: Uint8Array): number {
   let length = value.byteLength + 2
+
   for (let index = 0; index < value.byteLength; index += 1) {
     if (value[index] === ESCAPE) {
       length += 1
     }
   }
+
   return length
 }
 
 /** Write the escape encoding of `value` at `offset` and return the offset after it. */
 export function writeEscaped(target: Uint8Array, offset: number, value: Uint8Array, mask: number): number {
   let cursor = offset
+
   for (let index = 0; index < value.byteLength; index += 1) {
     const byte = value[index]
+
     target[cursor] = byte ^ mask
     cursor += 1
+
     if (byte === ESCAPE) {
       target[cursor] = ESCAPED_ZERO ^ mask
       cursor += 1
     }
   }
+
   target[cursor] = ESCAPE ^ mask
   target[cursor + 1] = TERMINATOR ^ mask
   return cursor + 2
@@ -188,38 +201,49 @@ export function readEscaped(
   // First pass: find the terminator and count the decoded length, so the result is allocated once.
   let cursor = offset
   let length = 0
+
   for (;;) {
     if (cursor >= bytes.byteLength) {
       throw new KeyEncodingParseError('TRUNCATED_KEY', `Byte key starting at offset ${offset} has no terminator`)
     }
+
     if ((bytes[cursor] ^ mask) !== ESCAPE) {
       cursor += 1
       length += 1
       continue
     }
+
     if (cursor + 1 >= bytes.byteLength) {
       throw new KeyEncodingParseError('TRUNCATED_KEY', `Byte key starting at offset ${offset} ends inside an escape`)
     }
+
     const next = bytes[cursor + 1] ^ mask
+
     if (next === TERMINATOR) {
       break
     }
+
     if (next !== ESCAPED_ZERO) {
       throw new KeyEncodingParseError(
         'INVALID_ESCAPE_SEQUENCE',
         `Byte key has escape 0x00 followed by 0x${next.toString(16).padStart(2, '0')} at offset ${cursor}; expected 0xff or 0x00`,
       )
     }
+
     cursor += 2
     length += 1
   }
 
   const value = new Uint8Array(length)
+
   let read = offset
+
   for (let index = 0; index < length; index += 1) {
     const byte = bytes[read] ^ mask
+
     value[index] = byte
     read += byte === ESCAPE ? 2 : 1
   }
+
   return [value, cursor + 2]
 }

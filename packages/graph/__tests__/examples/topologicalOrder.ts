@@ -14,5 +14,6 @@ export default function example(): number[] | null {
     ],
   })
   const result = topologicalOrder(courses)
+
   return result.acyclic ? Array.from(result.order) : null
 }

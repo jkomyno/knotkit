@@ -25,6 +25,7 @@ function run(prefixCache?: PrefixCacheCost<Evidence>) {
     marginalGain: (item) => item.gain,
     ...(prefixCache && { prefixCache }),
   })
+
   selection.insert(notes)
   selection.insert(search)
   selection.insert(testLog)
@@ -90,6 +91,7 @@ function build(): DemoResult {
   const allHits = evidencePackingComparison()
   const topTwo = evidencePackingComparison(2)
   const streaming = streamingComparison()
+
   return {
     summary: [...allHits.summary, ...topTwo.summary, '', ...streaming.summary],
     figures: [allHits.figure, topTwo.figure, streaming.figure],

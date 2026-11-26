@@ -21,6 +21,7 @@ describe('vector distances', () => {
   it('computes Manhattan, Euclidean, squared Euclidean and mean squared error', () => {
     const first = Float64Array.of(1, 5)
     const second = [4, 1]
+
     expect(manhattanDistance(first, second)).toBe(7)
     expect(euclideanDistance(first, second)).toBe(5)
     expect(squaredEuclideanDistance(first, second)).toBe(25)
@@ -30,6 +31,7 @@ describe('vector distances', () => {
 
   it('scores a validated packed window from its offset', () => {
     const packed = Float64Array.of(100, 200, 4, 1, 300, 400)
+
     expect(uncheckedSquaredEuclideanDistance([1, 5], packed, 2)).toBe(25)
   })
 
@@ -43,6 +45,7 @@ describe('vector distances', () => {
   it('preserves finite Euclidean distances and means when the sum of squares overflows', () => {
     const first = [1.5e154, 0, 0]
     const second = [0, 0, 0]
+
     expect(euclideanDistance(first, second)).toBe(1.5e154)
     expect(squaredEuclideanDistance(first, second)).toBe(Infinity)
     expect(meanSquaredError(first, second) / 7.5e307).toBeCloseTo(1, 14)
@@ -87,6 +90,7 @@ describe('kullbackLeiblerDivergence', () => {
   it('retains tiny positive divergences and normalizes totals within the probability tolerance', () => {
     const epsilon = 2 ** -30
     const actual = kullbackLeiblerDivergence([0.5 + epsilon, 0.5 - epsilon], [0.5, 0.5])
+
     expect(actual / (2 * epsilon ** 2)).toBeCloseTo(1, 14)
     expect(kullbackLeiblerDivergence([1 - 5e-13, 0], [1, 0])).toBe(0)
   })
@@ -125,9 +129,11 @@ describe('DISTANCE_RULES', () => {
     expect(Object.isFrozen(DISTANCE_KINDS)).toBe(true)
     expect(Object.isFrozen(DISTANCE_RULES)).toBe(true)
     expect(Object.keys(DISTANCE_RULES)).toEqual(DISTANCE_KINDS)
+
     for (const kind of DISTANCE_KINDS) {
       expect(Object.isFrozen(DISTANCE_RULES[kind])).toBe(true)
     }
+
     expect(DISTANCE_RULES.euclidean.compare).toBe(euclideanDistance)
     expect(DISTANCE_RULES['jaccard-distance'].compare(new Set([1]), new Set([2]))).toBe(1)
     expect(DISTANCE_RULES['kullback-leibler-divergence']).toMatchObject({
@@ -172,11 +178,14 @@ describe('DISTANCE_RULES', () => {
       ['cosine-distance', [1, 0], [1, 1], [0, 1]],
       ['kullback-leibler-divergence', [0.1, 0.9], [0.3, 0.7], [0.6, 0.4]],
     ] as const
+
     for (const [kind, a, b, c] of failures) {
       const rule = DISTANCE_RULES[kind]
+
       expect(rule.triangleInequality).toBe(false)
       expect(rule.compare(a, c)).toBeGreaterThan(rule.compare(a, b) + rule.compare(b, c))
     }
+
     expect(DISTANCE_RULES['cosine-similarity'].triangleInequality).toBeNull()
   })
 })

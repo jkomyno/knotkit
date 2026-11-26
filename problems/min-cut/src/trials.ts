@@ -20,6 +20,7 @@ function harmonicNumber(n: number): number {
   // this threshold. This avoids an input-sized loop for a count-only helper.
   const inverse = 1 / n
   const inverseSquared = inverse * inverse
+
   return Math.log(n) + EULER_MASCHERONI + inverse / 2 - inverseSquared / 12 + (inverseSquared * inverseSquared) / 120
 }
 
@@ -51,6 +52,7 @@ function trialsForSuccessProbability(
 export function estimateKargerTrials(vertexCount: number, targetFailureProbability: FailureProbability): TrialCount {
   assertSolvableVertexCount(vertexCount)
   const successProbability = 2 / (vertexCount * (vertexCount - 1))
+
   return trialsForSuccessProbability(successProbability, targetFailureProbability)
 }
 
@@ -71,5 +73,6 @@ export function estimateKargerSteinTrials(
 ): TrialCount {
   assertSolvableVertexCount(vertexCount)
   const successProbability = 1 / (2 * harmonicNumber(vertexCount) - 2)
+
   return trialsForSuccessProbability(successProbability, targetFailureProbability)
 }

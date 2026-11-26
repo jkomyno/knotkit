@@ -12,6 +12,7 @@ export function assertNonEmptyPopulation<T>(population: readonly T[]): asserts p
 export function copyNonEmptyPopulation<T>(population: readonly T[]): [T, ...T[]] {
   assertNonEmptyPopulation(population)
   const [first, ...rest] = population
+
   return [first, ...rest]
 }
 

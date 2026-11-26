@@ -18,22 +18,28 @@ interface Dataset {
 
 async function siftRows(dir: string, name: string, dimensions: number, sha256: string): Promise<number[][]> {
   const bytes = readFileSync(join(dir, name))
+
   if ((await sha256Hex(bytes)) !== sha256) {
     throw new Error(`Unexpected SIFT10K file: ${name}`)
   }
+
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const rows: number[][] = []
+
   for (let pos = 0; pos < bytes.length; pos += 4 * (dimensions + 1)) {
     if (view.getInt32(pos, true) !== dimensions) {
       throw new Error(`Invalid row at byte ${pos} in ${name}`)
     }
+
     rows.push(
       Array.from({ length: dimensions }, (_, i) => {
         const offset = pos + 4 * (1 + i)
+
         return name.endsWith('.ivecs') ? view.getInt32(offset, true) : view.getFloat32(offset, true)
       }),
     )
   }
+
   return rows
 }
 
@@ -61,8 +67,10 @@ export async function searchDataset(directory?: string): Promise<Dataset> {
       queries: queries.filter((_, i) => i % 2 === parity),
       truth: labels.filter((_, i) => i % 2 === parity).map((ids) => new Set(ids.slice(0, K))),
     })
+
     return { vectors, calibration: split(0), heldOut: split(1) }
   }
+
   const fixture = loadFixtures()[0]
   const { vectors, queries: calibration } = fixture.load(20_261_121)
   const heldOut = fixture.queries(20_261_123)
@@ -71,17 +79,22 @@ export async function searchDataset(directory?: string): Promise<Dataset> {
     queries,
     truth: queries.map((q) => new Set(exact.search(q, K).neighbors.map((hit) => hit.id))),
   })
+
   return { vectors, calibration: split(calibration), heldOut: split(heldOut) }
 }
 
 export function siftDirectory(args: readonly string[]): string | undefined {
   const i = args.indexOf('--sift')
+
   if (i < 0) {
     return undefined
   }
+
   const path = args[i + 1]
+
   if (!path || path.startsWith('--')) {
     throw new Error('--sift requires the extracted siftsmall directory')
   }
+
   return path
 }

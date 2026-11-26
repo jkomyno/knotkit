@@ -22,19 +22,24 @@ function mergeNetwork(): DemoResult {
   const components = [index.setCount]
   const successful = [0]
   const redundant = [0]
+
   let merged = 0
   const cycles: string[] = []
+
   for (const [left, right] of edges) {
     if (index.unite(left, right)) {
       merged += 1
     } else {
       cycles.push(`${ids[left]}–${ids[right]}`)
     }
+
     const leftId = ids[left]
     const rightId = ids[right]
+
     object.unite(leftId, rightId)
     columns.unite(leftId, rightId)
     const step = steps.length
+
     steps.push(step)
     components.push(index.setCount)
     successful.push(merged)

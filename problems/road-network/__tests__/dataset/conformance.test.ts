@@ -114,6 +114,7 @@ describe('New York at scale', () => {
     const sources = [NEW_YORK_SWEEP_SOURCE]
     const { distance, parent } = dijkstra(newYorkPackedRows, { sources })
     const baseline = baselineDijkstra(newYorkBaseline, { sources })
+
     let reachedCount = 0
     let totalDistance = 0
 

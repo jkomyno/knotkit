@@ -21,11 +21,13 @@ describe('sampleIndices', () => {
     const trials = 1_024
     const observe = (source: RandomSource): number => {
       let inRange = 0
+
       for (const index of sampleIndices(source, populationSize, sampleSize)) {
         if (index < successCount) {
           inRange += 1
         }
       }
+
       return inRange
     }
     const observed = countsOf(trials, categories, () => observe(random))

@@ -23,9 +23,11 @@ export function arrayLayout<A>(): DequeLayout<A, (A | undefined)[]> {
     allocate: (length) => new Array<A | undefined>(length).fill(undefined),
     unwrap: (from, head, to) => {
       let target = 0
+
       for (let source = head; source < from.length; source += 1) {
         to[target++] = from[source]
       }
+
       for (let source = 0; source < head; source += 1) {
         to[target++] = from[source]
       }

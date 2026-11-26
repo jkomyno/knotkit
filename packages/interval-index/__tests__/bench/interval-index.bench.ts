@@ -16,8 +16,10 @@ const benchOptions = { iterations: 30, time: 0, warmupIterations: 3, warmupTime:
  */
 function manifest(size: number): IntervalInput<number, number>[] {
   const width = KEY_SPACE / size
+
   return Array.from({ length: size }, (_, table) => {
     const start = Math.floor(table * width)
+
     return [start, Math.floor(start + width * 1.25), table] as const
   })
 }
@@ -29,11 +31,13 @@ const ranges = points.map((point) => [point, point + KEY_SPACE / 100] as const)
 /** The baseline a caller writes without this package: test every table's fences. */
 function scanCount(tables: readonly IntervalInput<number, number>[], start: number, end: number): number {
   let count = 0
+
   for (const [low, high] of tables) {
     if (low <= end && start <= high) {
       count++
     }
   }
+
   return count
 }
 
@@ -48,29 +52,35 @@ for (const size of SIZES) {
     expect,
   }) => {
     const expected = points.reduce((total, point) => total + scanCount(tables, point, point), 0)
+
     for (const [kind, index] of built) {
       expect(
         points.reduce((total, point) => total + [...index.atPoint(point)].length, 0),
         kind,
       ).toBe(expected)
     }
+
     await bench.compare(
       ...built.map(([kind, index]) =>
         bench(kind, () => {
           let count = 0
+
           for (const point of points) {
             for (const entry of index.atPoint(point)) {
               count += entry.value & 1
             }
           }
+
           sink[0] = count
         }),
       ),
       bench('linear scan of every fence pair', () => {
         let count = 0
+
         for (const point of points) {
           count += scanCount(tables, point, point)
         }
+
         sink[0] = count
       }),
       benchOptions,
@@ -84,19 +94,23 @@ for (const size of SIZES) {
       ...built.map(([kind, index]) =>
         bench(kind, () => {
           let count = 0
+
           for (const [start, end] of ranges) {
             for (const entry of index.overlapping(start, end)) {
               count += entry.value & 1
             }
           }
+
           sink[0] = count
         }),
       ),
       bench('linear scan of every fence pair', () => {
         let count = 0
+
         for (const [start, end] of ranges) {
           count += scanCount(tables, start, end)
         }
+
         sink[0] = count
       }),
       benchOptions,
@@ -112,6 +126,7 @@ const ROUNDS = 1_000
 const roundRandom = splitmix32(7)
 const flushes = Array.from({ length: ROUNDS }, () => {
   const start = Math.floor(roundRandom() * KEY_SPACE)
+
   return [start, start + Math.floor(roundRandom() * 5_000)] as const
 })
 const reads = Array.from({ length: ROUNDS * 4 }, () => Math.floor(roundRandom() * KEY_SPACE))
@@ -120,34 +135,44 @@ test(`mixed flush, read, and compaction (initial tables = 1,000, rounds = ${ROUN
   bench,
 }) => {
   const initial = manifest(1_000)
+
   await bench.compare(
     ...layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS).map(([kind, create]) =>
       bench(kind, () => {
         const index = create<number, number>(numberOrder, initial)
         const live: number[] = Array.from({ length: initial.length }, (_, id) => id)
+
         let oldest = 0
         let count = 0
+
         for (let round = 0; round < ROUNDS; round++) {
           const [start, end] = flushes[round]
+
           live.push(index.add(start, end, round))
+
           for (let read = round * 4; read < round * 4 + 4; read++) {
             for (const entry of index.atPoint(reads[read])) {
               count += entry.value & 1
             }
           }
+
           if (round % 4 === 3) {
             let low = KEY_SPACE
             let high = 0
+
             for (let victim = 0; victim < 4; victim++) {
               const id = live[oldest++]
               const entry = index.get(id)!
+
               low = Math.min(low, entry.start)
               high = Math.max(high, entry.end)
               index.delete(id)
             }
+
             live.push(index.add(low, high, round))
           }
         }
+
         sink[0] = count + index.size
       }),
     ),

@@ -76,6 +76,7 @@ function makeBinaryInputs(layout: Layout, size: number): readonly SerializableDi
   if (layout.growableFactory === undefined) {
     return makeInputs(layout, size)
   }
+
   const create = layout.growableFactory
 
   return Array.from({ length: INPUT_COUNT }, (_input, inputIndex) => {
@@ -118,12 +119,14 @@ for (const size of [1_000, 10_000]) {
     const jsonByteLengths = binaryStructures.map((input) => utf8.encode(JSON.stringify(serialize(input))).byteLength)
     const sizeRatios = binaryInputs.map((bytes, index) => bytes.byteLength / jsonByteLengths[index])
     const maximumSizeRatio = Math.max(...sizeRatios)
+
     assert.isAtMost(maximumSizeRatio, 0.5)
     let inputIndex = 0
 
     test(`serialize JSON (kind = ${layout.kind}, N = ${size})`, async ({ bench }) => {
       await bench(`serialize JSON (kind = ${layout.kind}, N = ${size})`, () => {
         const json = JSON.stringify(serialize(inputs[inputIndex]))
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = json.length
       }).run(options)
@@ -133,6 +136,7 @@ for (const size of [1_000, 10_000]) {
       await bench(`deserialize JSON (kind = ${layout.kind}, N = ${size})`, () => {
         const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
         const restored = deserializeDisjointSetJson(parsed)
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = restored.size + restored.setCount
       }).run(options)
@@ -141,6 +145,7 @@ for (const size of [1_000, 10_000]) {
     test(`serialize binary (kind = ${layout.kind}, N = ${size})`, async ({ bench }) => {
       await bench(`serialize binary (kind = ${layout.kind}, N = ${size})`, () => {
         const bytes = serializeBinary(binaryStructures[inputIndex])
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = bytes.byteLength
       }).run(options)
@@ -149,6 +154,7 @@ for (const size of [1_000, 10_000]) {
     test(`deserialize binary (kind = ${layout.kind}, N = ${size})`, async ({ bench }) => {
       await bench(`deserialize binary (kind = ${layout.kind}, N = ${size})`, () => {
         const restored = deserializeBinary(layout, binaryInputs[inputIndex])
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = restored.size + restored.setCount
       }).run(options)

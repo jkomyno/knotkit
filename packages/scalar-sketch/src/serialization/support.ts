@@ -52,25 +52,31 @@ export function captureScalarSketchState(sketch: ScalarSketch): PersistedScalarS
       'Scalar-sketch serialization accepts only structures produced by this package',
     )
   }
+
   const kind = (sketch as { readonly kind?: unknown }).kind
+
   switch (kind) {
     case 'split-block-bloom-filter': {
       const { identity, data } = readInternalState<'split-block-bloom-filter', SplitBlockBloomFilterData>(
         sketch,
         'split-block-bloom-filter',
       )
+
       return { kind: 'split-block-bloom-filter', identity, words: data.words, updateCount: data.updateAttempts }
     }
     case 'hyperloglog': {
       const { identity, data } = readInternalState<'hyperloglog', HyperLogLogData>(sketch, 'hyperloglog')
+
       return { kind: 'hyperloglog', identity, registers: data.registers }
     }
     case 'count-min-sketch': {
       const { identity, data } = readInternalState<'count-min-sketch', CountMinSketchData>(sketch, 'count-min-sketch')
+
       return { kind: 'count-min-sketch', identity, counters: data.counters, totalWeight: data.totalWeight }
     }
     case 'minhash': {
       const { identity, data } = readInternalState<'minhash', MinHashData>(sketch, 'minhash')
+
       return { kind: 'minhash', identity, signatureWords: data.signatureWords, observed: data.observed }
     }
     default:
@@ -86,6 +92,7 @@ export function assertFamilySchedule(
   schedule: SeedScheduleIdentity,
 ): void {
   const expected = kind === 'count-min-sketch' || kind === 'minhash' ? SPLITMIX64_SEED_SCHEDULE : SINGLE_SEED_SCHEDULE
+
   if (schedule.kind !== expected.kind || schedule.version !== expected.version) {
     throw new ScalarSketchParseError('INVALID_STATE', `The ${kind} seed schedule does not match its family`)
   }
@@ -98,6 +105,7 @@ export function checkedStateByteLength(elementCount: number, bytesPerElement: nu
       `${context} exceeds the ${SCALAR_SKETCH_STATE_CAP_BYTES}-byte decoded-state cap`,
     )
   }
+
   return elementCount * bytesPerElement
 }
 
@@ -108,12 +116,14 @@ export function checkedProductStateByteLength(
   context: string,
 ): number {
   const maximumElements = Math.floor(SCALAR_SKETCH_STATE_CAP_BYTES / bytesPerElement)
+
   if (right === 0 || left > Math.floor(maximumElements / right)) {
     throw new ScalarSketchParseError(
       'STATE_TOO_LARGE',
       `${context} exceeds the ${SCALAR_SKETCH_STATE_CAP_BYTES}-byte decoded-state cap`,
     )
   }
+
   return left * right * bytesPerElement
 }
 
@@ -132,9 +142,11 @@ export function writeUint32Values(view: DataView, offset: number, values: Uint32
 export function copyNumbers(source: Uint8Array | Uint32Array): number[] {
   // oxlint-disable-next-line unicorn/no-new-array
   const values = new Array<number>(source.length)
+
   for (let index = 0; index < source.length; index += 1) {
     values[index] = source[index]
   }
+
   return values
 }
 

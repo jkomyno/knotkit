@@ -58,6 +58,7 @@ export function kruskal(graph: Graph, options: KruskalOptions): MstResult {
   const treeSize = vertexCount - 1
   const treeU = new Int32Array(treeSize)
   const treeV = new Int32Array(treeSize)
+
   let accepted = 0
   let weight = 0
 

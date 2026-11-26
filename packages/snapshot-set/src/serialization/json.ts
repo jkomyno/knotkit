@@ -86,12 +86,14 @@ function parseSerializedSnapshotSet(value: unknown): UnknownSnapshotSetState {
   }
 
   const parsedShape = parseJsonShape(value)
+
   if (!parsedShape.success) {
     throw new SnapshotSetParseError(
       'INVALID_SHAPE',
       `A serialized snapshot set must be an object: ${summarizeIssues(parsedShape.error)}`,
     )
   }
+
   const shape = parsedShape.data
 
   if (!isSupportedSchemaVersion(shape.schemaVersion)) {
@@ -106,21 +108,24 @@ function parseSerializedSnapshotSet(value: unknown): UnknownSnapshotSetState {
   }
 
   const parsedValues = parseArray(shape.values)
+
   if (!parsedValues.success) {
     throw new SnapshotSetParseError(
       'MISSING_VALUES',
       `A serialized snapshot set must carry a values array: ${summarizeIssues(parsedValues.error)}`,
     )
   }
-  const values = parsedValues.data
 
+  const values = parsedValues.data
   const parsedHistory = parseArray(shape.history)
+
   if (!parsedHistory.success) {
     throw new SnapshotSetParseError(
       'MISSING_HISTORY',
       `A serialized snapshot set must carry a history array: ${summarizeIssues(parsedHistory.error)}`,
     )
   }
+
   const history = parsedHistory.data
 
   if (values.length !== history.length) {
@@ -131,6 +136,7 @@ function parseSerializedSnapshotSet(value: unknown): UnknownSnapshotSetState {
   }
 
   const parsedSnapshots = parseArray(shape.snapshots)
+
   if (!parsedSnapshots.success) {
     throw new SnapshotSetParseError(
       'INVALID_SNAPSHOTS',
@@ -174,6 +180,7 @@ export function deserializeSnapshotSetJson<T>(
   options: DeserializeSnapshotSetJsonOptions<T>,
 ): SnapshotSet<T>
 export function deserializeSnapshotSetJson(serialized: unknown): SnapshotSet<unknown>
+
 export function deserializeSnapshotSetJson<T>(
   serialized: unknown,
   options?: DeserializeSnapshotSetJsonOptions<T>,

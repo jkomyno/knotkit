@@ -9,5 +9,6 @@ export const TRACE_SETTINGS = { temperature: 0.8, continuationLimit: 4 } as cons
 
 export function traceExpectation(row: TraceIdentity): TraceExpectation {
   const { configurationId, promptId, promptSha256, stratum, seed, order, draftLength } = row
+
   return { configurationId, promptId, promptSha256, stratum, seed, order, draftLength, ...TRACE_SETTINGS }
 }

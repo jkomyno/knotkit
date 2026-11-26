@@ -34,6 +34,7 @@ export function assertStableBuffer<E extends KnotkitError>(
   factories: WireFailureFactories<E>,
 ): void {
   const buffer = bytes.buffer as ArrayBuffer & { readonly resizable?: boolean }
+
   if (!(buffer instanceof ArrayBuffer) || buffer.resizable === true) {
     failWire(factories, 'unstable-buffer', 'Binary input must be backed by a fixed-length ArrayBuffer')
   }
@@ -66,18 +67,23 @@ export function requireSection<E extends KnotkitError>(
   detail: string,
 ): Uint8Array {
   let match: Uint8Array | undefined
+
   for (const section of sections) {
     if (section.tag !== tag) {
       continue
     }
+
     if (match !== undefined) {
       failWire(factories, 'invalid-section-geometry', detail)
     }
+
     match = section.bytes
   }
+
   if (match === undefined) {
     failWire(factories, 'invalid-section-geometry', detail)
   }
+
   return match
 }
 
@@ -94,6 +100,7 @@ export function wireFailureFactories<E extends KnotkitError>(
   const factories = Object.fromEntries(
     WIRE_FAILURE_REASONS.map((reason) => [reason, (detail: string) => create(WIRE_FAILURE_CODES[reason], detail)]),
   ) as Record<WireFailureReason, (detail: string) => E>
+
   return Object.freeze(factories)
 }
 

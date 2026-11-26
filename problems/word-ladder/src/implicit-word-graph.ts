@@ -29,7 +29,6 @@ import type { WordGraph } from './word-graph'
 export function implicitWordGraph(dictionary: WordDictionary): WordGraph {
   const { size } = assertDictionary(dictionary, 'implicitWordGraph')
   const buckets = wordBuckets(dictionary)
-
   const adjacency: Adjacency = Object.freeze({
     vertexCount: size,
     directed: false,

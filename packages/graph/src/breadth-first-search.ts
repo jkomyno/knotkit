@@ -50,13 +50,16 @@ export function breadthFirstSearch(adjacency: Adjacency, options: BreadthFirstSe
   const distance = new Int32Array(vertexCount).fill(-1)
   const parent = new Int32Array(vertexCount).fill(-1)
   const queue = new Int32Array(vertexCount)
+
   let tail = 0
 
   for (const source of options.sources) {
     assertVertex(source, vertexCount, operation)
+
     if (distance[source] !== -1) {
       continue
     }
+
     distance[source] = 0
     queue[tail] = source
     tail += 1
@@ -65,6 +68,7 @@ export function breadthFirstSearch(adjacency: Adjacency, options: BreadthFirstSe
   let head = 0
   let reached = target !== -1 && distance[target] !== -1
   const { ranges } = reader
+
   if (ranges !== undefined && head < tail && !reached) {
     // Rows at fixed ranges: the same walk without a cursor call per vertex. Iterating
     // `sources` ran caller code, so one load checks the graph has not changed since
@@ -72,19 +76,25 @@ export function breadthFirstSearch(adjacency: Adjacency, options: BreadthFirstSe
     reader.load(queue[head])
     const { starts, ends } = ranges
     const { targets } = reader
+
     while (head < tail && !reached) {
       const vertex = queue[head]
+
       head += 1
       const next = distance[vertex] + 1
+
       for (let index: number = starts[vertex], end: number = ends[vertex]; index < end; index += 1) {
         const neighbor = targets[index]
+
         if (distance[neighbor] !== -1) {
           continue
         }
+
         distance[neighbor] = next
         parent[neighbor] = vertex
         queue[tail] = neighbor
         tail += 1
+
         if (neighbor === target) {
           reached = true
           break
@@ -95,19 +105,24 @@ export function breadthFirstSearch(adjacency: Adjacency, options: BreadthFirstSe
 
   while (head < tail && !reached) {
     const vertex = queue[head]
+
     head += 1
     reader.load(vertex)
     const { targets, end } = reader
     const next = distance[vertex] + 1
+
     for (let index = reader.start; index < end; index += 1) {
       const neighbor = targets[index]
+
       if (distance[neighbor] !== -1) {
         continue
       }
+
       distance[neighbor] = next
       parent[neighbor] = vertex
       queue[tail] = neighbor
       tail += 1
+
       if (neighbor === target) {
         reached = true
         break

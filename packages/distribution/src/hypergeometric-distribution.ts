@@ -42,17 +42,23 @@ function sumTail(
   let term = 1
   let sum = 1
   let lost = 0
+
   for (let k = first; k !== end; k += direction) {
     const nextRatio = ratio(k, direction)
+
     term *= nextRatio
+
     if (term <= Number.EPSILON * sum * (1 - nextRatio) * 0.5) {
       break
     }
+
     const corrected = term - lost
     const next = sum + corrected
+
     lost = next - sum - corrected
     sum = next
   }
+
   return Math.exp(logMass(first) + Math.log(sum))
 }
 

@@ -28,6 +28,7 @@ export function seededRandom(seed: number): RandomSource {
 
 export function seededIntegers(seed: number): (bound: number) => number {
   const random = seededRandom(seed)
+
   return (bound) => uniformInt(random, bound)
 }
 

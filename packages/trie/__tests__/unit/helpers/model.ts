@@ -20,7 +20,6 @@ function canonicalKey(segments: readonly string[]): string {
 
 export function referenceTrie<V>(entries?: Iterable<SegmentedTrieEntry<V>>): ReferenceTrie<V> {
   const entryByCanonicalKey = new Map<string, SegmentedTrieEntry<V>>()
-
   const set = (segments: readonly string[], value: V): void => {
     entryByCanonicalKey.set(canonicalKey(segments), { segments: [...segments], value })
   }

@@ -23,18 +23,25 @@ export function lazyDensity<A>(
     if (left.density === right.density) {
       return right.index - left.index
     }
+
     const highestFirst = left.density > right.density ? 1 : -1
+
     return direction === 'highest' ? highestFirst : -highestFirst
   }, bounds)
+
   return () => {
     const currentRevision = revision()
+
     while (heap.size > 0) {
       const root = heap.peek()
+
       if (root.revision === currentRevision) {
         return heap.pop()
       }
+
       heap.replaceRoot({ ...root, density: score(root.item), revision: currentRevision })
     }
+
     return undefined
   }
 }

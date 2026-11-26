@@ -17,6 +17,7 @@ export interface DeterminantSubset {
 
 function unitFeatures(candidate: Candidate, dimensions: number, index: number): Float64Array {
   const { features, quality } = candidate
+
   if (!Number.isFinite(quality) || quality < 0 || dimensions === 0 || features.length !== dimensions) {
     throw new DiverseSubsetSelectionInvalidInputError(
       'INVALID_CANDIDATE',
@@ -25,10 +26,13 @@ function unitFeatures(candidate: Candidate, dimensions: number, index: number): 
   }
 
   const unit = Float64Array.from(features)
+
   let scale = 0
+
   for (const coordinate of unit) {
     scale = Math.max(scale, Math.abs(coordinate))
   }
+
   if (scale === 0 || !Number.isFinite(scale)) {
     throw new DiverseSubsetSelectionInvalidInputError(
       'INVALID_CANDIDATE',
@@ -37,14 +41,18 @@ function unitFeatures(candidate: Candidate, dimensions: number, index: number): 
   }
 
   let squaredLength = 0
+
   for (let coordinate = 0; coordinate < dimensions; coordinate += 1) {
     unit[coordinate] /= scale
     squaredLength += unit[coordinate] ** 2
   }
+
   const length = Math.sqrt(squaredLength)
+
   for (let coordinate = 0; coordinate < dimensions; coordinate += 1) {
     unit[coordinate] /= length
   }
+
   return unit
 }
 
@@ -66,6 +74,7 @@ export function greedyDeterminantSubset(candidates: readonly Candidate[], subset
       `Subset size must be an integer from zero through ${candidates.length}.`,
     )
   }
+
   if (subsetSize === 0) {
     return { indices: [], logDeterminant: 0 }
   }
@@ -76,20 +85,24 @@ export function greedyDeterminantSubset(candidates: readonly Candidate[], subset
   const squaredNorms = new Float64Array(candidates.length).fill(1)
   const indices: number[] = []
   const directions: Float64Array[] = []
+
   let logDeterminant = 0
 
   while (indices.length < subsetSize) {
     let bestIndex = -1
     let bestGain = -Infinity
+
     for (let index = 0; index < candidates.length; index += 1) {
       if (squaredNorms[index] > MINIMUM_SQUARED_RESIDUAL) {
         const gain = logQualities[index] + Math.log(squaredNorms[index])
+
         if (gain > bestGain) {
           bestIndex = index
           bestGain = gain
         }
       }
     }
+
     if (bestIndex < 0) {
       throw new DiverseSubsetSelectionInvalidInputError(
         'INSUFFICIENT_RANK',
@@ -98,32 +111,40 @@ export function greedyDeterminantSubset(candidates: readonly Candidate[], subset
     }
 
     const direction = residuals[bestIndex]
+
     let squaredLength = squaredNorms[bestIndex]
     squaredNorms[bestIndex] = 0
+
     // Normalizing a small residual can amplify leakage into the selected span.
     for (const prior of directions) {
       squaredLength = subtractProjection(direction, prior)
     }
+
     if (squaredLength <= MINIMUM_SQUARED_RESIDUAL) {
       continue
     }
 
     indices.push(bestIndex)
     logDeterminant += logQualities[bestIndex] + Math.log(squaredLength)
+
     if (indices.length === subsetSize) {
       break
     }
 
     const length = Math.sqrt(squaredLength)
+
     for (let coordinate = 0; coordinate < dimensions; coordinate += 1) {
       direction[coordinate] /= length
     }
+
     directions.push(direction)
+
     for (let index = 0; index < candidates.length; index += 1) {
       if (squaredNorms[index] > MINIMUM_SQUARED_RESIDUAL && logQualities[index] > -Infinity) {
         squaredNorms[index] = subtractProjection(residuals[index], direction)
       }
     }
   }
+
   return { indices, logDeterminant }
 }

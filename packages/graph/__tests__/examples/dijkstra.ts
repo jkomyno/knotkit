@@ -12,5 +12,6 @@ export default function example(): number[] {
       [0, 2, 5],
     ],
   })
+
   return Array.from(dijkstra(network, { sources: [0] }).distance)
 }

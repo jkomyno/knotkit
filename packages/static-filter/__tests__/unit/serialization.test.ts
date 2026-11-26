@@ -69,6 +69,7 @@ describe.each(factories)('%s serialization round trip', (kind, create) => {
     const values = keys(200)
     const bytes = serializeStaticFilter(create(values))
     const restored = deserializeStaticFilter(bytes)
+
     bytes.fill(0)
 
     expect(values.every((key) => restored.mightContain(key))).toBe(true)
@@ -187,6 +188,7 @@ describe('deserializeStaticFilter', () => {
         [FINGERPRINTS_SECTION]: (bytes) => {
           for (let offset = 0; offset < bytes.byteLength; offset += 2) {
             const low = bytes[offset]
+
             bytes[offset] = bytes[offset + 1]
             bytes[offset + 1] = low
           }

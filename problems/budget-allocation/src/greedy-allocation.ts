@@ -40,6 +40,7 @@ export const greedyAllocation: AllocationSolver = (instance, budget) => {
   const state = gainState(instance)
   const units = new Int32Array(channelCount)
   const picks: number[] = []
+
   spendGreedily(state, units, picks, bounds, budget)
   return finishAllocation(instance, units, picks, state.evaluations())
 }
@@ -54,18 +55,22 @@ export function spendGreedily(
   while (picks.length < budget) {
     let best = -1
     let bestGain = Number.NEGATIVE_INFINITY
+
     for (let channel = 0; channel < units.length; channel += 1) {
       if (units[channel] < upper[channel]) {
         const gain = state.gain(channel)
+
         if (gain > bestGain) {
           best = channel
           bestGain = gain
         }
       }
     }
+
     if (best < 0) {
       break
     }
+
     state.spend(best)
     units[best] += 1
     picks.push(best)

@@ -28,17 +28,17 @@ export function referenceLeastRecentlyUsedCache<K, V>(
 ): ReferenceLeastRecentlyUsedCache<K, V> {
   const { capacity, weigh, timeToLive, clock } = options
   const byRecency = new Map<K, ModelEntry<V>>()
-
   const now = (): number => (clock === undefined ? 0 : clock())
   const isExpired = (entry: ModelEntry<V>, at: number): boolean => timeToLive !== undefined && at >= entry.expiresAt
   const totalWeight = (): number => {
     let total = 0
+
     for (const entry of byRecency.values()) {
       total += entry.weight
     }
+
     return total
   }
-
   const live = (key: K): ModelEntry<V> | undefined => {
     const entry = byRecency.get(key)
 
@@ -79,6 +79,7 @@ export function referenceLeastRecentlyUsedCache<K, V>(
 
       while (totalWeight() - previousWeight + weight > capacity) {
         const [victimKey, victim] = [...byRecency].find(([candidate]) => !sameValueZero(candidate, key))!
+
         byRecency.delete(victimKey)
 
         if (!isExpired(victim, at)) {
@@ -103,6 +104,7 @@ export function referenceLeastRecentlyUsedCache<K, V>(
     clear: () => byRecency.clear(),
     deleteExpired: () => {
       const at = now()
+
       let removed = 0
 
       for (const [key, entry] of byRecency) {
@@ -116,6 +118,7 @@ export function referenceLeastRecentlyUsedCache<K, V>(
     },
     entries: () => {
       const at = now()
+
       return [...byRecency]
         .filter(([, entry]) => !isExpired(entry, at))
         .map(([key, entry]) => ({ key, value: entry.value }))

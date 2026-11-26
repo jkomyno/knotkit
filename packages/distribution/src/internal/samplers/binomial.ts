@@ -7,23 +7,30 @@ import { openUnitUniform } from '../uniform'
 function inversionDraw(trials: number, p: number): (random: RandomSource) => number {
   const firstMass = Math.exp(trials * Math.log1p(-p))
   const odds = p / (1 - p)
+
   return (random) => {
     const probability = openUnitUniform(random)
+
     let remaining: number = probability
     let mass = firstMass
+
     for (let k = 0; k < trials; k += 1) {
       if (remaining <= mass) {
         return k
       }
+
       const next = remaining - mass
+
       if (next === remaining) {
         return discreteQuantile('binomial', probability, 0, trials, (x) =>
           x >= trials ? 1 : regularizedBetaUpper(x + 1, trials - x, p),
         )
       }
+
       remaining = next
       mass *= ((trials - k) * odds) / (k + 1)
     }
+
     return trials
   }
 }
@@ -43,15 +50,16 @@ function rejectionDraw(trials: number, p: number): (random: RandomSource) => num
   const middleArea = 0.86 * squeeze
   const mode = Math.floor((trials + 1) * p)
   const logModeMass = logBinomialMass(mode, trials, p)
-
   const candidate = (centered: number, edgeDistance: number): number =>
     Math.floor(mean + 0.5 + centered * (width + (2 * curvature) / edgeDistance))
 
   return (random) => {
     for (;;) {
       const selector = openUnitUniform(random)
+
       if (selector <= middleArea) {
         const centered = selector / squeeze - 0.43
+
         return candidate(centered, 0.5 - Math.abs(centered))
       }
 
@@ -63,10 +71,13 @@ function rejectionDraw(trials: number, p: number): (random: RandomSource) => num
       const ordinate = strip ? extraUniform * squeeze : selector
       const edgeDistance = 0.5 - Math.abs(centered)
       const k = candidate(centered, edgeDistance)
+
       if (k < 0 || k > trials) {
         continue
       }
+
       const logHeight = Math.log((ordinate * envelope) / (width + curvature / edgeDistance ** 2))
+
       if (logHeight <= logBinomialMass(k, trials, p) - logModeMass) {
         return k
       }
@@ -79,5 +90,6 @@ export function binomialDraw(trials: number, successProbability: number): (rando
   const reflected = successProbability > 0.5
   const p = reflected ? 1 - successProbability : successProbability
   const draw = trials * p < 10 ? inversionDraw(trials, p) : rejectionDraw(trials, p)
+
   return reflected ? (random) => trials - draw(random) : draw
 }

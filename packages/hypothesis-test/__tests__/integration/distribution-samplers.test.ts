@@ -6,6 +6,7 @@ import { samplerFitCases } from './helpers/presets'
 describe('draw', () => {
   it.each(samplerFitCases)('$name fits its distribution and rejects the shifted control', ({ reference, shifted }) => {
     const { actual, control, controlBound } = samplerFit(reference, shifted)
+
     assert.isBelow(controlBound, REJECT_P_VALUE, `control p-value bound at seed ${SAMPLER_FIT_SEED}`)
     assert.isAbove(actual.pValue, ACCEPT_P_VALUE, `seed ${SAMPLER_FIT_SEED}, statistic ${actual.statistic}`)
     assert.isBelow(

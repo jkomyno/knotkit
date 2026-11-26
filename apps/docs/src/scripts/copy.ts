@@ -8,13 +8,16 @@
  */
 async function sourceText(button: HTMLElement): Promise<string | null> {
   const literal = button.dataset['copyText']
+
   if (literal !== undefined) {
     return literal
   }
 
   const url = button.dataset['copyUrl']
+
   if (url !== undefined) {
     const response = await fetch(url)
+
     return response.ok ? await response.text() : null
   }
 
@@ -24,13 +27,16 @@ async function sourceText(button: HTMLElement): Promise<string | null> {
 async function copy(button: HTMLElement): Promise<void> {
   const label = button.querySelector<HTMLElement>('[data-copy-label]') ?? button
   const idle = button.dataset['copyIdle'] ?? label.textContent ?? 'Copy'
+
   button.dataset['copyIdle'] = idle
 
   try {
     const text = await sourceText(button)
+
     if (text === null) {
       throw new Error('nothing to copy')
     }
+
     await navigator.clipboard.writeText(text)
     button.dataset['copied'] = 'true'
     label.textContent = 'Copied'

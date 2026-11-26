@@ -15,6 +15,7 @@ import { failureFactories } from '../test-support'
 describe('assertStableBuffer', () => {
   it('rejects a SharedArrayBuffer before decoding', () => {
     const shared = new SharedArrayBuffer(8)
+
     expect(() => assertStableBuffer(new Uint8Array(shared), failureFactories)).toThrow(/fixed-length/i)
   })
 

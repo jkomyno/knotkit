@@ -54,9 +54,9 @@ describe('weightedSampleFromLogWeights', () => {
 
   it('skips -Infinity entries without consuming randomness', () => {
     const source = splitmix32(7)
+
     let calls = 0
     const logWeights = [Number.NEGATIVE_INFINITY, 0, Number.NEGATIVE_INFINITY, -1, -2]
-
     const selected = weightedSampleFromLogWeights(
       () => {
         calls += 1

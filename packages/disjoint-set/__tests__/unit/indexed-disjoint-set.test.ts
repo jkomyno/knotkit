@@ -57,6 +57,7 @@ describe('indexedDisjointSet', () => {
 
   it('groups every index under its representative', () => {
     const set = indexedDisjointSet(6)
+
     set.unite(0, 2)
     set.unite(2, 4)
     set.unite(1, 3)

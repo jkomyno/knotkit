@@ -46,12 +46,16 @@ function ranking(scenario, build, probeLists, quantized = false) {
     async replay(history) {
       const vectors = [...points, ...history.flatMap((op) => pairs[op - 1].map((id) => points[id]))]
       const index = await build(vectors)
+
       try {
         const results = []
+
         for (const [query, k, probes] of queries) {
           const options = probeLists ? { k, probes } : { k, searchWidth: vectors.length }
+
           results.push(observation(await index.search(query, options)))
         }
+
         return results
       } finally {
         await index.close?.()
@@ -91,6 +95,7 @@ export const nearestNeighbors = [
     constants: 'ProbeLists = FALSE Quantized = TRUE Filtered = TRUE',
     async replay(history) {
       const vectors = [...points, ...history.flatMap((op) => pairs[op - 1].map((id) => points[id]))]
+
       await using index = await diskInvertedFileProductQuantization(vectors, {
         clusters: 2,
         subquantizers: 2,
@@ -98,12 +103,15 @@ export const nearestNeighbors = [
         ramBudgetBytes: 4096,
       })
       const results = []
+
       for (const [query, k, rerank, eligible] of filteredQueries) {
         const ids = vectors.flatMap((point, id) => (eligible(point, id) ? [id] : []))
         const result = await index.search(query, { k: NeighborCount.make(k), eligibleIds: ids, rerank })
         const [candidates, hits] = observation(result)
+
         results.push([candidates, result.quantizedCandidates, hits])
       }
+
       return results
     },
   },
@@ -116,13 +124,16 @@ export const nearestNeighbors = [
     depth: 3,
     replay(history) {
       const coordinates = [0, 2, 4, 6]
+
       for (const op of history) {
         coordinates.push(coordinates.at(-1) + (op === 1 ? 1 : 3))
       }
+
       const index = hnsw(
         coordinates.map((x) => [x]),
         { degree: 2, buildWidth: 5, seed: upperLayer ? 104 : 239 },
       )
+
       return [0, 3, 8, 19].map((q) => observation(index.search([q], { k: 1, searchWidth: 1 })))
     },
   })),
@@ -138,6 +149,7 @@ export const nearestNeighbors = [
         Array.from({ length: n }, () => [0]),
         { degree: 2, buildWidth: 5, seed: 239 },
       )
+
       return [n, 1].map((k) => observation(index.search([0], { k, searchWidth: k })))
     },
   },

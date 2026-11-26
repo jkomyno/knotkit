@@ -8,8 +8,10 @@ const shards = [
 ]
 
 const firstFive: number[] = []
+
 for (const id of mergeSorted(numberOrder, shards)) {
   firstFive.push(id)
+
   if (firstFive.length === 5) {
     break // closes every shard; the rest is never read
   }

@@ -41,6 +41,7 @@ const cases = [
 
 describe('continuous distributions', () => {
   const numericString = '2' as unknown as number
+
   it.each([
     ['standardDeviation', () => normalDistribution({ mean: 0, standardDeviation: numericString })],
     ['logStandardDeviation', () => logNormalDistribution({ logMean: 0, logStandardDeviation: numericString })],
@@ -77,6 +78,7 @@ describe('continuous distributions', () => {
           const tolerance = 1e-12 * Math.max(p, distribution.density(quantile) * Math.abs(quantile))
           const second = distribution.rawMoment(2)
           const expectedSecond = distribution.variance + distribution.mean ** 2
+
           expect(quantile).toBeGreaterThanOrEqual(distribution.support.lowerBound)
           expect(quantile).toBeLessThanOrEqual(distribution.support.upperBound)
           expect(error).toBeLessThanOrEqual(tolerance)

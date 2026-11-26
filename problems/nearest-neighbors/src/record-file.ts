@@ -49,12 +49,14 @@ export function writeVectorRecords(
   residentBytes: number,
 ): Promise<RecordFile> {
   const coordinates = snapshotCoordinates(vectors, dimensions)
+
   return recordFile(
     {
       count: ids.length,
       recordBytes: dimensions * Float64Array.BYTES_PER_ELEMENT,
       writeRow: (row, bytes, offset) => {
         const start = ids[row] * dimensions
+
         recordCoordinates(bytes, offset, dimensions).set(coordinates.subarray(start, start + dimensions))
       },
     },
@@ -90,6 +92,7 @@ export async function recordFile(
     await rm(dir, { recursive: true, force: true })
     throw error
   })
+
   async function dispose(): Promise<void> {
     try {
       await file.close()
@@ -97,27 +100,37 @@ export async function recordFile(
       await rm(dir, { recursive: true, force: true })
     }
   }
+
   try {
     configureFile?.(file.fd)
     const blocksPerWrite = Math.max(1, Math.min(blocks, Math.floor(WRITE_BYTES / blockBytes)))
     const buffer = new Uint8Array(blocksPerWrite * blockBytes)
+
     for (let first = 0; first < blocks; first += blocksPerWrite) {
       const last = Math.min(first + blocksPerWrite, blocks)
+
       buffer.fill(0)
+
       for (let b = first; b < last; b += 1) {
         const start = b * rowsPerBlock
         const end = Math.min(start + rowsPerBlock, count)
+
         for (let i = start; i < end; i += 1) {
           writeRow(i, buffer, (b - first) * blockBytes + (i - start) * stride)
         }
       }
+
       const length = (last - first) * blockBytes
+
       let offset = 0
+
       while (offset < length) {
         const { bytesWritten } = await file.write(buffer, offset, length - offset, first * blockBytes + offset)
+
         if (bytesWritten === 0) {
           throw incomplete('File write made no progress')
         }
+
         offset += bytesWritten
       }
     }
@@ -128,23 +141,31 @@ export async function recordFile(
 
   async function readBlock(block: number): Promise<Uint8Array> {
     const buffer = new Uint8Array(blockBytes)
+
     let offset = 0
+
     while (offset < blockBytes) {
       const { bytesRead } = await file.read(buffer, offset, blockBytes - offset, block * blockBytes + offset)
+
       if (bytesRead === 0) {
         throw incomplete('Unexpected end of record file')
       }
+
       offset += bytesRead
     }
+
     return buffer
   }
 
   const active = new Set<Promise<unknown>>()
+
   let closing: Promise<void> | undefined
+
   async function read<T>(work: (reader: RecordReader) => Promise<T>): Promise<T> {
     if (closing) {
       throw new NearestNeighborsInvalidInputError('INDEX_CLOSED', 'The disk index is closed')
     }
+
     let pageReads = 0
     const reader: RecordReader = {
       get pageReads() {
@@ -152,35 +173,46 @@ export async function recordFile(
       },
       async visit(rows, visit) {
         const groups = new Map<number, number[]>()
+
         for (const row of rows) {
           const block = Math.floor(row / rowsPerBlock)
           const group = groups.get(block)
+
           if (group) {
             group.push(row)
           } else {
             groups.set(block, [row])
           }
         }
+
         const entries = Array.from(groups)
+
         for (let start = 0; start < entries.length; start += PARALLEL_READS) {
           const batch = entries.slice(start, start + PARALLEL_READS)
           const completed = await Promise.allSettled(
             batch.map(async ([block, ids]) => {
               const cached = cache?.peek(block)
+
               if (cached) {
                 return { block, buffer: cached, ids }
               }
+
               const buffer = await readBlock(block)
+
               pageReads += blockBytes / PAGE_BYTES
               return { block, buffer, ids }
             }),
           )
+
           for (const result of completed) {
             if (result.status === 'rejected') {
               throw result.reason
             }
+
             const { block, buffer, ids } = result.value
+
             cache?.set(block, buffer)
+
             for (const row of ids) {
               visit(row, buffer, (row % rowsPerBlock) * stride)
             }
@@ -189,13 +221,16 @@ export async function recordFile(
       },
     }
     const task = work(reader)
+
     active.add(task)
+
     try {
       return await task
     } finally {
       active.delete(task)
     }
   }
+
   function close(): Promise<void> {
     closing ??= Promise.allSettled(active).then(() => {
       cache?.clear()
@@ -203,5 +238,6 @@ export async function recordFile(
     })
     return closing
   }
+
   return { cacheBytes: capacity * blockBytes, fileBytes: blocks * blockBytes, read, close }
 }

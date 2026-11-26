@@ -33,14 +33,18 @@ function sCurve(
     if (total === 0) {
       return []
     }
+
     let weighted = 0
+
     for (const [similarity, count] of similarities[bin]) {
       weighted += similarity * count
     }
+
     return [{ similarity: weighted / total, rate: (100 * candidates) / total, pairCount: total }]
   })
   const matched = pinned.pairs.length
   const total = Math.round(matched / pinned.recall)
+
   return {
     title: `${chosen.bandCount} × ${chosen.rowsPerBand} banding scores ${formatCount(pinned.candidateCount)} pairs, keeps ${matched}/${total} matches`,
     xLabel: 'Exact Jaccard similarity of a document pair',

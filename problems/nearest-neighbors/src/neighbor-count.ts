@@ -11,6 +11,7 @@ function make(value: number): NeighborCount {
   if (!Number.isSafeInteger(value) || value < 0) {
     throw new NearestNeighborsInvalidInputError('INVALID_OPTIONS', 'k must be a nonnegative safe integer')
   }
+
   return value as NeighborCount
 }
 

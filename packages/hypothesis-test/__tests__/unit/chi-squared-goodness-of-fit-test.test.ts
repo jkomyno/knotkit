@@ -8,6 +8,7 @@ describe('chiSquaredGoodnessOfFitTest', () => {
     const result = chiSquaredGoodnessOfFitTest(row.observed, row.probabilities.map(Probability.make), row.options)
     const statistic = Number(row.statistic)
     const statisticError = result.statistic === statistic ? 0 : Math.abs(result.statistic - statistic)
+
     expect(statisticError).toBeLessThanOrEqual(Number.isFinite(statistic) ? 1e-12 * Math.max(1, statistic) : 0)
     expect(result.degreesOfFreedom).toBe(row.degreesOfFreedom)
     expect(result.smallestExpectedCount).toBeCloseTo(Number(row.smallestExpectedCount), 12)
@@ -16,6 +17,7 @@ describe('chiSquaredGoodnessOfFitTest', () => {
 
   it('reports the Pearson statistic and the upper tail', () => {
     const result = chiSquaredGoodnessOfFitTest(Uint32Array.of(11, 9, 20), [0.2, 0.3, 0.5].map(Probability.make))
+
     expect(result).toMatchObject({
       statistic: 1.875,
       method: 'asymptotic',
@@ -31,6 +33,7 @@ describe('chiSquaredGoodnessOfFitTest', () => {
     const result = chiSquaredGoodnessOfFitTest([9, 1, 20], [0.3, 0, 0.7].map(Probability.make), {
       minimumExpectedCount: 5,
     })
+
     expect(result).toMatchObject({ statistic: Infinity, pValue: 0, degreesOfFreedom: 1, smallestExpectedCount: 9 })
   })
 

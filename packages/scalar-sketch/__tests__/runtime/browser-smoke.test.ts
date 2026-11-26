@@ -45,6 +45,7 @@ async function bundledPage(): Promise<string> {
   if (!result.success || output === undefined) {
     throw new Error(`Bun did not bundle the browser smoke entrypoint: ${result.logs.join('\n')}`)
   }
+
   return output.text()
 }
 
@@ -52,6 +53,7 @@ test(
   'every knotkit subpath loads in a browser and exposes its exports',
   async () => {
     const script = await bundledPage()
+
     let settle: ((value: string) => void) | undefined
     let fail: ((reason: Error) => void) | undefined
     const completed = new Promise<string>((resolve, reject) => {
@@ -69,6 +71,7 @@ test(
         if (new URL(request.url).pathname === '/smoke.js') {
           return new Response(script, { headers: { 'content-type': 'text/javascript' } })
         }
+
         return new Response(shell, { headers: { 'content-type': 'text/html' } })
       },
     })
@@ -79,6 +82,7 @@ test(
         if (args[0] === 'knotkit-smoke-complete' && typeof args[1] === 'string') {
           settle?.(args[1])
         }
+
         if (args[0] === 'knotkit-smoke-error' && typeof args[1] === 'string') {
           fail?.(new Error(`The browser smoke page failed: ${args[1]}`))
         }
@@ -90,6 +94,7 @@ test(
       const report = JSON.parse(await completed) as Record<string, string[] | { error: string }>
 
       expect(Object.keys(report).toSorted()).toEqual(subpaths.toSorted())
+
       for (const specifier of subpaths) {
         const browserExports = report[specifier]
         const expected = Object.keys((await import(specifier)) as Record<string, unknown>).toSorted()

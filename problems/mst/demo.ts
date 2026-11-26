@@ -20,6 +20,7 @@ const SEEDS = [0, 1, 2, 3, 4]
 function sortComparisons(graph: Graph): number {
   let comparisons = 0
   const order = Uint32Array.from({ length: graph.edgeCount }, (_edge, index) => index)
+
   order.sort((left, right) => {
     comparisons += 1
     return graph.edgeW[left] - graph.edgeW[right] || left - right
@@ -35,6 +36,7 @@ interface ComparisonRow {
 
 function comparisonsPerEdge(vertexCount: number, seed: number): ComparisonRow {
   const graph = randomGraph(vertexCount, EDGES_PER_VERTEX * vertexCount, splitmix32(vertexCount + seed))
+
   let boruvkaComparisons = 0
   let certificateComparisons = 0
   const expected = boruvka(graph, { onStats: ({ comparisons }) => (boruvkaComparisons = comparisons) }).weight
@@ -64,8 +66,10 @@ function comparisonFigure(): { readonly figure: Figure; readonly summary: readon
     const samples = SEEDS.map((seed) => comparisonsPerEdge(vertexCount, seed))
     const spread = (key: keyof ComparisonRow) => {
       const values = samples.map((sample) => sample[key])
+
       return { mean: mean(values), low: Math.min(...values), high: Math.max(...values) }
     }
+
     return {
       edgeCount: EDGES_PER_VERTEX * vertexCount,
       sort: spread('sort'),
@@ -139,10 +143,12 @@ export const demo: Demo = {
     const fixtures = ['1_10', '7_20', '10_40', '13_80', '17_100', '21_200', '29_800', '33_1000']
     const results = fixtures.map((fixture, index) => {
       const graph = parseGraph(readFileSync(new URL(`./fixtures/input_random_${fixture}.txt`, import.meta.url), 'utf8'))
+
       let examined = 0
       const tree = kruskal(graph, {
         disjointSet: (size) => {
           const components = DISJOINT_SET_PRESETS.indexed(size)
+
           return {
             ...components,
             get setCount() {
@@ -156,6 +162,7 @@ export const demo: Demo = {
         },
       })
       const primWeight = index === 0 ? prim(graph, { priorityQueue: PRIORITY_QUEUE_PRESETS['k=4'] }).weight : undefined
+
       return {
         vertexCount: graph.vertexCount,
         edgeCount: graph.edgeCount,

@@ -14,6 +14,7 @@ const RELATIVE_TOLERANCE = 1e-9
 /** Excess of the absolute error over the allowed error; at most zero when the value matches the reference. */
 function excess(actual: number, reference: string, floor = 0): number {
   const expected = Number(reference)
+
   return Math.abs(actual - expected) - Math.max(RELATIVE_TOLERANCE * Math.abs(expected), floor)
 }
 
@@ -34,6 +35,7 @@ describe('rank tests against SciPy', () => {
     'mannWhitneyUTest matches mannwhitneyu ($alternative, $method, continuity $continuityCorrection)',
     (row) => {
       const result = mannWhitneyUTest(row.first, row.second, optionsOf(row))
+
       expect(excess(result.statistic, row.statistic, 1e-12)).toBeLessThanOrEqual(0)
       expect(excess(result.pValue, row.pValue, 1e-300)).toBeLessThanOrEqual(0)
       expect(result).toMatchObject({ method: row.method, alternative: row.alternative })
@@ -44,6 +46,7 @@ describe('rank tests against SciPy', () => {
     'wilcoxonSignedRankTest matches wilcoxon ($alternative, $method, correction $continuityCorrection)',
     (row) => {
       const result = wilcoxonSignedRankTest(row.differences, optionsOf(row))
+
       expect(excess(result.statistic, row.statistic, 1e-12)).toBeLessThanOrEqual(0)
       expect(excess(result.pValue, row.pValue, 1e-300)).toBeLessThanOrEqual(0)
       expect(result).toMatchObject({ method: row.method, alternative: row.alternative, nonzeroCount: row.nonzeroCount })
@@ -52,6 +55,7 @@ describe('rank tests against SciPy', () => {
 
   it.each(fixtures.kruskal)('kruskalWallisTest matches kruskal for $groups.length groups', (row) => {
     const result = kruskalWallisTest(row.groups)
+
     expect(excess(result.statistic, row.statistic, 1e-12)).toBeLessThanOrEqual(0)
     expect(excess(result.pValue, row.pValue, 1e-300)).toBeLessThanOrEqual(0)
     expect(result).toMatchObject({ degreesOfFreedom: row.degreesOfFreedom, method: 'asymptotic' })
@@ -77,6 +81,7 @@ describe('rank test behavior', () => {
     const males = [19, 22, 16, 29, 24]
     const females = [20, 11, 17, 12]
     const result = mannWhitneyUTest(males, females, { method: 'exact' })
+
     expect(result.statistic).toBe(17)
     expect(result.pValue).toBeCloseTo(0.1111111111111111, 12)
     expect(mannWhitneyUTest(females, males, { alternative: 'less', method: 'exact' }).pValue).toBeCloseTo(
@@ -89,6 +94,7 @@ describe('rank test behavior', () => {
     const first = [1000.5, 2000.5, 3000.5]
     const second = Array.from({ length: 3000 }, (_, i) => i)
     const result = mannWhitneyUTest(first, second, { alternative: 'greater' })
+
     expect(result.method).toBe('exact')
     expect(result.pValue).toBeGreaterThan(0)
     expect(result.pValue).toBeLessThan(1)
@@ -97,6 +103,7 @@ describe('rank test behavior', () => {
   it('does not mutate its input and defaults to two-sided', () => {
     const first = new Float64Array([3, 1, 2])
     const result = mannWhitneyUTest(first, [5, 4])
+
     expect(Array.from(first)).toEqual([3, 1, 2])
     expect(result.alternative).toBe('two-sided')
   })
@@ -172,6 +179,7 @@ describe('rank test properties', () => {
       fc.property(sample(1), sample(1), (a, b) => {
         fc.pre(new Set([...a, ...b]).size > 1)
         const result = mannWhitneyUTest(a, b)
+
         expect(result.statistic + result.secondStatistic).toBe(a.length * b.length)
       }),
     )
@@ -182,8 +190,10 @@ describe('rank test properties', () => {
       fc.property(sample(1), sample(1), fc.constantFrom('two-sided', 'less', 'greater'), (a, b, alternative) => {
         fc.pre(new Set([...a, ...b]).size > 1)
         const base = mannWhitneyUTest(a, b, { alternative })
+
         for (const transform of increasing) {
           const moved = mannWhitneyUTest(a.map(transform), b.map(transform), { alternative })
+
           expect(moved.statistic).toBe(base.statistic)
           expect(moved.pValue).toBeCloseTo(base.pValue, 12)
         }
@@ -208,8 +218,10 @@ describe('rank test properties', () => {
       fc.property(sample(1, 15), (d) => {
         fc.pre(d.some((x) => x !== 0))
         const base = wilcoxonSignedRankTest(d)
+
         for (const transform of [(x: number) => 3 * x, (x: number) => x ** 3]) {
           const moved = wilcoxonSignedRankTest(d.map(transform))
+
           expect(moved.statistic).toBe(base.statistic)
           expect(moved.pValue).toBeCloseTo(base.pValue, 12)
         }
@@ -238,10 +250,13 @@ describe('rank test properties', () => {
         fc.pre(new Set(groups.flat()).size > 1)
         const base = kruskalWallisTest(groups)
         const reversed = kruskalWallisTest(groups.toReversed())
+
         expect(reversed.statistic).toBeCloseTo(base.statistic, 9)
         expect(reversed.pValue).toBeCloseTo(base.pValue, 9)
+
         for (const transform of increasing) {
           const moved = kruskalWallisTest(groups.map((group) => group.map(transform)))
+
           expect(moved.statistic).toBeCloseTo(base.statistic, 9)
           expect(moved.pValue).toBeCloseTo(base.pValue, 9)
         }
@@ -259,6 +274,7 @@ describe('rank test properties', () => {
           method: 'asymptotic',
           continuityCorrection: false,
         })
+
         expect(kruskal.pValue).toBeCloseTo(mann.pValue, 6)
       }),
     )

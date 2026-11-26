@@ -54,6 +54,7 @@ export function captureHeap<A>(heap: Heap<A>, serializer: string): CapturedHeap<
   const arity = heapArity(heap, serializer)
   const { nodes } = readInternalState<A>(heap)
   const copied = preallocateArray<A>(nodes.length)
+
   for (let index = 0; index < nodes.length; index += 1) {
     copied[index] = nodes[index]
   }
@@ -76,8 +77,10 @@ export function capturePriorityQueue<K, V>(
   const { nodes } = readInternalState<PQEntry<K, V>>(queue)
   const keys = preallocateArray<K>(nodes.length)
   const values = preallocateArray<V>(nodes.length)
+
   for (let index = 0; index < nodes.length; index += 1) {
     const { key, value } = nodes[index]
+
     keys[index] = key
     values[index] = value
   }
@@ -99,8 +102,10 @@ export function capturePriorityQueueEntries<K, V>(
   const arity = priorityQueueArity(queue, serializer)
   const { nodes } = readInternalState<PQEntry<K, V>>(queue)
   const entries = preallocateArray<[K, V]>(nodes.length)
+
   for (let index = 0; index < nodes.length; index += 1) {
     const { key, value } = nodes[index]
+
     entries[index] = [key, value]
   }
 
@@ -147,6 +152,7 @@ export function captureDenseQueue(queue: Pick<DenseIntegerPriorityQueue, 'capaci
       'Dense queue capacity exceeds the heap decode budget',
     )
   }
+
   return Array.from(denseQueueEntries(queue))
 }
 
@@ -157,11 +163,14 @@ export function restoreDenseQueue(
 ): DenseIntegerPriorityQueue {
   const numeric = entries.map(({ key, value }, index) => {
     const id = parseDenseNumber(value, 'INVALID_VALUE', index)
+
     if (!isDenseQueueValue(id, capacity)) {
       throw new HeapParseError('INVALID_VALUE', `Dense queue value at entry ${index} lies outside [0, ${capacity})`)
     }
+
     return { key: parseDenseNumber(key, 'INVALID_KEY', index), value: id }
   })
+
   assertSerializedPriorityQueueInvariant('dense-integer-priority-queue-min', 2, keyOrder, numeric)
   return restoreDenseIntegerPriorityQueue(
     capacity,

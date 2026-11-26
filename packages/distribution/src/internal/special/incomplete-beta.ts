@@ -8,8 +8,10 @@ export function logBetaPrefix(a: number, b: number, x: number): number {
     const small = Math.min(a, b)
     const large = Math.max(a, b)
     const logBeta = logGamma(small) + logGammaRatio(large, small)
+
     return a * Math.log(x) + b * Math.log1p(-x) - logBeta
   }
+
   return logBinomialParts(a, b, x) + Math.log((a / (a + b)) * b)
 }
 
@@ -20,6 +22,7 @@ export function logGammaRatio(large: number, increment: number): number {
   }
 
   const total = large + increment
+
   return (
     -increment * Math.log(large) -
     ((total - 0.5) * Math.log1p(increment / large) - increment) +
@@ -32,16 +35,20 @@ function powerSeries(a: number, b: number, x: number): number {
   // retain the constant term separately so a tiny correction survives.
   let coefficient = (1 - b) * x
   let sum = coefficient / (a + 1)
+
   for (let n = 2; n <= 128; n += 1) {
     coefficient *= ((n - b) / n) * x
     const term = coefficient / (a + n)
+
     sum += term
+
     if (Math.abs(term) <= Number.EPSILON * Math.abs(sum) * 0.5) {
       break
     }
   }
 
   const logPrefix = a * Math.log(x) - (logGammaOnePlus(a) + logGammaRatio(b, a))
+
   return logPrefix + Math.log1p(a * sum)
 }
 
@@ -53,22 +60,28 @@ function fraction(a: number, b: number, x: number, complement: number): number {
   d = 1 / Math.max(1e-300, d)
   let result = d
   const total = a + b
+
   for (let m = 1; m <= 16_384; m += 1) {
     const twice = 2 * m
     const first = (m * (b - m) * x) / (a - 1 + twice) / (a + twice)
+
     c = 1 + first / c
     d = 1 / (1 + first * d)
     result *= c * d
 
     const second = -(((a + m) * (total + m) * x) / (a + twice)) / (a + twice + 1)
+
     c = 1 + second / c
     d = 1 / (1 + second * d)
     const ratio = c * d
+
     result *= ratio
+
     if (Math.abs(ratio - 1) <= Number.EPSILON) {
       break
     }
   }
+
   return result
 }
 
@@ -76,15 +89,20 @@ function betaTail(a: number, b: number, x: number, upper: boolean): number {
   if (x === 0) {
     return upper ? 1 : 0
   }
+
   if (x === 1) {
     return upper ? 0 : 1
   }
+
   if (a === 1) {
     const logUpper = b * Math.log1p(-x)
+
     return upper ? Math.exp(logUpper) : -Math.expm1(logUpper)
   }
+
   if (b === 1) {
     const logLower = a * Math.log(x)
+
     return upper ? -Math.expm1(logLower) : Math.exp(logLower)
   }
 

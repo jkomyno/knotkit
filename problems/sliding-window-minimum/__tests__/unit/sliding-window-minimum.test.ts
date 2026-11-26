@@ -6,6 +6,7 @@ import { collect, referenceMinima, scans } from '../support/scans'
 describe.each(scans)('%s', (_name, scan) => {
   it('emits the oldest equal key until that position expires', () => {
     const keys = ['b', 'a', 'a', 'c', 'a', 'b']
+
     expect(collect(scan, keys, WindowWidth.make(3), (a, b) => a.localeCompare(b))).toEqual([
       ['a', 1],
       ['a', 2],
@@ -39,6 +40,7 @@ describe.each(scans)('%s', (_name, scan) => {
 it('rejects invalid window widths at construction', () => {
   for (const width of [0, -1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
     const error = captureError(() => WindowWidth.make(width))
+
     expect(error).toBeInstanceOf(SlidingWindowMinimumInvalidInputError)
     expect(error).toMatchObject({ moduleName: '@knotkit/problem-sliding-window-minimum', code: 'INVALID_WIDTH' })
   }

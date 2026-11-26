@@ -12,12 +12,14 @@ export function resolveRestartInterval(restartInterval: number | undefined): num
   if (restartInterval === undefined) {
     return DEFAULT_RESTART_INTERVAL
   }
+
   if (!Number.isSafeInteger(restartInterval) || restartInterval < 1) {
     throw new SortedBlockInvalidInputError(
       'INVALID_RESTART_INTERVAL',
       `restartInterval must be a positive safe integer, received ${String(restartInterval)}`,
     )
   }
+
   return restartInterval
 }
 
@@ -64,8 +66,10 @@ function describe(value: unknown): string {
   if (value === null) {
     return 'null'
   }
+
   if (Array.isArray(value)) {
     return `an array of length ${value.length}`
   }
+
   return typeof value === 'object' ? (value.constructor?.name ?? 'an object') : typeof value
 }

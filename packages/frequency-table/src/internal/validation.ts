@@ -25,9 +25,11 @@ export function assertUpdate(delta: number, count: () => number, size: number): 
   if (!Number.isSafeInteger(delta)) {
     throw new FrequencyTableInvalidInputError('INVALID_DELTA', 'Delta must be a safe integer')
   }
+
   if (delta < 0 && -delta > count()) {
     throw new FrequencyTableInvalidInputError('COUNT_UNDERFLOW', 'Update would make the key frequency negative')
   }
+
   if (delta > MAX_SIZE - size) {
     throw new FrequencyTableInvalidInputError('COUNT_OVERFLOW', 'Update would exceed the maximum total of 2^32 - 1')
   }

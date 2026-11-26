@@ -49,6 +49,7 @@ test('twoSampleKolmogorovSmirnovTest (first size = 50, second size = 50)', async
 
 test('binomialTest (successes = 682, trials = 925)', async ({ bench }) => {
   const binomialOptions = { successProbability: Probability.make(0.75) }
+
   await bench('binomial exact', () => {
     sink[0] = binomialTest(682, 925, binomialOptions).pValue
   }).run(options)
@@ -59,6 +60,7 @@ test('fisherExactTest (table = tea tasting)', async ({ bench }) => {
     [3, 1],
     [1, 3],
   ] as const
+
   await bench('Fisher exact', () => {
     sink[0] = fisherExactTest(table).pValue
   }).run(options)
@@ -75,6 +77,7 @@ test('welchTTest (size = 2048, 2048)', async ({ bench }) => {
 
 test('oneWayAnova (groups = 4, size = 512 each)', async ({ bench }) => {
   const groups = [0, 1, 2, 3].map((index) => sample.subarray(index * 512, (index + 1) * 512))
+
   await bench('one-way anova', () => {
     sink[0] = oneWayAnova(groups).pValue
   }).run(options)

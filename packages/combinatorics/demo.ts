@@ -33,6 +33,7 @@ export const demo: Demo = {
     const subsetsPast = firstPast(x, (n) => binomialCoefficient(n, Math.floor(n / 2)))
     const budget = SCALE.find(({ value }) => value === Number(BUDGET))?.label ?? BUDGET.toLocaleString('en-US')
     const crossing = (past: number | undefined): string => (past === undefined ? `over ${last}` : String(past))
+
     return {
       summary: [
         `20 items give ${factorial(20)} permutations, ${bellNumber(20)} partitions, or ${binomialCoefficient(20, 10)} subsets of size 10.`,

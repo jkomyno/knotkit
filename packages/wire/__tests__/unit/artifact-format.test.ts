@@ -64,6 +64,7 @@ function captured(probe: () => unknown): unknown {
   } catch (error) {
     return error
   }
+
   return undefined
 }
 
@@ -71,6 +72,7 @@ describe('artifactFormat', () => {
   it('keeps its magic bytes when the caller overwrites the original view', () => {
     const magic = ViewBytes.from(MAGIC)
     const declared = artifactFormat({ ...definition, magic })
+
     magic.fill(0)
     expect(declared.serialize(() => payload)).toEqual(format.serialize(() => payload))
   })

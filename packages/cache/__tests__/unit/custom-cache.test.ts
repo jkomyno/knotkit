@@ -18,9 +18,11 @@ function leastFrequentlyUsed<K>(): CacheEvictionPolicy<K> {
         if (key === protectedKey) {
           continue
         }
+
         if (isExpired(key)) {
           return key
         }
+
         if (count < fewest) {
           ;[victim, fewest] = [key, count]
         }
@@ -54,6 +56,7 @@ describe('customCache', () => {
   it('calls the policy factory once per cache, with the validated capacity', () => {
     const recording = recordingPolicy()
     const cache = customCache<string, number>({ capacity: 2.5, weigh: weighValue, policy: recording.policy })
+
     cache.set('a', 1)
     cache.set('b', 1)
     cache.set('c', 1)
@@ -63,6 +66,7 @@ describe('customCache', () => {
 
   it('evicts the key its policy chooses and reports it, as a built-in policy does', () => {
     const cache = customCache<string, number>({ capacity: 2, policy: leastRecentlyUsedPolicy })
+
     cache.set('a', 1)
     cache.set('b', 2)
     cache.get('a')
@@ -80,6 +84,7 @@ describe('customCache', () => {
 
   it('evicts the key read fewest times under the least-frequently-used policy the README shows', () => {
     const cache = customCache<string, number>({ capacity: 2, policy: leastFrequentlyUsed })
+
     cache.set('a', 1)
     cache.set('b', 2)
     cache.get('a')
@@ -94,6 +99,7 @@ describe('customCache', () => {
     it('reports a new key as added and a get as used', () => {
       const recording = recordingPolicy()
       const cache = customCache<string, number>({ capacity: 4, policy: recording.policy })
+
       cache.set('a', 1)
       cache.set('b', 2)
       cache.get('a')
@@ -105,6 +111,7 @@ describe('customCache', () => {
     it('reports a replacement as used, not added', () => {
       const recording = recordingPolicy()
       const cache = customCache<string, number>({ capacity: 4, policy: recording.policy })
+
       cache.set('a', 1)
       cache.set('a', 2)
 
@@ -114,6 +121,7 @@ describe('customCache', () => {
     it('asks for a victim, reports it deleted, then adds the new key', () => {
       const recording = recordingPolicy()
       const cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
+
       cache.set('a', 1)
       cache.set('b', 2)
       recording.events.length = 0
@@ -125,6 +133,7 @@ describe('customCache', () => {
     it('passes the key being replaced as protectedKey, once per victim, and reports the replacement last', () => {
       const recording = recordingPolicy()
       const cache = customCache<string, number>({ capacity: 10, weigh: weighValue, policy: recording.policy })
+
       cache.set('a', 3)
       cache.set('b', 3)
       cache.set('c', 3)
@@ -140,6 +149,7 @@ describe('customCache', () => {
     it('reports delete as deleted, and calls nothing for an absent key', () => {
       const recording = recordingPolicy()
       const cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
+
       cache.set('a', 1)
 
       expect(cache.delete('a')).toBe(true)
@@ -151,6 +161,7 @@ describe('customCache', () => {
       const { clock, setTime } = manualClock(0)
       const recording = recordingPolicy()
       const cache = customCache<string, number>({ capacity: 4, timeToLive: 100, clock, policy: recording.policy })
+
       cache.set('a', 1)
       cache.set('b', 2)
       cache.set('c', 3)
@@ -166,6 +177,7 @@ describe('customCache', () => {
       const { clock, setTime } = manualClock(0)
       const recording = recordingPolicy()
       const cache = customCache<string, number>({ capacity: 2, timeToLive: 100, clock, policy: recording.policy })
+
       cache.set('a', 1)
       setTime(50)
       cache.set('b', 2)
@@ -187,6 +199,7 @@ describe('customCache', () => {
         },
       })
       const cache = customCache<string, number>({ capacity: 2, timeToLive: 100, clock, policy: recording.policy })
+
       cache.set('a', 1)
       setTime(50)
       cache.set('b', 2)
@@ -200,6 +213,7 @@ describe('customCache', () => {
       const { clock, setTime } = manualClock(0)
       const recording = recordingPolicy()
       const cache = customCache<string, number>({ capacity: 2, timeToLive: 100, clock, policy: recording.policy })
+
       cache.set('a', 1)
       setTime(100)
       recording.events.length = 0
@@ -213,6 +227,7 @@ describe('customCache', () => {
     it('calls clear on clear and reports nothing per key', () => {
       const recording = recordingPolicy()
       const cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
+
       cache.set('a', 1)
       cache.set('b', 2)
       recording.events.length = 0
@@ -225,6 +240,7 @@ describe('customCache', () => {
     it('clears a cache whose policy has no clear', () => {
       const { clear: _clear, ...withoutClear } = leastRecentlyUsedPolicy<string>(1)
       const cache = customCache<string, number>({ capacity: 2, policy: () => withoutClear })
+
       cache.set('a', 1)
       cache.clear()
 
@@ -237,6 +253,7 @@ describe('customCache', () => {
     it('never call the policy for a resident or an absent key', () => {
       const recording = recordingPolicy()
       const cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
+
       cache.set('a', 1)
       recording.events.length = 0
 
@@ -251,6 +268,7 @@ describe('customCache', () => {
       const { clock, setTime } = manualClock(0)
       const recording = recordingPolicy()
       const cache = customCache<string, number>({ capacity: 2, timeToLive: 100, clock, policy: recording.policy })
+
       cache.set('a', 1)
       cache.set('b', 2)
       setTime(100)
@@ -266,9 +284,11 @@ describe('customCache', () => {
     it('throws INVALID_VICTIM for a key the cache does not hold and leaves the cache unchanged', () => {
       const recording = recordingPolicy({ chooseVictim: () => 'absent' })
       const cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
+
       cache.set('a', 1)
       cache.set('b', 2)
       const before = observe(cache)
+
       recording.events.length = 0
 
       const error = captureError(() => cache.set('c', 3))
@@ -282,9 +302,11 @@ describe('customCache', () => {
     it('throws INVALID_VICTIM for the key being set and leaves the cache unchanged', () => {
       const recording = recordingPolicy({ chooseVictim: ({ protectedKey }) => protectedKey ?? 'unreachable' })
       const cache = customCache<string, number>({ capacity: 10, weigh: weighValue, policy: recording.policy })
+
       cache.set('a', 4)
       cache.set('b', 4)
       const before = observe(cache)
+
       recording.events.length = 0
 
       expect(() => cache.set('a', 8)).toThrowError(invalidInput('INVALID_VICTIM'))
@@ -296,6 +318,7 @@ describe('customCache', () => {
       let victim = 'a'
       const recording = recordingPolicy({ chooseVictim: () => victim })
       const cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
+
       cache.set('a', 1)
       cache.set('b', 2)
       cache.set('c', 3)
@@ -315,6 +338,7 @@ describe('customCache', () => {
         },
       })
       const cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
+
       cache.set('a', 1)
       cache.set('b', 2)
       const before = observe(cache)
@@ -350,6 +374,7 @@ describe('customCache', () => {
           }
         },
       })
+
       cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
       cache.set('a', 1)
       const before = observe(cache)
@@ -368,6 +393,7 @@ describe('customCache', () => {
         },
       })
       const cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
+
       cache.set('a', 1)
       walk = cache.keys()
 
@@ -382,6 +408,7 @@ describe('customCache', () => {
           return protectedKey ?? 'a'
         },
       })
+
       cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
       cache.set('a', 1)
       cache.set('b', 2)
@@ -393,6 +420,7 @@ describe('customCache', () => {
 
     it('lets a callback read size and totalWeight', () => {
       const sizes: number[] = []
+
       let cache: Cache<string, number> | undefined
       const recording = recordingPolicy({
         added: () => {
@@ -401,6 +429,7 @@ describe('customCache', () => {
           }
         },
       })
+
       cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
       cache.set('a', 1)
 
@@ -417,6 +446,7 @@ describe('customCache', () => {
         },
       })
       const cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
+
       cache.set('a', 1)
 
       expect(captureError(() => cache.get('a'))).toBe(failure)
@@ -444,6 +474,7 @@ describe('customCache', () => {
         },
       })
       const cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
+
       cache.set('a', 1)
 
       expect(captureError(() => cache.delete('a'))).toBe(failure)

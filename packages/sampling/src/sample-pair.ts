@@ -33,6 +33,7 @@ export function samplePair(
 
 function countPairsThroughGap(width: number, minimumGap: number, gap: number): number {
   const gapCount = gap - minimumGap + 1
+
   return (gapCount * (2 * width - minimumGap - gap)) / 2
 }
 
@@ -56,6 +57,7 @@ export function sampleConstrainedPair(
 ): readonly [number, number] {
   const { lowerBound, width, minimumGap, maximumGap, pairCount } = validateConstrainedPair(options)
   const rank = uniformInt(random, pairCount)
+
   let low = minimumGap
   let high = maximumGap
 

@@ -21,13 +21,16 @@ function measure(search: Search, { queries, truth }: LabeledQueries) {
   let hits = 0
   let candidates = 0
   const times: number[] = []
+
   for (const [i, query] of queries.entries()) {
     const start = performance.now()
     const result = search(query)
+
     times.push(performance.now() - start)
     hits += countHits(result.neighbors, truth[i])
     candidates += result.candidates
   }
+
   return { recall: hits / (K * queries.length), candidates: candidates / queries.length, times }
 }
 
@@ -35,10 +38,12 @@ function calibrate(grid: readonly number[], run: (query: Vector, width: number) 
   for (const width of grid) {
     const search: Search = (query) => run(query, width)
     const { recall } = measure(search, calibration)
+
     if (recall >= RECALL_TARGET || width === grid[grid.length - 1]) {
       return { width, search, recall }
     }
   }
+
   throw new Error('The calibration grid is empty')
 }
 
@@ -72,19 +77,24 @@ console.log(
   `${vectors.length} vectors, ${vectors[0].length} dimensions, HNSW retained numeric payload ${graph.residentBytes} bytes, Bun ${Bun.version}`,
 )
 const totals = rows.map((row) => ({ row, times: [] as number[], recall: 0, candidates: 0 }))
+
 for (const { search } of rows) {
   measure(search, calibration)
 }
+
 const repetitions = 5
+
 for (let pass = 0; pass < repetitions; pass += 1) {
   for (let i = 0; i < rows.length; i += 1) {
     const total = totals[(pass + i) % rows.length]
     const result = measure(total.row.search, heldOut)
+
     total.times.push(...result.times)
     total.recall += result.recall
     total.candidates += result.candidates
   }
 }
+
 const measured = totals.map(({ row, times, recall, candidates }) => ({
   method: row.name,
   setting: row.setting,
@@ -103,6 +113,7 @@ console.table(
     'p95 ms': row.p95Ms.toFixed(3),
   })),
 )
+
 if (out !== undefined) {
   const results = {
     dataset: directory === undefined ? 'synthetic' : 'sift10k',
@@ -114,5 +125,6 @@ if (out !== undefined) {
     machine: `${cpus()[0].model} · ${type()} ${release()} ${arch()}`,
     rows: measured,
   }
+
   writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`)
 }

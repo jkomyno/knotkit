@@ -16,6 +16,7 @@ export function modelHyperLogLogDigest(model: HyperLogLogModel, low: number, hig
   const index = Number(digest >> BigInt(remainingBitCount))
   const remainingMask = (1n << BigInt(remainingBitCount)) - 1n
   const remaining = digest & remainingMask
+
   let rank = remainingBitCount + 1
 
   for (let bit = remainingBitCount - 1; bit >= 0; bit -= 1) {
@@ -35,17 +36,21 @@ export function modelReduceHyperLogLog(source: HyperLogLogModel, targetPrecision
 
   for (let sourceIndex = 0; sourceIndex < source.registers.length; sourceIndex += 1) {
     const sourceRank = source.registers[sourceIndex]
+
     if (sourceRank === 0) {
       continue
     }
 
     const discarded = sourceIndex & discardedMask
+
     let candidate = sourceRank + discardedBitCount
+
     if (discarded !== 0) {
       candidate = Math.clz32(discarded) - (32 - discardedBitCount) + 1
     }
 
     const targetIndex = sourceIndex >>> discardedBitCount
+
     reduced.registers[targetIndex] = Math.max(reduced.registers[targetIndex], candidate)
   }
 
@@ -73,9 +78,11 @@ export function modelHyperLogLogEstimate(model: HyperLogLogModel): number {
   }
 
   let denominator = registerCount * tau(1 - multiplicities[remainingBitCount + 1] / registerCount)
+
   for (let rank = remainingBitCount; rank >= 1; rank -= 1) {
     denominator = 0.5 * (denominator + multiplicities[rank])
   }
+
   denominator += registerCount * sigma(multiplicities[0] / registerCount)
 
   return (ALPHA_INFINITY * registerCount * registerCount) / denominator
@@ -89,11 +96,14 @@ function sigma(value: number): number {
   let power = value
   let multiplier = 1
   let sum = value
+
   while (true) {
     power *= power
     const previous = sum
+
     sum += power * multiplier
     multiplier *= 2
+
     if (sum === previous) {
       return sum
     }
@@ -108,11 +118,14 @@ function tau(value: number): number {
   let root = value
   let multiplier = 1
   let sum = 1 - value
+
   while (true) {
     root = Math.sqrt(root)
     const previous = sum
+
     multiplier *= 0.5
     sum -= (1 - root) ** 2 * multiplier
+
     if (sum === previous) {
       return sum / 3
     }

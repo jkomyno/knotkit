@@ -7,5 +7,6 @@ export default function example(): [string, boolean, number] {
     [1, 'b'],
   ])
   const first = queue.pop()
+
   return [first, queue.has('a'), queue.keyOf('b')]
 }

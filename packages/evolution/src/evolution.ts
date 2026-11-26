@@ -73,6 +73,7 @@ function evaluatePopulation<T>(
 ): NonEmptyReadonlyArray<EvaluatedCandidate<T>> {
   const [first] = population
   const firstScore = evaluate(first)
+
   assertFiniteScore(firstScore, 0)
 
   const evaluated: [EvaluatedCandidate<T>, ...EvaluatedCandidate<T>[]] = [
@@ -82,6 +83,7 @@ function evaluatePopulation<T>(
   for (let index = 1; index < population.length; index += 1) {
     const value = population[index]
     const score = evaluate(value)
+
     assertFiniteScore(score, index)
     evaluated.push(Object.freeze({ value, score }))
   }
@@ -94,6 +96,7 @@ function bestCandidate<T>(
   objective: Objective,
 ): EvaluatedCandidate<T> {
   const [first] = population
+
   let best = first
 
   for (let index = 1; index < population.length; index += 1) {
@@ -109,6 +112,7 @@ function bestCandidate<T>(
 
 function worstScore<T>(population: NonEmptyReadonlyArray<EvaluatedCandidate<T>>, objective: Objective): number {
   const [first] = population
+
   let worst = first.score
 
   for (let index = 1; index < population.length; index += 1) {
@@ -139,6 +143,7 @@ function createSnapshot<T>(
   previous?: EvolutionSnapshot<T>,
 ): EvolutionSnapshot<T> {
   const generationBest = bestCandidate(population, objective)
+
   let best = generationBest
   let generationsWithoutImprovement = 0
 
@@ -177,11 +182,13 @@ export function evolution<T>(options: EvolutionOptions<T>): Evolution<T> {
   assertObjective(options.objective)
 
   const initialPopulation = copyNonEmptyPopulation(options.initialPopulation)
+
   let current = createSnapshot(0, evaluatePopulation(initialPopulation, options.evaluate), options.objective)
 
   function advance(): EvolutionSnapshot<T> {
     const context = Object.freeze({ snapshot: current, random: options.random })
     const nextPopulation = copyNonEmptyPopulation(options.nextPopulation(context))
+
     current = createSnapshot(
       current.generation + 1,
       evaluatePopulation(nextPopulation, options.evaluate),

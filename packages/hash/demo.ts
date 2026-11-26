@@ -16,10 +16,12 @@ const inputsInput: RangeInput = {
 
 function countBits(bits: bigint): number {
   let count = 0
+
   while (bits !== 0n) {
     bits &= bits - 1n
     count += 1
   }
+
   return count
 }
 
@@ -29,8 +31,10 @@ function avalanche(values?: DemoValues): DemoResult {
   const encoder = new TextEncoder()
   const flips = (input: Uint8Array): number[] => {
     const digest = hash.bytes(input)
+
     return Array.from({ length: input.length * 8 }, (_, bit) => {
       const copy = input.slice()
+
       copy[Math.floor(bit / 8)] ^= 1 << (bit % 8)
       return countBits(hash.bytes(copy) ^ digest)
     })
@@ -51,6 +55,7 @@ function avalanche(values?: DemoValues): DemoResult {
   const observed = outcomes.map((count) => sweep.filter((value) => value === count).length)
   const expected = outcomes.map((count) => sweep.length * fairCoin.probability(count))
   const inside = (target: number): number => Math.min(outcomes.length - 1, Math.max(0, target - low))
+
   return {
     summary: [
       `XXH64 of "Knotkit!" at seed 0: ${hash.encodeHex(hash.bytes(original))}.`,

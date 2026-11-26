@@ -7,6 +7,7 @@ export default function example(): [string, number] {
     [1, 'b'],
     [3, 'c'],
   ])
+
   queue.updateKey(10, 'b')
   return [queue.peek(), queue.keyOf('b')]
 }

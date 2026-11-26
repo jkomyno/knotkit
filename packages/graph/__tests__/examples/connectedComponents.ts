@@ -12,5 +12,6 @@ export default function example(): { count: number; component: number[] } {
     ],
   })
   const { count, component } = connectedComponents(graph)
+
   return { count, component: Array.from(component) }
 }

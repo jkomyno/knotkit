@@ -29,18 +29,23 @@ function vector(kind, state) {
   if (kind === 'count-min-sketch') {
     return state.counters
   }
+
   if (kind === 'hyperloglog') {
     return state.registers
   }
+
   if (kind === 'split-block-bloom-filter') {
     return state.words.flatMap((word) => Array.from({ length: 32 }, (_, i) => (word >>> i) & 1))
   }
 
   const signature = []
+
   for (let i = 0; i < state.signatureWords.length; i += 2) {
     const [low, high] = state.signatureWords.slice(i, i + 2)
+
     signature.push([high >>> 16, high & 65535, low >>> 16, low & 65535])
   }
+
   return signature
 }
 
@@ -52,9 +57,11 @@ for (const [kind, suffix] of Object.entries(families)) {
     const make = sketchesApi[factoryName]
     const samples = [0, 1, 2, 3].map((op) => {
       const sketch = make(options)
+
       if (op) {
         sketch.update(valueOf(op))
       }
+
       return vector(kind, sketchesApi.serializeScalarSketchJson(sketch).state)
     })
 
@@ -70,24 +77,30 @@ for (const [kind, suffix] of Object.entries(families)) {
       replay(history) {
         const sketch = make(options)
         const values = history.map(valueOf)
+
         for (const value of values) {
           sketch.update(value)
         }
-        const { state } = sketchesApi.serializeScalarSketchJson(sketch)
 
+        const { state } = sketchesApi.serializeScalarSketchJson(sketch)
         const left = make(options)
         const right = make(options)
+
         for (const [i, value] of values.entries()) {
           const half = i % 2 === 0 ? left : right
+
           half.update(value)
         }
+
         left.merge(right)
         assert.deepEqual(sketchesApi.serializeScalarSketchJson(left).state, state)
 
         const small = make({ expectedEntries: 1, precision: 4, signatureSize: 16, epsilon: 0.9, confidence: 0.5 })
+
         for (const value of values) {
           small.update(value)
         }
+
         const targets = {
           hyperloglog: [small.precision],
           minhash: [small.signatureSize],
@@ -95,16 +108,20 @@ for (const [kind, suffix] of Object.entries(families)) {
           'split-block-bloom-filter': [small.blockCount],
         }
         const reduced = sketch.reduce(...targets[kind])
+
         assert.deepEqual(sketchesApi.serializeScalarSketchJson(reduced), sketchesApi.serializeScalarSketchJson(small))
 
         if (kind === 'minhash') {
           const ref = mh.minHashModel(options.signatureSize)
+
           for (const value of values) {
             updateMin(ref, value, 0n)
           }
+
           assert.deepEqual(state, { observed: ref.observed, signatureWords: ref.signatureWords })
           const signature = Uint32Array.from(ref.signatureWords)
           const copy = sketch.snapshot()
+
           assert.deepEqual(copy, signature)
           copy[0] ^= 1
           assert.deepEqual(sketch.snapshot(), signature)
@@ -113,6 +130,7 @@ for (const [kind, suffix] of Object.entries(families)) {
 
           const probe = make(options)
           const probeRef = mh.minHashModel(options.signatureSize)
+
           probe.update(valueOf(1))
           updateMin(probeRef, valueOf(1), 0n)
           assert.equal(sketch.similarity(probe), mh.modelMinHashSimilarity(ref, probeRef))
@@ -123,6 +141,7 @@ for (const [kind, suffix] of Object.entries(families)) {
           const counters = Array(width * depth).fill(0)
           const columns = (value) =>
             hashes.map((hash, row) => row * width + Number(hash[domain](value) % BigInt(width)))
+
           for (const value of values) {
             for (const i of columns(value)) {
               counters[i]++
@@ -130,9 +149,11 @@ for (const [kind, suffix] of Object.entries(families)) {
           }
 
           assert.deepEqual(state, { totalWeight: values.length, counters })
+
           for (const op of [1, 2, 3, 4]) {
             const value = valueOf(op)
             const estimate = Math.min(...columns(value).map((i) => counters[i]))
+
             assert.equal(sketch.estimate(value), estimate)
           }
         } else {
@@ -146,6 +167,7 @@ for (const [kind, suffix] of Object.entries(families)) {
             const digest = hash[domain](value)
             const low = Number(digest & 0xffffffffn)
             const high = Number(digest >> 32n)
+
             if (filter) {
               bloom.modelUpdateDigest(ref, low, high)
             } else {
@@ -155,12 +177,15 @@ for (const [kind, suffix] of Object.entries(families)) {
 
           if (filter) {
             assert.deepEqual(state, { updateCount: String(values.length), words: [...bloom.modelWords(ref)] })
+
             for (const op of [1, 2, 3, 4]) {
               const value = valueOf(op)
               const digest = hash[domain](value)
               const probe = bloom.splitBlockBloomFilterModel(ref.blocks.length)
+
               bloom.modelUpdateDigest(probe, Number(digest & 0xffffffffn), Number(digest >> 32n))
               const expected = bloom.modelWords(probe).every((mask, i) => (state.words[i] & mask) >>> 0 === mask)
+
               assert.equal(sketch.mightContain(value), expected)
             }
           } else {

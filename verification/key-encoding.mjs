@@ -61,17 +61,21 @@ function abstract(kind, value) {
   if (kind === 'bytes') {
     return [...value]
   }
+
   if (kind === 'string') {
     return [...value].map((character) => character.codePointAt(0))
   }
+
   if (!canonical[kind].some((known) => Object.is(known, value))) {
     return -1
   }
+
   return 1 + canonical[kind].filter((known) => known < value).length
 }
 
 function observePart({ kind, value, direction }) {
   const index = KEY_TUPLE_PART_KINDS.indexOf(kind)
+
   assert.ok(index !== -1, `Decoded unknown kind ${kind}`)
   return [index + 1, direction === 'descending' ? 1 : 0, abstract(kind, value)]
 }
@@ -108,6 +112,7 @@ const describe = (value) =>
 
 function tupleObservation(tuples) {
   const keys = tuples.map((parts) => encodeKeyTuple(parts))
+
   return [keys.map((key) => decodeKeyTuple(key).map(observePart)), signs(keys)]
 }
 
@@ -116,8 +121,10 @@ export const keyEncoding = []
 for (const kind of KEY_TUPLE_PART_KINDS) {
   const values = vocabularies[kind]
   const inputs = ['ascending', 'descending'].flatMap((direction) => values.map((value) => ({ value, direction })))
+
   if (kind in numbers) {
     const ordered = values.every((value, i) => i === 0 || values[i - 1] <= value)
+
     assert.ok(ordered, `${kind} vocabulary must ascend so its ranks match KeyEncoding.tla`)
   }
 
@@ -135,9 +142,11 @@ for (const kind of KEY_TUPLE_PART_KINDS) {
       const scalarKeys = chosen.map(({ value, direction }) => scalarCodecs[kind][direction][0](value))
       const scalarDecoded = scalarKeys.map((key, i) => {
         const { direction } = chosen[i]
+
         return [observePart({ kind, direction, value: scalarCodecs[kind][direction][1](key) })]
       })
       const sameDirection = (i, j) => chosen[i].direction === chosen[j].direction
+
       return [decoded, tupleSigns, scalarDecoded, signs(scalarKeys, sameDirection)]
     },
   })
@@ -214,10 +223,12 @@ keyEncoding.push({
 // Every key of up to four bytes over {0, 1, 2, 254, 255}, matching PrefixEnd.tla's Universe.
 const alphabet = [0, 1, 2, 254, 255]
 const universe = [[]]
+
 for (let length = 1, layer = [[]]; length <= 4; length += 1) {
   layer = layer.flatMap((key) => alphabet.map((byte) => [...key, byte]))
   universe.push(...layer)
 }
+
 const appended = [0x00, 0x01, 0xfe, 0xff]
 
 keyEncoding.push({
@@ -233,8 +244,10 @@ keyEncoding.push({
     const end = bytesPrefixEnd(prefix)
     const inRange = universe.filter((key) => {
       const bytes = Uint8Array.from(key)
+
       return compareBytes(prefix, bytes) <= 0 && (end === undefined || compareBytes(bytes, end) < 0)
     })
+
     return [end === undefined ? [] : [...end], inRange]
   },
 })

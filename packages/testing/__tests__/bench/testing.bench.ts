@@ -35,16 +35,20 @@ describe(`throughJson (round trips = ${ROUND_TRIPS.toLocaleString()})`, () => {
     await bench.compare(
       bench('throughJson', () => {
         let checksum = 0
+
         for (let index = 0; index < ROUND_TRIPS; index += 1) {
           checksum += throughJson(projection).values.length
         }
+
         sink[0] = checksum
       }),
       bench('inline JSON.parse(JSON.stringify())', () => {
         let checksum = 0
+
         for (let index = 0; index < ROUND_TRIPS; index += 1) {
           checksum += (JSON.parse(JSON.stringify(projection)) as typeof projection).values.length
         }
+
         sink[0] = checksum
       }),
       benchOptions,
@@ -59,6 +63,7 @@ describe(`captureError (captures = ${CAPTURES.toLocaleString()})`, () => {
     await bench.compare(
       bench('captureError', () => {
         let count = 0
+
         for (let index = 0; index < CAPTURES; index += 1) {
           if (
             captureError(() => {
@@ -68,10 +73,12 @@ describe(`captureError (captures = ${CAPTURES.toLocaleString()})`, () => {
             count += 1
           }
         }
+
         sink[0] = count
       }),
       bench('inline try/catch', () => {
         let count = 0
+
         for (let index = 0; index < CAPTURES; index += 1) {
           try {
             throw failure
@@ -81,6 +88,7 @@ describe(`captureError (captures = ${CAPTURES.toLocaleString()})`, () => {
             }
           }
         }
+
         sink[0] = count
       }),
       benchOptions,
@@ -91,24 +99,30 @@ describe(`captureError (captures = ${CAPTURES.toLocaleString()})`, () => {
 describe(`scriptedRandomSource (draws = ${DRAWS.toLocaleString()})`, () => {
   test('scripted fraction versus a raw counter', async ({ bench }) => {
     const scripted = scriptedRandomSource([0x1234_5678, 0x8000_0000, 0xffff_ffff])
+
     let counter = 0
 
     await bench.compare(
       bench('scripted draw', () => {
         let checksum = 0
+
         for (let index = 0; index < DRAWS; index += 1) {
           checksum += scripted.source()
         }
+
         sink[0] = checksum + scripted.drawsConsumed()
       }),
       bench('raw closure over one array', () => {
         const draws = [0x1234_5678, 0x8000_0000, 0xffff_ffff]
+
         let localIndex = counter
         let checksum = 0
+
         for (let index = 0; index < DRAWS; index += 1) {
           checksum += (draws[localIndex % draws.length] as number) / 0x1_0000_0000
           localIndex += 1
         }
+
         counter = localIndex
         sink[0] = checksum
       }),
@@ -123,10 +137,12 @@ describe(`scriptedClock (reads = ${CLOCK_READS.toLocaleString()})`, () => {
 
     await bench('advance one millisecond and read', () => {
       let checksum = 0
+
       for (let index = 0; index < CLOCK_READS; index += 1) {
         clock.advance(1)
         checksum += clock.clock()
       }
+
       sink[0] = checksum
     }).run(benchOptions)
   })
@@ -143,10 +159,13 @@ describe(`arrivalSchedules (constructions = ${SCHEDULE_CONSTRUCTIONS.toLocaleStr
 
     await bench('construct one window of traffic', () => {
       let arrivals = 0
+
       for (let index = 0; index < SCHEDULE_CONSTRUCTIONS; index += 1) {
         const schedules = arrivalSchedules(options)
+
         arrivals += schedules.smooth.length + schedules.poisson.length
       }
+
       sink[0] = arrivals
     }).run(benchOptions)
   })

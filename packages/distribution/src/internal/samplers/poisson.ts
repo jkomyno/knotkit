@@ -9,21 +9,27 @@ export function poissonInversionDraw(
   quantile: (p: Probability) => number,
 ): (random: RandomSource) => number {
   const firstMass = Math.exp(-mean)
+
   return (random) => {
     const probability = openUnitUniform(random)
+
     let remaining: number = probability
     let mass = firstMass
     let k = 0
+
     while (remaining > mass) {
       const next = remaining - mass
+
       if (next === remaining) {
         // A rounded mass sum can fall a little short of one.
         return quantile(probability)
       }
+
       remaining = next
       k += 1
       mass *= mean / k
     }
+
     return k
   }
 }
@@ -38,6 +44,7 @@ export function poissonRejectionDraw(mean: number): (random: RandomSource) => nu
   const curvature = -0.059 + 0.02483 * width
   const envelope = 1.1239 + 1.1328 / (width - 3.4)
   const squeeze = 0.9277 - 3.6224 / (width - 2)
+
   return (random) => {
     for (;;) {
       const centered = openUnitUniform(random) - 0.5
@@ -48,10 +55,13 @@ export function poissonRejectionDraw(mean: number): (random: RandomSource) => nu
       if (k < 0 || !Number.isSafeInteger(k) || (edgeDistance < 0.013 && ordinate > edgeDistance)) {
         continue
       }
+
       if (edgeDistance >= 0.07 && ordinate <= squeeze) {
         return k
       }
+
       const logHeight = Math.log((ordinate * envelope) / (width + curvature / edgeDistance ** 2))
+
       if (logHeight <= logPoissonMass(k, mean)) {
         return k
       }

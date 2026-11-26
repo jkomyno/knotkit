@@ -54,19 +54,25 @@ export function prepareEvaluation(documents: readonly string[]): Evaluation {
   const { wordWindowLength, similarityThreshold } = PINNED_OPTIONS
   const windowIds = wordWindowIds(documents, wordWindowLength)
   const signatures = signDocuments(windowIds, createSignature(PINNED_OPTIONS))
+
   let candidateCount = 0
   let verifiedCount = 0
   const similarities = Array.from({ length: BIN_COUNT }, () => new Map<number, number>())
   const pairBins = new Uint8Array(documents.length * documents.length)
+
   exhaustiveCandidates(documents.length)((left, right) => {
     candidateCount += 1
     const similarity = jaccardSimilarity(windowIds[left], windowIds[right])
+
     if (similarity >= similarityThreshold) {
       verifiedCount += 1
     }
+
     const bin = Math.min(BIN_COUNT - 1, Math.floor(similarity * BIN_COUNT))
+
     pairBins[left * documents.length + right] = bin
     const counts = similarities[bin]
+
     counts.set(similarity, (counts.get(similarity) ?? 0) + 1)
   })
   return { windowIds, signatures, baseline: { candidateCount, verifiedCount }, pairBins, similarities }
@@ -87,14 +93,15 @@ export function measureBanding(
       }),
     PINNED_OPTIONS.similarityThreshold,
   )
-
   const bins = similarities.map((counts, bin) => {
     let total = 0
     let expected = 0
+
     for (const [similarity, count] of counts) {
       total += count
       expected += candidateProbability(similarity, options) * count
     }
+
     return {
       minimum: bin / BIN_COUNT,
       maximum: (bin + 1) / BIN_COUNT,
@@ -103,6 +110,7 @@ export function measureBanding(
       expectedRate: total === 0 ? 0 : expected / total,
     }
   })
+
   return {
     ...verified,
     groups: groupPairs(windowIds.length, verified.pairs, DISJOINT_SET_PRESETS.indexed),

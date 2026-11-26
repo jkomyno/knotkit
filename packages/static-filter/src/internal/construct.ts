@@ -33,6 +33,7 @@ function distinctHashes(keys: Iterable<Uint8Array>, seed: bigint): { high: Uint3
   assertIterable(keys)
   const hasher = xxh64(seed)
   const words = new Uint32Array(2)
+
   let high = allocate(Uint32Array, 16)
   let low = allocate(Uint32Array, high.length)
   // Zero marks an empty slot. Other slots hold one plus an index into high and low.
@@ -41,14 +42,19 @@ function distinctHashes(keys: Iterable<Uint8Array>, seed: bigint): { high: Uint3
 
   function findSlot(hi: number, lo: number): number {
     const mask = slots.length - 1
+
     let slot = lo & mask
+
     while (slots[slot] !== 0) {
       const index = slots[slot] - 1
+
       if (high[index] === hi && low[index] === lo) {
         break
       }
+
       slot = (slot + 1) & mask
     }
+
     return slot
   }
 
@@ -59,39 +65,48 @@ function distinctHashes(keys: Iterable<Uint8Array>, seed: bigint): { high: Uint3
         `A static filter holds at most ${MAX_KEYS} distinct keys`,
       )
     }
+
     const capacity = 2 * distinct
     const nextHigh = allocate(Uint32Array, capacity)
     const nextLow = allocate(Uint32Array, capacity)
+
     nextHigh.set(high)
     nextLow.set(low)
     high = nextHigh
     low = nextLow
     slots = allocate(Uint32Array, 2 * capacity)
+
     for (let index = 0; index < distinct; index++) {
       slots[findSlot(high[index], low[index])] = index + 1
     }
   }
 
   let inputIndex = 0
+
   for (const key of keys) {
     assertKey(key, inputIndex)
     inputIndex++
     hasher.bytesInto(key, words)
     const hi = words[1]
     const lo = words[0]
+
     let slot = findSlot(hi, lo)
+
     if (slots[slot] !== 0) {
       continue
     }
+
     if (distinct === high.length) {
       grow()
       slot = findSlot(hi, lo)
     }
+
     high[distinct] = hi
     low[distinct] = lo
     distinct++
     slots[slot] = distinct
   }
+
   return { high: high.subarray(0, distinct), low: low.subarray(0, distinct) }
 }
 
@@ -105,12 +120,15 @@ export function buildStaticFilter(
   const { high, low } = distinctHashes(keys, seed)
   const geometry = fuseGeometry(high.length)
   const fingerprints = allocateFingerprints(kind, geometry.arrayLength)
+
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     const attemptSeed = attemptSeedOf(seed, attempt)
+
     if (placeKeys(high, low, attemptSeed, geometry, fingerprints)) {
       return constructStaticFilter(kind, high.length, { seed, attemptSeed, geometry, fingerprints })
     }
   }
+
   throw new StaticFilterInvalidInputError(
     'CONSTRUCTION_FAILED',
     `${high.length} distinct keys did not peel in ${MAX_ATTEMPTS} attempts`,
@@ -131,16 +149,16 @@ export function constructStaticFilter(kind: StaticFilterKind, size: number, stat
   const seedLow = Number(attemptSeed & 0xffff_ffffn)
   const hasher = xxh64(seed)
   const words = new Uint32Array(2)
-
   const mightContain = (key: Uint8Array): boolean => {
     assertKey(key, 'mightContain key')
+
     if (size === 0) {
       return false
     }
+
     hasher.bytesInto(key, words)
     return containsHash(words[1], words[0], seedHigh, seedLow, geometry, fingerprints, fingerprintMask)
   }
-
   const filter: StaticFilter = {
     kind,
     size,
@@ -149,6 +167,7 @@ export function constructStaticFilter(kind: StaticFilterKind, size: number, stat
     falsePositiveRateEstimate: size === 0 ? 0 : 2 ** -fingerprintBits,
     mightContain,
   }
+
   staticFilterState.attach(filter, state)
   return Object.freeze(filter)
 }

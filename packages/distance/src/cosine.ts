@@ -5,10 +5,12 @@ function cosineParts(first: NumericVector, second: NumericVector) {
   assertFiniteVectors(first, second)
   let firstScale = 0
   let secondScale = 0
+
   for (let index = 0; index < first.length; index += 1) {
     firstScale = Math.max(firstScale, Math.abs(first[index]))
     secondScale = Math.max(secondScale, Math.abs(second[index]))
   }
+
   if (firstScale === 0 || secondScale === 0) {
     throw new DistanceInvalidInputError('ZERO_VECTOR', 'Cosine comparisons require two nonzero vectors.')
   }
@@ -16,13 +18,16 @@ function cosineParts(first: NumericVector, second: NumericVector) {
   let firstSquares = 0
   let secondSquares = 0
   let dot = 0
+
   for (let index = 0; index < first.length; index += 1) {
     const a = first[index] / firstScale
     const b = second[index] / secondScale
+
     firstSquares += a * a
     secondSquares += b * b
     dot += a * b
   }
+
   return { firstScale, secondScale, firstNorm: Math.sqrt(firstSquares), secondNorm: Math.sqrt(secondSquares), dot }
 }
 
@@ -32,6 +37,7 @@ function cosineParts(first: NumericVector, second: NumericVector) {
  */
 export function cosineSimilarity(first: NumericVector, second: NumericVector): number {
   const { firstNorm, secondNorm, dot } = cosineParts(first, second)
+
   return Math.max(-1, Math.min(1, dot / (firstNorm * secondNorm)))
 }
 
@@ -46,5 +52,6 @@ export function cosineDistance(first: NumericVector, second: NumericVector): num
     first.length,
     (index) => first[index] / firstScale / firstNorm - second[index] / secondScale / secondNorm,
   )
+
   return Math.min(2, scale * (scale * (squares / 2)))
 }

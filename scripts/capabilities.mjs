@@ -171,9 +171,11 @@ async function listPackages() {
 
   for (const subpath of Object.keys(manifest.exports).toSorted()) {
     const directory = subpath.slice('./'.length)
+
     if (directory.includes('/') || directory.includes('.')) {
       continue
     }
+
     modules.push({
       directory,
       path: packagesRoot,
@@ -195,11 +197,13 @@ async function listPackages() {
 async function loadSurface(workspace, subpath = '.') {
   const entry = workspace.manifest.exports?.[subpath]
   const buildPath = entry?.import ?? entry?.default
+
   if (typeof buildPath !== 'string') {
     throw new Error(`${workspace.manifest.name} has no built ESM entrypoint for "${subpath}" in its export map`)
   }
 
   const module = await import(Bun.pathToFileURL(`${workspace.path}/${buildPath}`).href)
+
   return module
 }
 
@@ -213,6 +217,7 @@ function isClassFunction(value) {
   }
 
   const descriptor = Object.getOwnPropertyDescriptor(value, 'prototype')
+
   return descriptor !== undefined && descriptor.writable === false
 }
 
@@ -255,9 +260,11 @@ function isVersionAtMost(candidate, limit) {
   if (candidateMajor !== limitMajor) {
     return candidateMajor < limitMajor
   }
+
   if (candidateMinor !== limitMinor) {
     return candidateMinor < limitMinor
   }
+
   return candidatePatch <= limitPatch
 }
 
@@ -313,14 +320,18 @@ function validateEvaluationScope(scope, label) {
     problem(`${label}: expected an object`)
     return
   }
+
   assertKeys(scope, EVALUATION_SCOPE_KEYS, label)
   requireKeys(scope, EVALUATION_SCOPE_KEYS, label)
   requireString(scope.dataset, `${label}.dataset`)
   requireString(scope.seed, `${label}.seed`)
+
   for (const key of ['inputSize', 'batchSize', 'accuracyRepetitions', 'measuredRepetitions']) {
     requirePositiveInteger(scope[key], `${label}.${key}`)
   }
+
   requireStringArray(scope.scalarKinds, `${label}.scalarKinds`, { min: 1 })
+
   if (scope.aggregation === LEGACY_EVALUATION_AGGREGATION) {
     if (scope.accuracyRepetitions !== 1) {
       problem(`${label}.accuracyRepetitions: expected 1 for the legacy aggregation`)
@@ -336,42 +347,55 @@ function validateEvaluationScope(scope, label) {
 
 function validateEvaluationRuntimes(entries, label) {
   const runtimes = new Set()
+
   if (!Array.isArray(entries) || entries.length === 0) {
     problem(`${label}: expected a non-empty array`)
     return runtimes
   }
+
   for (const [index, entry] of entries.entries()) {
     const entryLabel = `${label}[${index}]`
+
     if (!isPlainObject(entry)) {
       problem(`${entryLabel}: expected an object`)
       continue
     }
+
     assertKeys(entry, EVALUATION_RUNTIME_KEYS, entryLabel)
     requireKeys(entry, EVALUATION_RUNTIME_KEYS, entryLabel)
     requireString(entry.runtime, `${entryLabel}.runtime`)
+
     if (runtimes.has(entry.runtime)) {
       problem(`${entryLabel}.runtime: duplicate runtime "${entry.runtime}"`)
     }
+
     runtimes.add(entry.runtime)
     const { environment } = entry
     const environmentLabel = `${entryLabel}.environment`
+
     if (!isPlainObject(environment)) {
       problem(`${environmentLabel}: expected an object`)
       continue
     }
+
     assertKeys(environment, [...EVALUATION_ENVIRONMENT_KEYS, 'runtimeVersionSource'], environmentLabel)
     requireKeys(environment, EVALUATION_ENVIRONMENT_KEYS, environmentLabel)
+
     for (const key of ['os', 'cpu', 'powerPolicy', 'runtimeVersion', 'engine']) {
       requireString(environment[key], `${environmentLabel}.${key}`)
     }
+
     requirePositiveInteger(environment.logicalCores, `${environmentLabel}.logicalCores`)
+
     if (environment.memoryBytes !== null) {
       requirePositiveInteger(environment.memoryBytes, `${environmentLabel}.memoryBytes`)
     }
+
     if (environment.runtimeVersionSource !== undefined && environment.runtimeVersionSource !== 'user-agent') {
       problem(`${environmentLabel}.runtimeVersionSource: expected "user-agent"`)
     }
   }
+
   return runtimes
 }
 
@@ -380,23 +404,30 @@ function validateMinHashOverlaps(overlaps, inputSize, label) {
     problem(`${label}: expected three MinHash overlap definitions`)
     return
   }
+
   const keys = ['leftSize', 'rightSize', 'shared', 'jaccard']
+
   for (const [index, overlap] of overlaps.entries()) {
     const entryLabel = `${label}[${index}]`
+
     if (!isPlainObject(overlap)) {
       problem(`${entryLabel}: expected an object`)
       continue
     }
+
     assertKeys(overlap, keys, entryLabel)
     requireKeys(overlap, keys, entryLabel)
     const { leftSize, rightSize, shared, jaccard } = overlap
+
     requirePositiveInteger(leftSize, `${entryLabel}.leftSize`)
     requirePositiveInteger(rightSize, `${entryLabel}.rightSize`)
     requirePositiveInteger(shared, `${entryLabel}.shared`)
     const union = leftSize + rightSize - shared
+
     if (shared > Math.min(leftSize, rightSize) || union !== inputSize) {
       problem(`${entryLabel}: set sizes and intersection must describe one input window`)
     }
+
     if (jaccard !== MINHASH_JACCARD_RATIOS[index] || jaccard !== shared / union) {
       problem(`${entryLabel}.jaccard: expected the exact Jaccard ratio ${MINHASH_JACCARD_RATIOS[index]}`)
     }
@@ -406,15 +437,19 @@ function validateMinHashOverlaps(overlaps, inputSize, label) {
 function validateRepeatedEvaluationSample(measurement, scope, label) {
   const { repetitions, median, measured, worstRepetition, overlaps, sampleSize } = measurement
   const minhash = measurement.family === 'minhash'
+
   if (repetitions !== scope.accuracyRepetitions) {
     problem(`${label}.repetitions: must equal scope.accuracyRepetitions`)
   }
+
   if (!Number.isFinite(median) || median < 0 || median > measured) {
     problem(`${label}.median: expected a finite nonnegative value at most the maximum`)
   }
+
   if (minhash) {
     validateMinHashOverlaps(overlaps, scope.inputSize, `${label}.overlaps`)
   }
+
   const observationsPerRepetition = minhash
     ? MINHASH_JACCARD_RATIOS.length
     : measurement.metric === 'false-positive-rate'
@@ -422,27 +457,36 @@ function validateRepeatedEvaluationSample(measurement, scope, label) {
       : measurement.metric === 'normalized-overestimate'
         ? scope.batchSize
         : 1
+
   if (sampleSize !== repetitions * observationsPerRepetition) {
     problem(`${label}.sampleSize: must equal the repetitions times the number of queries or estimates per repetition`)
   }
+
   const worstLabel = `${label}.worstRepetition`
+
   if (!isPlainObject(worstRepetition)) {
     problem(`${worstLabel}: expected an object`)
     return
   }
+
   const keys = ['scalarKind', 'index', 'offset', ...(minhash ? ['overlap'] : [])]
+
   assertKeys(worstRepetition, keys, worstLabel)
   requireKeys(worstRepetition, keys, worstLabel)
   const { scalarKind, index, offset, overlap } = worstRepetition
+
   if (!Array.isArray(scope.scalarKinds) || !scope.scalarKinds.includes(scalarKind)) {
     problem(`${worstLabel}.scalarKind: expected a measured scalar kind`)
   }
+
   if (!Number.isSafeInteger(index) || index < 0 || index >= repetitions) {
     problem(`${worstLabel}.index: expected a zero-based repetition index`)
   }
+
   if (!Number.isSafeInteger(offset) || offset !== index * scope.inputSize) {
     problem(`${worstLabel}.offset: must equal index times scope.inputSize`)
   }
+
   if (minhash && !MINHASH_JACCARD_RATIOS.includes(overlap)) {
     problem(`${worstLabel}.overlap: expected a measured MinHash Jaccard ratio`)
   }
@@ -450,17 +494,22 @@ function validateRepeatedEvaluationSample(measurement, scope, label) {
 
 function validateEvaluationSample(measurement, scope, label) {
   const repeated = scope?.aggregation === REPEATED_EVALUATION_AGGREGATION
+
   if (measurement.metric === 'false-positive-rate') {
     const { falsePositives, absentQueries, measured, sampleSize } = measurement
+
     requireKeys(measurement, BLOOM_COUNT_KEYS, label)
     requirePositiveInteger(absentQueries, `${label}.absentQueries`)
+
     if (!Number.isSafeInteger(falsePositives) || falsePositives < 0 || falsePositives > absentQueries) {
       problem(`${label}.falsePositives: expected an integer from zero through absentQueries`)
     }
+
     if ((!repeated && sampleSize !== absentQueries) || measured !== falsePositives / absentQueries) {
       problem(`${label}: sampleSize and measured must agree with the false-positive counts`)
     }
   }
+
   if (repeated) {
     validateRepeatedEvaluationSample(measurement, scope, label)
   } else if (measurement.sampleSize === 1 && measurement.observation !== 'single-sample') {
@@ -477,15 +526,19 @@ function validateEvaluationMeasurements(measurements, runtimes, scope, label) {
     problem(`${label}: expected a non-empty array`)
     return
   }
+
   const measuredRuntimes = new Set()
   const familyRuntimes = new Set()
   const repeated = scope?.aggregation === REPEATED_EVALUATION_AGGREGATION
+
   for (const [index, measurement] of measurements.entries()) {
     const entryLabel = `${label}[${index}]`
+
     if (!isPlainObject(measurement)) {
       problem(`${entryLabel}: expected an object`)
       continue
     }
+
     const sampleKeys = measurement.metric === 'false-positive-rate' ? BLOOM_COUNT_KEYS : []
     const requiredKeys = repeated
       ? [
@@ -495,37 +548,49 @@ function validateEvaluationMeasurements(measurements, runtimes, scope, label) {
         ]
       : EVALUATION_MEASUREMENT_KEYS
     const observationKeys = !repeated && measurement.sampleSize === 1 ? ['observation'] : []
+
     assertKeys(measurement, [...requiredKeys, ...sampleKeys, ...observationKeys], entryLabel)
     requireKeys(measurement, requiredKeys, entryLabel)
+
     for (const key of ['family', 'runtime', 'configuration', 'workload']) {
       requireString(measurement[key], `${entryLabel}.${key}`)
     }
+
     if (typeof measurement.artifact !== 'string' || !EVALUATION_ARTIFACT_PATH.test(measurement.artifact)) {
       problem(`${entryLabel}.artifact: expected a repository-relative claims.json path under docs/evaluations/`)
     }
+
     if (!runtimes.has(measurement.runtime)) {
       problem(`${entryLabel}.runtime: expected a declared measured runtime`)
     }
+
     measuredRuntimes.add(measurement.runtime)
     const familyRuntime = evaluationPair(measurement)
+
     if (familyRuntimes.has(familyRuntime)) {
       problem(`${entryLabel}: duplicate family and runtime "${familyRuntime}"`)
     }
+
     familyRuntimes.add(familyRuntime)
 
     if (!EVALUATION_METRICS.includes(measurement.metric)) {
       problem(`${entryLabel}.metric: expected one of ${EVALUATION_METRICS.join(', ')}`)
     }
+
     const maximum = measurement.metric === 'false-positive-rate' ? 1 : Number.POSITIVE_INFINITY
+
     for (const key of ['targetMaximum', 'measured']) {
       if (!Number.isFinite(measurement[key]) || measurement[key] < 0 || measurement[key] > maximum) {
         const range = maximum === 1 ? 'a number in [0, 1]' : 'a finite nonnegative number'
+
         problem(`${entryLabel}.${key}: expected ${range}`)
       }
     }
+
     requirePositiveInteger(measurement.sampleSize, `${entryLabel}.sampleSize`)
     validateEvaluationSample(measurement, scope, entryLabel)
   }
+
   for (const runtime of runtimes) {
     if (!measuredRuntimes.has(runtime)) {
       problem(`${label}: missing measurements for runtime "${runtime}"`)
@@ -537,32 +602,42 @@ function validateEvaluationShape(evaluations, label) {
   if (evaluations === null) {
     return
   }
+
   if (!isPlainObject(evaluations)) {
     problem(`${label}: expected an object or null`)
     return
   }
+
   assertKeys(evaluations, EVALUATION_KEYS, label)
   requireKeys(evaluations, EVALUATION_KEYS, label)
+
   if (typeof evaluations.sourceRevision !== 'string' || !EVALUATION_REVISION.test(evaluations.sourceRevision)) {
     problem(`${label}.sourceRevision: expected a Git commit hash`)
   }
+
   if (typeof evaluations.harnessSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(evaluations.harnessSha256)) {
     problem(`${label}.harnessSha256: expected a lowercase SHA-256 hex digest`)
   }
+
   const runtimes = validateEvaluationRuntimes(evaluations.runtimes, `${label}.runtimes`)
+
   validateEvaluationScope(evaluations.scope, `${label}.scope`)
   validateEvaluationMeasurements(evaluations.measurements, runtimes, evaluations.scope, `${label}.measurements`)
 }
 
 function evaluationRuntimeFromManifest(entry, artifact) {
   const { runtime, environment } = entry
+
   if (runtime !== 'webview' || environment.engine !== environment.runtimeVersion) {
     return entry
   }
+
   const version = /(?:^|\s)AppleWebKit\/(\d+(?:\.\d+)*)(?=\s|$)/.exec(environment.runtimeVersion)?.[1]
+
   if (version === undefined) {
     throw new Error(`${artifact}: cannot read an AppleWebKit version from the WebView user agent`)
   }
+
   return {
     runtime,
     environment: { ...environment, runtimeVersion: version, engine: 'WebKit', runtimeVersionSource: 'user-agent' },
@@ -574,43 +649,58 @@ async function evaluationFromArtifact(record, artifact, { replaceRevision = fals
   if (typeof artifact !== 'string' || !EVALUATION_ARTIFACT_PATH.test(artifact)) {
     throw new Error('Expected a repository-relative claims.json path under docs/evaluations/')
   }
+
   const pathRevision = artifact.split('/').at(-2)
   const expectedRevision =
     (replaceRevision ? replacementRevision : record.evidence.evaluations?.sourceRevision) ?? pathRevision
+
   if (!EVALUATION_REVISION.test(pathRevision) || pathRevision !== expectedRevision) {
     throw new Error(`${artifact}: revision segment must match record sourceRevision "${expectedRevision}"`)
   }
+
   const claimsPath = `${repositoryRoot}/${artifact}`
   const manifestPath = `${claimsPath.slice(0, -'claims.json'.length)}manifest.json`
+
   for (const file of [claimsPath, manifestPath]) {
     if (!statSync(file, { throwIfNoEntry: false })?.isFile()) {
       throw new Error(`${file}: evaluation artifact is missing`)
     }
   }
+
   const manifest = await readJson(manifestPath)
+
   if (manifest.sourceRevision !== expectedRevision) {
     throw new Error(
       `${artifact}: manifest sourceRevision "${manifest.sourceRevision}" must match "${expectedRevision}"`,
     )
   }
+
   if (manifest.package !== record.module || manifest.workingTree !== 'clean') {
     throw new Error(`${artifact}: expected a clean evaluation for ${record.module}`)
   }
+
   const { schemaVersion } = manifest
   const aggregation = schemaVersion === 3 ? REPEATED_EVALUATION_AGGREGATION : LEGACY_EVALUATION_AGGREGATION
+
   if (![2, 3].includes(schemaVersion) || manifest.scope?.aggregation !== aggregation) {
     throw new Error(`${artifact}: evaluation schema version and aggregation disagree`)
   }
+
   const claimsText = await Bun.file(claimsPath).text()
   const claimsDigest = new Bun.CryptoHasher('sha256').update(claimsText).digest('hex')
+
   if (claimsDigest !== manifest.files?.['claims.json']) {
     throw new Error(`${artifact}: claims.json digest disagrees with manifest.json`)
   }
+
   const { accuracy } = JSON.parse(claimsText)
+
   if (!Array.isArray(accuracy) || !Array.isArray(manifest.environments)) {
     throw new Error(`${artifact}: expected accuracy claims and measured environments`)
   }
+
   const runtimes = manifest.environments.map((entry) => evaluationRuntimeFromManifest(entry, artifact))
+
   if (
     record.module === 'knotkit/scalar-sketch' &&
     !['bun', 'webview'].every((runtime) => runtimes.some((entry) => entry.runtime === runtime))
@@ -624,8 +714,10 @@ async function evaluationFromArtifact(record, artifact, { replaceRevision = fals
     if (!families.has(measurement.family)) {
       throw new Error(`${artifact}: family "${measurement.family}" has no entry in the capability record`)
     }
+
     return { ...measurement, artifact }
   })
+
   for (const family of families) {
     for (const { runtime } of runtimes) {
       if (measurements.filter((row) => row.family === family && row.runtime === runtime).length !== 1) {
@@ -633,6 +725,7 @@ async function evaluationFromArtifact(record, artifact, { replaceRevision = fals
       }
     }
   }
+
   return {
     sourceRevision: manifest.sourceRevision,
     harnessSha256: manifest.harnessSha256,
@@ -644,42 +737,55 @@ async function evaluationFromArtifact(record, artifact, { replaceRevision = fals
 
 async function validateEvaluationAgreement(record, label) {
   const actual = record.evidence.evaluations
+
   if (actual === null) {
     return
   }
+
   const artifact = actual.measurements[0].artifact
+
   if (actual.measurements.some((measurement) => measurement.artifact !== artifact)) {
     problem(`${label}: all measurements must reference the same artifact`)
     return
   }
+
   let expected
+
   try {
     expected = await evaluationFromArtifact(record, artifact)
   } catch (error) {
     problem(`${label}: ${error.message}`)
     return
   }
+
   for (const field of ['harnessSha256', 'runtimes', 'scope']) {
     if (!isDeepStrictEqual(actual[field], expected[field])) {
       problem(`${label}.${field}: disagrees with the artifact manifest`)
     }
   }
+
   const claims = new Map(expected.measurements.map((row) => [evaluationPair(row), row]))
+
   for (const measurement of actual.measurements) {
     const pair = evaluationPair(measurement)
     const claim = claims.get(pair)
+
     if (claim === undefined) {
       problem(`${label}: no artifact claim for ${pair}`)
       continue
     }
+
     const fields = new Set([...Object.keys(measurement), ...Object.keys(claim)])
+
     for (const field of fields) {
       if (!isDeepStrictEqual(measurement[field], claim[field])) {
         problem(`${label}: ${pair}.${field} disagrees with the artifact claim`)
       }
     }
+
     claims.delete(pair)
   }
+
   for (const pair of claims.keys()) {
     problem(`${label}: no record measurement for artifact claim ${pair}`)
   }
@@ -707,7 +813,6 @@ function getRecordSchema() {
   const stringArray = z.array(nonEmptyString, shapeError('expected an array'))
   const present = z.custom((value) => value !== undefined, shapeError('expected a value'))
   const object = (shape) => z.strictObject(shape, shapeError('expected an object'))
-
   const notFor = object({
     need: nonEmptyString,
     use: nonEmptyString.check(
@@ -738,6 +843,7 @@ function getRecordSchema() {
     chooseWhen: nonEmptyString.check(
       z.superRefine((value, context) => {
         const lowered = value.toLowerCase()
+
         for (const word of ADVICE_WORDS) {
           if (lowered.includes(word)) {
             context.addIssue({
@@ -821,6 +927,7 @@ function validateRecordShape(record, label) {
   if (!parsed.success) {
     reportShapeIssues(parsed.error.issues, label)
   }
+
   if (isPlainObject(record?.evidence) && record.evidence.evaluations !== undefined) {
     validateEvaluationShape(record.evidence.evaluations, `${label}.evidence.evaluations`)
   }
@@ -845,8 +952,10 @@ function validateDelegatedThrows(records) {
         if (!DELEGATED_CODE.test(code)) {
           continue
         }
+
         const [module, delegated] = [code.slice(0, code.indexOf(':')), code.slice(code.indexOf(':') + 1)]
         const codes = codesByModule.get(module)
+
         if (codes === undefined) {
           problem(`${record.module}.factories.${factory.name}.throws: "${code}" names an unknown module`)
         } else if (!codes.has(delegated)) {
@@ -866,8 +975,8 @@ function validateDelegatedThrows(records) {
 function validateRecordAgainstSurface(record, surface, label) {
   const names = exportedNames(surface)
   const functions = names.filter((name) => typeof surface[name] === 'function')
-
   const describedFactories = new Set()
+
   for (const factory of record.factories ?? []) {
     const isPrefix = factory.name.endsWith('*')
     const matches = isPrefix
@@ -890,6 +999,7 @@ function validateRecordAgainstSurface(record, surface, label) {
     const matches = factory.endsWith('*')
       ? functions.some((name) => name.startsWith(factory.slice(0, -1)))
       : functions.includes(factory)
+
     if (!matches) {
       problem(`${label}.kinds: "${kind.value}" names ${factory}, which is not an exported factory`)
     }
@@ -916,6 +1026,7 @@ function validateRecordAgainstSurface(record, surface, label) {
       problem(`${label}.kinds: "${kind}" is not in any exported *_KINDS array`)
     }
   }
+
   for (const kind of shippedKinds) {
     if (!describedKinds.has(kind)) {
       problem(`${label}.kinds: ${kindArrays.join(', ')} ships "${kind}" undescribed`)
@@ -926,9 +1037,11 @@ function validateRecordAgainstSurface(record, surface, label) {
   // record's kind -> factory pairing must agree with the table: a record that
   // says `k-min` is constructed by `maxKHeap` would otherwise pass.
   const factoryByKind = new Map((record.kinds ?? []).map((kind) => [kind.value, kind.factory]))
+
   for (const table of layoutTables) {
     for (const [kind, value] of Object.entries(surface[table])) {
       const name = value?.name
+
       if (typeof name === 'string' && functions.includes(name) && !describedFactories.has(name)) {
         problem(`${label}.factories: ${table} constructs ${name}, which the record does not describe`)
       }
@@ -946,11 +1059,13 @@ function validateRecordAgainstSurface(record, surface, label) {
 
   const shippedErrorClasses = names.filter((name) => name.endsWith('Error') && isClassFunction(surface[name]))
   const describedClasses = new Set(record.errors?.classes ?? [])
+
   for (const name of describedClasses) {
     if (!shippedErrorClasses.includes(name)) {
       problem(`${label}.errors.classes: "${name}" is not an exported class`)
     }
   }
+
   for (const name of shippedErrorClasses) {
     if (!describedClasses.has(name)) {
       problem(`${label}.errors.classes: exports ${name} undescribed`)
@@ -963,11 +1078,13 @@ function validateRecordAgainstSurface(record, surface, label) {
       .flatMap((name) => surface[name]),
   )
   const describedCodes = new Set(record.errors?.codes ?? [])
+
   for (const code of describedCodes) {
     if (!shippedCodes.has(code)) {
       problem(`${label}.errors.codes: "${code}" is not in any exported *_ERROR_CODES list`)
     }
   }
+
   for (const code of shippedCodes) {
     if (!describedCodes.has(code)) {
       problem(`${label}.errors.codes: "${code}" ships undescribed`)
@@ -984,6 +1101,7 @@ function validateRecordAgainstSurface(record, surface, label) {
       if (DELEGATED_CODE.test(code)) {
         continue
       }
+
       if (!shippedCodes.has(code)) {
         problem(`${label}.factories.${factory.name}.throws: "${code}" is not in any exported *_ERROR_CODES list`)
       }
@@ -991,6 +1109,7 @@ function validateRecordAgainstSurface(record, surface, label) {
   }
 
   const shippedSerialization = functions.filter((name) => /^(serialize|deserialize)/.test(name)).toSorted()
+
   if (record.serialization === null) {
     if (shippedSerialization.length > 0) {
       problem(`${label}.serialization: exports ${shippedSerialization.join(', ')} but the record declares no format`)
@@ -999,9 +1118,11 @@ function validateRecordAgainstSurface(record, surface, label) {
     const describedFunctions = [...(record.serialization?.functions ?? [])].toSorted()
     const missing = difference(shippedSerialization, describedFunctions)
     const extra = difference(describedFunctions, shippedSerialization)
+
     for (const name of missing) {
       problem(`${label}.serialization.functions: exports ${name} undescribed`)
     }
+
     for (const name of extra) {
       problem(`${label}.serialization.functions: describes ${name}, which is not exported`)
     }
@@ -1024,17 +1145,23 @@ function validateWireSplit(record, manifest, surface, wireSurface, label) {
   if (manifest.name === WIRE_PACKAGE) {
     return
   }
+
   const mainSerialization = exportedNames(surface).filter((name) => /^(serialize|deserialize)/.test(name))
+
   for (const name of mainSerialization) {
     problem(`${label}: the main entrypoint exports ${name}; serialization belongs in "${manifest.name}/wire"`)
   }
+
   if (record.serialization === null) {
     return
   }
+
   const expected = `${manifest.name}/wire`
+
   if (wireSurface === undefined) {
     problem(`${label}.serialization: ${manifest.name} declares serialization but has no "./wire" export`)
   }
+
   if (record.serialization?.entrypoint !== expected) {
     problem(`${label}.serialization.entrypoint: expected "${expected}"`)
   }
@@ -1048,22 +1175,29 @@ const PARSER_IMPORT = /from\s*["'](arktype|zod(\/[\w-]+)?)["']|import\s*\(\s*["'
 function validateMainLoadsNoParser(workspace, label) {
   const entry = workspace.manifest.exports?.['.']
   const start = entry?.import ?? entry?.default
+
   if (typeof start !== 'string') {
     return
   }
+
   const pending = [`${workspace.path}/${start}`]
   const seen = new Set()
+
   while (pending.length > 0) {
     const path = pending.pop()
+
     if (seen.has(path)) {
       continue
     }
+
     seen.add(path)
     const source = readFileSync(path, 'utf8')
+
     if (PARSER_CHUNK.test(path) || PARSER_IMPORT.test(source)) {
       problem(`${label}: the main entrypoint loads a parser through ${path.slice(workspace.path.length + 1)}`)
       return
     }
+
     for (const match of source.matchAll(/from\s*["'](\.{1,2}\/[^"']+)["']/g)) {
       pending.push(new URL(match[1], `file://${path}`).pathname)
     }
@@ -1076,6 +1210,7 @@ async function validateRecordAgainstPackage(record, workspace, label) {
   if (record.module !== manifest.name) {
     problem(`${label}.module: expected "${manifest.name}"`)
   }
+
   if (typeof record.since === 'string' && !isVersionAtMost(record.since, manifest.version)) {
     problem(`${label}.since: ${record.since} is newer than the package version ${manifest.version}`)
   }
@@ -1087,6 +1222,7 @@ async function validateRecordAgainstPackage(record, workspace, label) {
   }
 
   const expectedLayer = EXPECTED_LAYER[manifest.name]
+
   if (expectedLayer === undefined) {
     problem(`${label}.layer: ${manifest.name} is not placed on the tower in scripts/capabilities.mjs`)
   } else if (record.layer !== expectedLayer) {
@@ -1098,17 +1234,22 @@ async function validateRecordAgainstPackage(record, workspace, label) {
   }
 
   const bench = record.evidence?.bench
+
   if (typeof bench === 'string') {
     if (!bench.startsWith(`packages/${directory}/`)) {
       problem(`${label}.evidence.bench: must point inside packages/${directory}`)
     }
+
     const benchPath = `${repositoryRoot}/${bench}`
+
     let exists = false
+
     try {
       exists = statSync(benchPath).isDirectory()
     } catch {
       exists = false
     }
+
     if (!exists) {
       problem(`${label}.evidence.bench: ${bench} is not a directory`)
     }
@@ -1129,20 +1270,25 @@ async function validateRecordAgainstPackage(record, workspace, label) {
     }
 
     const relative = example.file
+
     if (relative.startsWith('/') || relative.split('/').includes('..')) {
       problem(`${label}.factories.${factory.name}.example.file: expected a path inside packages/${directory}`)
       continue
     }
+
     if (!relative.startsWith('__tests__/examples/')) {
       problem(`${label}.factories.${factory.name}.example.file: expected a path under __tests__/examples/`)
       continue
     }
+
     let exists = false
+
     try {
       exists = statSync(`${repositoryRoot}/packages/${directory}/${relative}`).isFile()
     } catch {
       exists = false
     }
+
     if (!exists) {
       problem(`${label}.factories.${factory.name}.example.file: ${relative} is not a file`)
     }
@@ -1174,6 +1320,7 @@ function renderSkillRouting(modules, manifest) {
       ...notFor.map(({ need, use }) => `- ${need} → ${use}`),
     ].join('\n'),
   )
+
   return `${[header, ...sections].join('\n\n')}\n`
 }
 
@@ -1193,6 +1340,7 @@ function formatGeneratedText(text, filename) {
       stdout: 'ignore',
       stderr: 'pipe',
     })
+
     if (formatter.exitCode !== 0) {
       throw new Error(`oxfmt failed on generated ${filename}`)
     }
@@ -1206,6 +1354,7 @@ function formatGeneratedText(text, filename) {
 function generatedFiles(records, manifest) {
   const modules = records.toSorted((left, right) => left.module.localeCompare(right.module))
   const routed = modules.filter((record) => isDocumentedModule(record.module))
+
   return [
     { path: indexPath, text: formatGeneratedText(renderIndex(modules, manifest), 'capabilities.json') },
     {
@@ -1232,12 +1381,15 @@ async function checkRoutingCoverage(records) {
     if (isDocumentedModule(record.module) && !choosing.includes(record.module)) {
       problem(`docs/CHOOSING.md: does not mention ${record.module}`)
     }
+
     const moduleReadmePath = `${packagesRoot}/${record.module.slice('knotkit/'.length)}/README.md`
     const moduleReadme = await Bun.file(moduleReadmePath).text()
     const licenseTargets = [...moduleReadme.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1])
+
     if (!licenseTargets.some((target) => resolve(dirname(moduleReadmePath), target) === `${packagesRoot}/LICENSE`)) {
       problem(`${record.module}: README.md must link the license as ../LICENSE (packages/LICENSE)`)
     }
+
     for (const readme of readmes) {
       if (
         isDocumentedModule(record.module) &&
@@ -1250,23 +1402,27 @@ async function checkRoutingCoverage(records) {
     for (const { use } of record.notFor) {
       if (use.startsWith('knotkit/')) {
         const routed = records.find((candidate) => candidate.module === use)
+
         if (routed === undefined) {
           problem(`${record.module}.notFor: routes to unknown module ${use}`)
         }
       }
     }
   }
+
   const moduleOrders = readmes.map((readme) => {
     const section = readme.text.slice(readme.text.indexOf('## Modules'))
     const positions = records.map((record) => ({
       module: record.module,
       index: section.indexOf(`\`${record.module}\``),
     }))
+
     return positions
       .filter((entry) => entry.index >= 0)
       .toSorted((left, right) => left.index - right.index)
       .map((entry) => entry.module)
   })
+
   if (moduleOrders[0].join() !== moduleOrders[1].join()) {
     problem(`${readmes[0].name} and ${readmes[1].name}: must list modules in the same order`)
   }
@@ -1294,6 +1450,7 @@ async function checkProblemInventory() {
       problem(`problems/README.md: no row for problems/${name}`)
     }
   }
+
   for (const name of listed) {
     if (!shipped.has(name)) {
       problem(`problems/README.md: lists problems/${name}, which has no package manifest`)
@@ -1315,14 +1472,17 @@ async function checkTower(records) {
 
   for (const directory of layerOf.keys()) {
     const siblings = new Set()
+
     for await (const file of new Bun.Glob('**/*.ts').scan({ cwd: `${packagesRoot}/${directory}/src` })) {
       const source = await Bun.file(`${packagesRoot}/${directory}/src/${file}`).text()
+
       for (const match of source.matchAll(SIBLING_IMPORT)) {
         if (match[1] !== directory) {
           siblings.add(match[1])
         }
       }
     }
+
     imports.set(directory, siblings)
   }
 
@@ -1344,14 +1504,18 @@ async function checkTower(records) {
       problem(`import cycle: ${[...trail.slice(trail.indexOf(directory)), directory].join(' -> ')}`)
       return
     }
+
     if (settled.has(directory)) {
       return
     }
+
     for (const sibling of imports.get(directory) ?? []) {
       visit(sibling, [...trail, directory])
     }
+
     settled.add(directory)
   }
+
   for (const directory of imports.keys()) {
     visit(directory, [])
   }
@@ -1401,7 +1565,6 @@ function selfTest() {
     evidence: { bench: 'packages/example/__tests__/bench', evaluations: null },
     since: '0.1.0',
   }
-
   const cases = [
     {
       name: 'repeated accuracy with an offset outside its declared window',
@@ -1665,6 +1828,7 @@ function selfTest() {
 
   for (const { records, expected } of delegatedCases) {
     const before = problems.length
+
     validateDelegatedThrows(records)
     const reported = problems.splice(before)
 
@@ -1680,6 +1844,7 @@ function selfTest() {
 async function publishEvaluation() {
   const [subcommand, artifact, option, replacementRevision] = args
   const replaceRevision = option === '--replace-revision'
+
   if (
     subcommand !== 'publish-evaluation' ||
     !artifact?.startsWith('docs/evaluations/scalar-sketch/') ||
@@ -1689,19 +1854,26 @@ async function publishEvaluation() {
       'Usage: bun scripts/capabilities.mjs publish-evaluation docs/evaluations/scalar-sketch/<version>/<revision>/claims.json [--replace-revision [<revision>]]',
     )
   }
+
   const label = 'scalar-sketch/knotkit.capability.json'
   const recordPath = `${packagesRoot}/${label}`
   const record = await readJson(recordPath)
+
   if (!validateRecordShape(record, label)) {
     throw new Error(problems.join('\n'))
   }
+
   const evaluations = await evaluationFromArtifact(record, artifact, { replaceRevision, replacementRevision })
+
   validateEvaluationShape(evaluations, `${label}.evidence.evaluations`)
+
   if (problems.length > 0) {
     throw new Error(problems.join('\n'))
   }
+
   record.evidence.evaluations = evaluations
   const text = formatGeneratedText(`${JSON.stringify(record, null, 2)}\n`, 'knotkit.capability.json')
+
   await Bun.write(recordPath, text)
   console.log(`Published ${evaluations.measurements.length} accuracy claims from ${artifact}`)
 }
@@ -1711,6 +1883,7 @@ async function main() {
     await publishEvaluation()
     return
   }
+
   const workspaces = await listPackages()
   const packageManifest = await readJson(`${packagesRoot}/package.json`)
   const filtered = packageFilter
@@ -1736,6 +1909,7 @@ async function main() {
     }
 
     const { recordPath } = workspace
+
     if (!(await Bun.file(recordPath).exists())) {
       problem(`${label}: missing; every publishable package carries one`)
       continue
@@ -1744,9 +1918,11 @@ async function main() {
     if (seen.has(manifest.name)) {
       problem(`${label}: duplicate record for ${manifest.name}`)
     }
+
     seen.add(manifest.name)
 
     let record
+
     try {
       record = await readJson(recordPath)
     } catch (error) {
@@ -1770,6 +1946,7 @@ async function main() {
     const surface = await loadSurface(workspace)
     const wireSurface =
       workspace.manifest.exports?.['./wire'] === undefined ? undefined : await loadSurface(workspace, './wire')
+
     validateRecordAgainstSurface(record, wireSurface === undefined ? surface : { ...surface, ...wireSurface }, label)
     validateWireSplit(record, workspace.manifest, surface, wireSurface, label)
     validateMainLoadsNoParser(workspace, label)
@@ -1787,9 +1964,11 @@ async function main() {
 
   if (problems.length > 0) {
     console.error(`Capability records failed ${problems.length} check(s):\n`)
+
     for (const message of problems) {
       console.error(`  - ${message}`)
     }
+
     process.exit(1)
   }
 
@@ -1803,6 +1982,7 @@ async function main() {
       await Bun.write(path, text)
       console.log(`Wrote ${path.slice(repositoryRoot.length + 1)}`)
     }
+
     return
   }
 
@@ -1814,6 +1994,7 @@ async function main() {
     for (const { path, text } of generatedFiles(records, packageManifest)) {
       const file = Bun.file(path)
       const label = path.slice(repositoryRoot.length + 1)
+
       if (!(await file.exists())) {
         problem(`${label}: missing; run bun run capabilities:build`)
       } else if ((await file.text()) !== text) {
@@ -1828,9 +2009,11 @@ async function main() {
 
     if (problems.length > 0) {
       console.error(`Capability records failed ${problems.length} check(s):\n`)
+
       for (const message of problems) {
         console.error(`  - ${message}`)
       }
+
       process.exit(1)
     }
   }

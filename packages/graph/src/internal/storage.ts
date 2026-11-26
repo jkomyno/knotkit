@@ -71,12 +71,14 @@ export interface AdjacencyView {
  */
 export function viewOf(adjacency: Adjacency, operation: string): AdjacencyView {
   const state = graphState.stateOf(adjacency)
+
   if (state !== undefined) {
     return { vertexCount: adjacency.vertexCount, directed: adjacency.directed, reader: state.reader() }
   }
 
   const vertexCount = assertVertexCount(adjacency?.vertexCount, operation)
   const directed = assertFlag(adjacency.directed, 'directed', operation)
+
   return { vertexCount, directed, reader: visitorReader(adjacency, vertexCount, operation) }
 }
 
@@ -92,10 +94,13 @@ function visitorReader(adjacency: Adjacency, vertexCount: number, operation: str
     if (!isVertex(neighbor, vertexCount)) {
       failVertex(neighbor, vertexCount, operation)
     }
+
     const checked = assertWeight(weight, operation)
+
     if (count === targets.length) {
       const nextTargets = new Int32Array(count * 2)
       const nextWeights = new Float64Array(count * 2)
+
       nextTargets.set(targets)
       nextWeights.set(weights)
       targets = nextTargets
@@ -106,7 +111,6 @@ function visitorReader(adjacency: Adjacency, vertexCount: number, operation: str
     weights[count] = checked
     count += 1
   }
-
   const reader: RowReader = {
     targets,
     weights,
@@ -128,8 +132,10 @@ function visitorReader(adjacency: Adjacency, vertexCount: number, operation: str
 export function lowerBound(row: Int32Array, start: number, end: number, value: number): number {
   let low = start
   let high = end
+
   while (low < high) {
     const middle = (low + high) >>> 1
+
     if (row[middle] < value) {
       low = middle + 1
     } else {
@@ -144,8 +150,10 @@ export function lowerBound(row: Int32Array, start: number, end: number, value: n
 export function upperBound(row: Int32Array, start: number, end: number, value: number): number {
   let low = start
   let high = end
+
   while (low < high) {
     const middle = (low + high) >>> 1
+
     if (row[middle] <= value) {
       low = middle + 1
     } else {

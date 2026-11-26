@@ -40,6 +40,7 @@ function assertTableShape(table: FisherExactTestTable): void {
 export function fisherExactTest(table: FisherExactTestTable, options?: FisherExactTestOptions): FisherExactTestResult {
   assertTableShape(table)
   const [[topLeft, topRight], [bottomLeft, bottomRight]] = table
+
   assertCount(topLeft, 'table[0][0]')
   assertCount(topRight, 'table[0][1]')
   assertCount(bottomLeft, 'table[1][0]')
@@ -50,6 +51,7 @@ export function fisherExactTest(table: FisherExactTestTable, options?: FisherExa
     successCount: topLeft + bottomLeft,
     sampleSize: topLeft + topRight,
   })
+
   return {
     statistic: topLeft,
     pValue: exactCountPValue(distribution, topLeft, alternative),

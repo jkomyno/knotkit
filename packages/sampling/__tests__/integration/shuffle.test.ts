@@ -9,30 +9,39 @@ import { ACCEPT_P_VALUE, REJECT_P_VALUE, STUDY_SEED, countsOf, fitEvidence } fro
 
 function countCycles(permutation: readonly number[]): number {
   const visited = new Uint8Array(permutation.length)
+
   let cycles = 0
+
   for (let first = 0; first < permutation.length; first += 1) {
     if (visited[first] !== 0) {
       continue
     }
+
     cycles += 1
+
     for (let index = first; visited[index] === 0; index = permutation[index]) {
       visited[index] = 1
     }
   }
+
   return cycles
 }
 
 function permutationRank(permutation: readonly number[]): number {
   let rank = 0
+
   for (let first = 0; first < permutation.length; first += 1) {
     let smaller = 0
+
     for (let second = first + 1; second < permutation.length; second += 1) {
       if (permutation[second] < permutation[first]) {
         smaller += 1
       }
     }
+
     rank = rank * (permutation.length - first) + smaller
   }
+
   return rank
 }
 

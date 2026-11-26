@@ -178,6 +178,7 @@ function makeMissQueries(bases: readonly string[], count: number, seed: number, 
 
   for (let index = 0; index < count; index += 1) {
     const words = bases[next() % bases.length].split(delimiter)
+
     words[words.length - 1] = 'zzz'
     queries.push(words.join(delimiter))
   }
@@ -216,14 +217,12 @@ function trieEntriesOf(slugs: readonly string[], delimiter: string): SegmentedTr
 
 for (const { size, construct, lookup } of CONFIGS) {
   const label = size.toLocaleString()
-
   const slugs = makeSlugCorpus(size, 1, 4, 2_026_081_8)
   const paths = makeDeepCorpus(size, 902_107)
   const slugHits = makeHitQueries(slugs, QUERY_COUNT, 777, '_')
   const slugMisses = makeMissQueries(slugs, QUERY_COUNT, 424_242, '_')
   const pathHits = makeHitQueries(paths, QUERY_COUNT, 555, '/')
   const pathMisses = makeMissQueries(paths, QUERY_COUNT, 111, '/')
-
   const exactQueries = Array.from({ length: QUERY_COUNT }, (_, index) => slugs[(index * 48_271 + 11) % slugs.length])
 
   test(`construct (N = ${label})`, async ({ bench }) => {
@@ -248,10 +247,12 @@ for (const { size, construct, lookup } of CONFIGS) {
     const trie = uncompressedSegmentedTrie(trieEntriesOf(slugs, '_'))
     const compressedSlugTrie = compressedSegmentedTrie(trieEntriesOf(slugs, '_'))
     const naive = makeNaivePrefixMatcher(slugs, '_')
+
     for (const queries of [slugHits, slugMisses, exactQueries]) {
       for (const query of queries) {
         const segments = query.split('_')
         const expected = naive(query)
+
         assert.equal(trie.longestPrefix(segments)?.segments.join('_'), expected, query)
         assert.equal(compressedSlugTrie.longestPrefix(segments)?.segments.join('_'), expected, query)
       }
@@ -443,9 +444,11 @@ for (const { size, construct, lookup } of CONFIGS) {
       }),
       bench('compressedSegmentedTrie, pre-split keys', () => {
         let checksum = 0
+
         for (const segments of segmentedQueries) {
           checksum += compressedSlugTrie.get(segments) ?? 0
         }
+
         sink[0] = checksum
       }),
       bench('Map<string, number>', () => {

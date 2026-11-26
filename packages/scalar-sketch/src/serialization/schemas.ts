@@ -14,11 +14,14 @@ export type ParseSchema<Output> = z.ZodMiniType<Output>
 
 function isOwnDataRecord(value: object): boolean {
   const prototype = Object.getPrototypeOf(value)
+
   if (prototype !== Object.prototype && prototype !== null) {
     return false
   }
+
   for (const key of Reflect.ownKeys(value)) {
     const descriptor = Object.getOwnPropertyDescriptor(value, key)
+
     if (
       typeof key === 'symbol' ||
       descriptor === undefined ||
@@ -28,6 +31,7 @@ function isOwnDataRecord(value: object): boolean {
       return false
     }
   }
+
   return true
 }
 
@@ -35,16 +39,22 @@ function isDenseDataArray(value: readonly unknown[]): boolean {
   if (Object.getPrototypeOf(value) !== Array.prototype) {
     return false
   }
+
   let elementCount = 0
+
   for (const key of Reflect.ownKeys(value)) {
     if (typeof key === 'symbol') {
       return false
     }
+
     const descriptor = Object.getOwnPropertyDescriptor(value, key)
+
     if (descriptor === undefined || !descriptor.enumerable) {
       continue
     }
+
     const index = Number(key)
+
     if (
       !Number.isInteger(index) ||
       index >= value.length ||
@@ -53,8 +63,10 @@ function isDenseDataArray(value: readonly unknown[]): boolean {
     ) {
       return false
     }
+
     elementCount += 1
   }
+
   return elementCount === value.length
 }
 
@@ -69,11 +81,13 @@ function unsignedIntegerOf(maximum: number) {
 function sharedSchemasOf() {
   const uint8Element = unsignedIntegerOf(UINT8_MAX)
   const uint32Element = unsignedIntegerOf(MAX_UINT32)
+
   return {
     sketchKind: z.enum(SKETCH_KINDS),
     scalarKind: z.enum(SCALAR_KINDS),
     dataRecord: z.custom<object>().check((ctx) => {
       const value = ctx.value
+
       if (typeof value !== 'object' && typeof value !== 'function') {
         ctx.issues.push({ code: 'custom', message: 'must be an object', input: value })
       } else if (value === null) {
@@ -89,6 +103,7 @@ function sharedSchemasOf() {
     }),
     dataArray: z.custom<unknown[]>().check((ctx) => {
       const value = ctx.value
+
       if (!Array.isArray(value)) {
         ctx.issues.push({ code: 'custom', message: 'must be an array', input: value })
       } else if (!isDenseDataArray(value)) {
@@ -113,10 +128,12 @@ function sharedSchemasOf() {
       z.string().check(z.regex(/^(0|[1-9][0-9]*)$/), z.maxLength(UINT64_DECIMAL_MAX_LENGTH)),
       z.transform((digits, ctx) => {
         const parsed = BigInt(digits)
+
         if (parsed > UINT64_MAX) {
           ctx.issues.push({ code: 'custom', message: 'must be an unsigned 64-bit integer', input: digits })
           return z.NEVER
         }
+
         return parsed
       }),
     ),
@@ -137,14 +154,17 @@ export function parseAs<Output>(
   context: string,
 ): Output {
   const result = schema.safeParse(value)
+
   if (!result.success) {
     const summary = result.error.issues
       .map((issue) => (issue.path.length === 0 ? issue.message : `${issue.path.join('.')} ${issue.message}`))
       .join('\n')
     const detail =
       summary.length > MAX_PARSE_DETAIL_LENGTH ? `${summary.slice(0, MAX_PARSE_DETAIL_LENGTH)}...` : summary
+
     throw new ScalarSketchParseError(code, `${context}: ${detail}`)
   }
+
   return result.data
 }
 
@@ -175,9 +195,11 @@ function parseUnsignedArray<Output extends Uint8Array | Uint32Array>(
   context: string,
 ): Output {
   const array = parseAs(schemas().dataArray, value, 'INVALID_SHAPE', context)
+
   if (array.length !== expectedLength) {
     throw new ScalarSketchParseError('INVALID_STATE', `${context} has an invalid length`)
   }
+
   return parseAs(elements, array, 'INVALID_STATE', context)
 }
 

@@ -32,6 +32,7 @@ function endpointDensity(shape: number, other: number): number {
  */
 export function betaDistribution(parameters: BetaDistributionParameters): BetaDistribution {
   const { alpha, beta } = parameters
+
   assertFiniteRange('betaDistribution', 'alpha', alpha, BETA_MIN_SHAPE, BETA_MAX_SHAPE)
   assertFiniteRange('betaDistribution', 'beta', beta, BETA_MIN_SHAPE, BETA_MAX_SHAPE)
   const total = alpha + beta
@@ -44,9 +45,11 @@ export function betaDistribution(parameters: BetaDistributionParameters): BetaDi
     if (x === 0) {
       return Math.log(zeroDensity)
     }
+
     if (x === 1) {
       return Math.log(oneDensity)
     }
+
     return logBetaPrefix(alpha, beta, x) - Math.log(x) - Math.log1p(-x)
   }
 
@@ -70,9 +73,11 @@ export function betaDistribution(parameters: BetaDistributionParameters): BetaDi
       variance,
       rawMomentFromOrderTwo: (order) => {
         let moment = 1
+
         for (let i = 0; i < order; i += 1) {
           moment *= (alpha + i) / (total + i)
         }
+
         return moment
       },
     },

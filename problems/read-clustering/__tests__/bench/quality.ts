@@ -18,20 +18,25 @@ const options = argv.includes('--isoseq') ? ISOSEQ_CLUSTER_OPTIONS : NANOPORE_CL
 
 let reads: readonly SequencingRead[]
 let truth: ArrayLike<number> | undefined
+
 if (fastqPath === undefined) {
   const corpus = loadFixtures()[0].load()
+
   reads = corpus.reads
   truth = corpus.genes
 } else {
   reads = parseFastq(readFileSync(fastqPath, 'utf8'))
   const labels = reads.map((read) => /_from_(\S+)$/.exec(read.name)?.[1])
+
   if (labels.every((label): label is string => label !== undefined)) {
     const ids = new Map<string, number>()
+
     for (const label of labels) {
       if (!ids.has(label)) {
         ids.set(label, ids.size)
       }
     }
+
     truth = labels.map((label) => ids.get(label)!)
   }
 }
@@ -45,6 +50,7 @@ const rows = MINIMIZER_INDEX_KINDS.map((kind) => {
   const result = clusterReads(reads, __MINIMIZER_INDEX_LAYOUTS[kind], options)
   const milliseconds = performance.now() - started
   const score = truth === undefined ? undefined : agreement(result.clusters, truth)
+
   return {
     kind,
     'cluster ms (one run)': milliseconds.toFixed(1),

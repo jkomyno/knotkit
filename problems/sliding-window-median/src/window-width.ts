@@ -11,6 +11,7 @@ function make(value: number): WindowWidth {
   if (!Number.isSafeInteger(value) || value < 1) {
     throw new SlidingWindowMedianInvalidInputError('INVALID_WIDTH', 'width must be a positive safe integer')
   }
+
   return value as WindowWidth
 }
 

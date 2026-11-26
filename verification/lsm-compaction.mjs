@@ -12,10 +12,12 @@ function seedOlderRun(store) {
   ]) {
     store.set(key, value)
     store.flush()
+
     for (let bytes = store.compact(); bytes > 0; bytes = store.compact()) {
       // Drain eligible work so the seed lands below the first destination level.
     }
   }
+
   assert.deepEqual(store.snapshot().levelRunSizes, [[], [], [4]])
 }
 
@@ -30,9 +32,11 @@ export const lsmCompaction = COMPACTION_KINDS.flatMap((policy) =>
     depth: 5,
     replay(history) {
       const store = compactionStore(COMPACTION_PRESETS[policy], { fanout: 2, flushEntries: 1 })
+
       if (populated) {
         seedOlderRun(store)
       }
+
       for (const op of history) {
         switch (op) {
           case 1:
@@ -54,6 +58,7 @@ export const lsmCompaction = COMPACTION_KINDS.flatMap((policy) =>
             break
         }
       }
+
       return [
         [1, 2, 3, 4].map((key) => store.get(key).value ?? 0),
         store.scan(1, 5).entries,

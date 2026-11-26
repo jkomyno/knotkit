@@ -14,6 +14,7 @@ export function probabilityRow(size: number, probabilities: readonly number[]): 
       'a probability row must hold one probability per vocabulary token and sum to one',
     )
   }
+
   return probabilities
 }
 
@@ -27,11 +28,13 @@ export const tokenDistribution: TokenDistributionFactory = (indices, probabiliti
       values: indices,
       probabilities: Array.from(probabilities, Probability.make),
     })
+
     return { probabilities: distribution.parameters.probabilities, draw: distribution.draw }
   } catch (error) {
     if (error instanceof DistributionInvalidInputError) {
       throw new SpeculativeDecodingInvalidInputError('INVALID_PROBABILITY_ROW', error.message)
     }
+
     throw error
   }
 }

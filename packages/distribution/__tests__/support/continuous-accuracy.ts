@@ -30,6 +30,7 @@ export function continuousEvaluationError(
       : expectedDensity < 1e-100
         ? Math.abs(Math.log(density) - Math.log(expectedDensity)) / 1e-12
         : Math.abs(density / expectedDensity - 1) / 1e-13
+
   return Math.max(
     densityError,
     scaledLogMassError(distribution.logDensity(row.x), Number(row.logValue)),
@@ -56,5 +57,6 @@ export function continuousQuantileError(distribution: ContinuousDistribution, ro
   const inverseDifference = reference === 0 ? Math.abs(quantile) : Math.abs(quantile / reference - 1)
   const inverseError = referenceScale >= 0.01 * expectedTail ? inverseDifference / 1e-10 : 0
   const residual = Math.abs(actualTail - expectedTail)
+
   return Math.max(residual / (1e-12 * Math.max(expectedTail, scale)), inverseError)
 }

@@ -18,11 +18,14 @@ function replay(initialSize: number, exchanged: number) {
   const current = new Set(Array.from({ length: initialSize }, (_, index) => index))
   const historical = snapshotSet(current)
   const original = historical.createSnapshot()
+
   let next = initialSize
   let toggles = 0
   let copied = 0
+
   for (let checkpoint = 0; checkpoint < checkpointCount; checkpoint += 1) {
     const leaving = [...current].slice(0, exchanged)
+
     for (const value of leaving) {
       toggles += Number(historical.delete(value))
       current.delete(value)
@@ -30,18 +33,22 @@ function replay(initialSize: number, exchanged: number) {
       current.add(next)
       next += 1
     }
+
     historical.createSnapshot()
     copied += current.size
   }
+
   return { historical, original, toggles, copied }
 }
 
 function run(values?: DemoValues): DemoResult {
   const initialSize = readRange(sizeInput, values)
   const exchanges: number[] = []
+
   for (let exchanged = 1; exchanged <= initialSize; exchanged *= 2) {
     exchanges.push(exchanged)
   }
+
   const perCheckpoint = exchanges.map((exchanged) => replay(initialSize, exchanged).toggles / checkpointCount)
   const crossover = exchanges.find((_, index) => perCheckpoint[index] >= initialSize) ?? initialSize
   const { historical, original, toggles, copied } = replay(initialSize, 1)

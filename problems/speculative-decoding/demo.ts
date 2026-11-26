@@ -21,6 +21,7 @@ function decode(draft: readonly number[], draftLength: number) {
   })
   const proposed = sample.rounds.reduce((total, round) => total + round.proposedTokens.length, 0)
   const accepted = sample.rounds.reduce((total, round) => total + round.acceptedCount, 0)
+
   return { acceptance: (100 * accepted) / proposed, rounds: sample.rounds.length }
 }
 

@@ -7,6 +7,7 @@ const grouped = new Intl.NumberFormat('en-US')
 
 function postingHistogram(calls: readonly IndexCall[]): { readonly length: number; readonly minimizers: number }[] {
   const lengths = new Map<number, number>()
+
   for (const [operation, keys] of calls) {
     if (operation === 'add') {
       for (const key of new Set(keys)) {
@@ -14,10 +15,13 @@ function postingHistogram(calls: readonly IndexCall[]): { readonly length: numbe
       }
     }
   }
+
   const histogram = new Map<number, number>()
+
   for (const length of lengths.values()) {
     histogram.set(length, (histogram.get(length) ?? 0) + 1)
   }
+
   return [...histogram]
     .map(([length, minimizers]) => ({ length, minimizers }))
     .toSorted((left, right) => left.length - right.length)

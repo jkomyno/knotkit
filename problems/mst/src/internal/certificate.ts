@@ -81,6 +81,7 @@ const NO_PROJECTIONS: readonly number[] = []
  */
 function minimumSpanningForest(input: EdgeList, context: Context, shrink?: number[]): number[] {
   const spanning: number[] = []
+
   let graph = withoutSelfLoops(input)
 
   do {
@@ -185,6 +186,7 @@ function lightestByScan(
 
   for (const group of groups) {
     const edge = groupBest[group]
+
     groupBest[group] = -1
 
     if (chosen.length === quota && !order.before(id[edge], id[chosen[quota - 1]])) {
@@ -221,6 +223,7 @@ function certify(instance: Instance, depth: number, context: Context, tally: Exa
   const edgeCount = u.length
   const rejected: number[] = []
   const rejectedLevel: number[] = []
+
   let forest: number[] = []
 
   context.certificateCalls += 1
@@ -265,7 +268,6 @@ function certify(instance: Instance, depth: number, context: Context, tally: Exa
   const replaceForest = (edges: readonly number[]): void => {
     forest = exactForest(instance, edges, context, tally)
   }
-
   const admissible = (edge: number): boolean => {
     if (tested[edge] === 0) {
       tested[edge] = 1
@@ -283,9 +285,9 @@ function certify(instance: Instance, depth: number, context: Context, tally: Exa
 
     return tested[edge] === 1
   }
-
   const project = (edges: readonly number[], bounds: readonly number[]): void => {
     const label = new Int32Array(vertexCount).fill(-1)
+
     let childVertices = 0
     const relabel = (vertex: number): number => {
       if (label[vertex] === -1) {
@@ -320,7 +322,6 @@ function certify(instance: Instance, depth: number, context: Context, tally: Exa
 
     replaceForest(merged)
   }
-
   const processBatch = (batch: readonly number[]): void => {
     incidentStart.fill(0)
 
@@ -379,6 +380,7 @@ function certify(instance: Instance, depth: number, context: Context, tally: Exa
 
     const neighbourOf = (set: number, index: number): number => {
       const edge = fullEdges[set][index]
+
       return u[edge] === fullVertices[set] ? v[edge] : u[edge]
     }
     const memberStart = new Int32Array(vertexCount + 1)
@@ -400,12 +402,14 @@ function certify(instance: Instance, depth: number, context: Context, tally: Exa
     for (let set = 0; set < fullVertices.length; set += 1) {
       for (let index = 0; index < quota; index += 1) {
         const neighbour = neighbourOf(set, index)
+
         memberOf[memberCursor[neighbour]] = set
         memberCursor[neighbour] += 1
       }
     }
 
     const covered = new Uint8Array(fullVertices.length)
+
     let selected = 0
     const selectPortal = (portal: number): void => {
       selectedAt[portal] = selected
@@ -438,6 +442,7 @@ function certify(instance: Instance, depth: number, context: Context, tally: Exa
 
     for (let set = 0; set < fullVertices.length; set += 1) {
       const vertex = fullVertices[set]
+
       let earliest = -1
 
       for (let index = 0; index < quota; index += 1) {
@@ -467,7 +472,6 @@ function certify(instance: Instance, depth: number, context: Context, tally: Exa
     for (let round = 0; round < blocks; round += 1) {
       const candidates: number[] = []
       const candidateBounds: number[] = []
-
       const scheduled = block * blocks + round
 
       for (let slot = roundStart[scheduled]; slot < roundStart[scheduled + 1]; slot += 1) {

@@ -125,8 +125,10 @@ describe.each(factories)('%s', (_name, create) => {
     it('rejects the holes of a sparse array key', () => {
       const trie = create<number>()
       const sparse = ['a', 'b']
+
       sparse.length = 3
       const allHoles: string[] = []
+
       allHoles.length = 2
 
       expect(() => trie.set(sparse, 1)).toThrow(INVALID_SEGMENT)
@@ -186,9 +188,9 @@ describe.each(factories)('%s', (_name, create) => {
     it('resolves a slug-catalog workload', () => {
       const knownSlugs = ['google', 'google_analytics', 'zoho', 'zoho_crm', 'internal_search']
       const trie = create(knownSlugs.map((slug, index) => entry(slug, index)))
-
       const resolve = (toolSlug: string) => {
         const match = trie.longestPrefix(toolSlug.toLowerCase().split('_'))
+
         return match === undefined ? undefined : match.segments.join('_')
       }
 
@@ -214,13 +216,13 @@ describe.each(factories)('%s', (_name, create) => {
       expect(create<number>().longestPrefix(['a'])).toBeUndefined()
 
       const trie = create([entry('a_b', 1)])
+
       expect(trie.longestPrefix(['b', 'a'])).toBeUndefined()
     })
 
     it('returns fresh arrays that the caller may keep or mutate', () => {
       const trie = create([entry('a_b', 1)])
       const query = ['a', 'b', 'c']
-
       const match = trie.longestPrefix(query)
 
       expect(match?.segments).toEqual(['a', 'b'])

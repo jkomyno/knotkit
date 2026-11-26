@@ -15,6 +15,7 @@ interface Path {
 function beaten(path: Path, by: Path): number {
   return path.x.filter((x, index) => {
     const y = path.y[index]
+
     return by.x.some((other, at) => other <= x && by.y[at] <= y && (other < x || by.y[at] < y))
   }).length
 }
@@ -24,6 +25,7 @@ function dominanceTitle(tiered: Path, leveled: Path): string {
   const wins = beaten(loser, winner)
   const losses = beaten(winner, loser)
   const back = losses === 0 ? 'none' : String(losses)
+
   return `${winner.label} matches or beats ${wins} of ${FANOUTS.length} ${loser.label.toLowerCase()} fanouts on both axes; ${loser.label.toLowerCase()} beats ${back}`
 }
 
@@ -51,19 +53,25 @@ function boxAt(
 ): Box {
   const [x, y] = point
   const width = text.length * CHAR_PT
+
   if (placement === 'right') {
     return [x + gap, y - LINE_PT / 2, x + gap + width, y + LINE_PT / 2]
   }
+
   if (placement === 'left') {
     return [x - gap - width, y - LINE_PT / 2, x - gap, y + LINE_PT / 2]
   }
+
   if (placement === 'above' || placement === 'below') {
     const bottom = placement === 'above' ? y + gap : y - gap - LINE_PT
+
     return [x - width / 2, bottom, x + width / 2, bottom + LINE_PT]
   }
+
   const diagonal = gap * 0.7
   const left = placement.endsWith('right') ? x + diagonal : x - diagonal - width
   const bottom = placement.startsWith('above') ? y + diagonal : y - diagonal - LINE_PT
+
   return [left, bottom, left + width, bottom + LINE_PT]
 }
 
@@ -78,6 +86,7 @@ function overlaps(a: Box, b: Box): boolean {
 function scale(values: readonly number[], size: number): (value: number) => number {
   const low = Math.min(...values)
   const span = Math.max(...values) - low || 1
+
   return (value) => (0.045 + (0.91 * (value - low)) / span) * size
 }
 
@@ -91,10 +100,13 @@ function fanoutLabels(paths: readonly Path[]): Note[] {
   const ink = points.flatMap((path) =>
     path.flatMap((point, index) => {
       const next = path[index + 1]
+
       if (next === undefined) {
         return [point]
       }
+
       const steps = Math.ceil(Math.hypot(next[0] - point[0], next[1] - point[1]) / 2)
+
       return Array.from({ length: steps }, (_, step): [number, number] => [
         point[0] + ((next[0] - point[0]) * step) / steps,
         point[1] + ((next[1] - point[1]) * step) / steps,
@@ -110,10 +122,12 @@ function fanoutLabels(paths: readonly Path[]): Note[] {
         const clearance = Math.min(...ink.map((point) => distanceToBox(point, box)))
         const inside = box[0] >= frame[0] && box[2] <= frame[2] + 20 && box[1] >= frame[1] - 4 && box[3] <= frame[3] + 4
         const collides = placed.some((other) => overlaps(other, box))
+
         return { index, placement, box, score: Math.min(clearance, 12) - (inside ? 0 : 100) - (collides ? 50 : 0) }
       }),
     )
     const best = options.reduce((left, right) => (right.score > left.score ? right : left))
+
     placed.push(best.box)
     return {
       x: paths[series].x[best.index],
@@ -133,6 +147,7 @@ function fanoutLabels(paths: readonly Path[]): Note[] {
         : [{ ...choose(series, [index], (fanout) => String(FANOUTS[fanout]), 5), leader: false }],
     ),
   )
+
   return [...names, ...numbers]
 }
 
@@ -142,6 +157,7 @@ function compare(shape: TraceShape): DemoResult {
     const samples = FANOUTS.map((fanout) => {
       return replayTrace(COMPACTION_PRESETS[kind], { flushEntries: FLUSH_ENTRIES, fanout }, trace).stats
     })
+
     return { label: labels[kind], colorIndex, samples }
   })
   const operations = trace.reduce((count, batch) => count + batch.updates.length, 0)
@@ -164,6 +180,7 @@ function compare(shape: TraceShape): DemoResult {
         const writes = (sample.flushedBytes + sample.compactedBytes) / sample.inputBytes
         const point = sample.pointRunProbes / sample.pointQueries
         const range = sample.rangeRunProbes / sample.rangeQueries
+
         return `${label} wrote ${writes.toFixed(2)}× input bytes, searched ${point.toFixed(2)} runs per point lookup and ${range.toFixed(2)} per scan, retained ${sample.storedBytes.toLocaleString('en-US')} B.`
       }),
     ],

@@ -14,33 +14,43 @@ const CONTROL_SEED = 0xb175_5032
 
 function drawIndex(row: readonly number[], random: RandomSource): number {
   const uniform = random()
+
   let cumulative = 0
+
   for (const [index, probability] of row.entries()) {
     cumulative += probability
+
     if (uniform < cumulative) {
       return index
     }
   }
+
   throw new Error('The fixture row did not cover the uniform draw.')
 }
 
 function sampleWithTargetCorrection(model: PrefixFixture, random: RandomSource): readonly number[] {
   const { continuationLimit, draft, target, vocabulary } = model
   const prefix: number[] = []
+
   while (prefix.length < continuationLimit) {
     const proposals = Math.min(DRAFT_LENGTH, continuationLimit - prefix.length)
+
     for (let attempt = 0; attempt < proposals; attempt += 1) {
       const q = draft(prefix)
       const index = drawIndex(q, random)
+
       if (random() >= Math.min(1, target(prefix)[index] / q[index])) {
         break
       }
+
       prefix.push(vocabulary[index])
     }
+
     if (prefix.length < continuationLimit) {
       prefix.push(vocabulary[drawIndex(target(prefix), random)])
     }
   }
+
   return prefix
 }
 
@@ -56,6 +66,7 @@ const divergence = buckets.reduce((sum, [key], index) => {
   const controlMass = controlLaw.get(key)
   const controlProbability = controlMass === undefined ? 0 : toNumber(controlMass)
   const difference = controlProbability - nullProbability
+
   return sum + difference ** 2 / nullProbability
 }, 0)
 
@@ -67,20 +78,25 @@ const bucketIndices = new Map(buckets.map(([key], index) => [key, index]))
 
 function diagnose(seed: number, sample: (random: RandomSource) => readonly number[]) {
   const next = splitmix32(seed)
+
   let randomDraws = 0
   const random = (): number => {
     randomDraws += 1
     return next()
   }
   const observed = Array.from({ length: buckets.length }, () => 0)
+
   for (let i = 0; i < SAMPLE_COUNT; i += 1) {
     const key = sequenceKey(sample(random))
     const bucket = bucketIndices.get(key)
+
     if (bucket === undefined) {
       throw new Error(`Observed unreachable continuation ${key}.`)
     }
+
     observed[bucket] += 1
   }
+
   return {
     seed,
     randomDraws,
@@ -117,9 +133,11 @@ console.log(
     2,
   ),
 )
+
 if (samplerRejected) {
   throw new Error('The speculative sampler was rejected at the prespecified alpha.')
 }
+
 if (!controlRejected) {
   throw new Error('The biased control was not rejected at the prespecified alpha.')
 }

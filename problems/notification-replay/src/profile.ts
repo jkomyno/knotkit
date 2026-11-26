@@ -52,6 +52,7 @@ export function prepareReplaySource(
 
   const counts = createTopicCounts(topicCount, layout)
   const topics = Object.freeze(Array.from(topicIds))
+
   for (const topic of topics) {
     counts.add(topic)
   }
@@ -59,22 +60,29 @@ export function prepareReplaySource(
   const rangeWidth = Math.floor(topicCount / rangeCount)
   const extraTopics = topicCount % rangeCount
   const ranges: TopicRangeSummary[] = []
+
   let topic = 0
+
   for (let range = 0; range < rangeCount; range += 1) {
     const end = topic + rangeWidth + (range < extraTopics ? 1 : 0)
+
     let rowCount = 0
     let maxFrequency = 0
     let sumOfSquares = 0n
+
     for (; topic < end; topic += 1) {
       const frequency = counts.count(topic)
+
       rowCount += frequency
       maxFrequency = Math.max(maxFrequency, frequency)
       sumOfSquares += BigInt(frequency) ** 2n
     }
+
     ranges.push(Object.freeze({ rowCount, maxFrequency, sumOfSquares }))
   }
 
   const scope = Object.freeze({ snapshotId, topicCount, rangeCount })
   const summary = Object.freeze({ scope, ranges: Object.freeze(ranges) })
+
   return Object.freeze({ summary, topics, count: counts.count })
 }

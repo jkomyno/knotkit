@@ -9,6 +9,7 @@ it('replays the pinned stream inventory', async () => {
     await Promise.all(
       fixtures.map(async ({ name, load }) => {
         const values = load()
+
         return [name, values.length, await sha256Hex(JSON.stringify(values))]
       }),
     ),
@@ -18,11 +19,14 @@ it('replays the pinned stream inventory', async () => {
     ['duplicate-heavy', 16384, '0d8d5dc1935b2fa47e9f5c826ce261fc5b506e9947d36425d561a93902911a45'],
   ])
 })
+
 for (const { name, load } of fixtures) {
   const values = load()
+
   for (const width of widths) {
     it(`matches every sorted window on ${name} (width = ${width})`, () => {
       const expected = collect(sortWindowMedians, values, width)
+
       for (const [, scan] of maintainedScans) {
         expect(collect(scan, values, width)).toEqual(expected)
       }

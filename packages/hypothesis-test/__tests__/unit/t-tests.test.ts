@@ -16,6 +16,7 @@ const RELATIVE_TOLERANCE = 1e-9
 /** Excess of the absolute error over the allowed error; at most zero when the value matches the reference. */
 function excess(actual: number, reference: string, floor = 0): number {
   const expected = Number(reference)
+
   return Math.abs(actual - expected) - Math.max(RELATIVE_TOLERANCE * Math.abs(expected), floor)
 }
 
@@ -28,6 +29,7 @@ const alternativeOf = (row: { readonly alternative: string }) => row.alternative
 describe('t-tests against SciPy', () => {
   it.each(fixtures.tTest.oneSample)('oneSampleTTest matches ttest_1samp ($alternative, mean $expectedMean)', (row) => {
     const result = oneSampleTTest(row.sample, row.expectedMean, { alternative: alternativeOf(row) })
+
     expect(excess(result.statistic, row.statistic, 1e-12)).toBeLessThanOrEqual(0)
     expect(excess(result.degreesOfFreedom, row.degreesOfFreedom)).toBeLessThanOrEqual(0)
     expect(excess(result.pValue, row.pValue, 1e-300)).toBeLessThanOrEqual(0)
@@ -36,6 +38,7 @@ describe('t-tests against SciPy', () => {
 
   it.each(fixtures.tTest.twoSample)('twoSampleTTest matches ttest_ind ($alternative)', (row) => {
     const result = twoSampleTTest(row.first, row.second, { alternative: alternativeOf(row) })
+
     expect(excess(result.statistic, row.statistic, 1e-12)).toBeLessThanOrEqual(0)
     expect(excess(result.degreesOfFreedom, row.degreesOfFreedom)).toBeLessThanOrEqual(0)
     expect(excess(result.pValue, row.pValue, 1e-300)).toBeLessThanOrEqual(0)
@@ -43,6 +46,7 @@ describe('t-tests against SciPy', () => {
 
   it.each(fixtures.tTest.welch)('welchTTest matches ttest_ind with unequal variances ($alternative)', (row) => {
     const result = welchTTest(row.first, row.second, { alternative: alternativeOf(row) })
+
     expect(excess(result.statistic, row.statistic, 1e-12)).toBeLessThanOrEqual(0)
     expect(excess(result.degreesOfFreedom, row.degreesOfFreedom)).toBeLessThanOrEqual(0)
     expect(excess(result.pValue, row.pValue, 1e-300)).toBeLessThanOrEqual(0)
@@ -50,6 +54,7 @@ describe('t-tests against SciPy', () => {
 
   it.each(fixtures.tTest.paired)('pairedTTest matches ttest_rel ($alternative)', (row) => {
     const result = pairedTTest(row.first, row.second, { alternative: alternativeOf(row) })
+
     expect(excess(result.statistic, row.statistic, 1e-12)).toBeLessThanOrEqual(0)
     expect(excess(result.degreesOfFreedom, row.degreesOfFreedom)).toBeLessThanOrEqual(0)
     expect(excess(result.pValue, row.pValue, 1e-300)).toBeLessThanOrEqual(0)
@@ -57,6 +62,7 @@ describe('t-tests against SciPy', () => {
 
   it.each(fixtures.anova)('oneWayAnova matches f_oneway for $groups.length groups', (row) => {
     const result = oneWayAnova(row.groups)
+
     expect(excess(result.statistic, row.statistic, 1e-12)).toBeLessThanOrEqual(0)
     expect(excess(result.pValue, row.pValue, 1e-300)).toBeLessThanOrEqual(0)
     expect(result).toMatchObject({
@@ -71,6 +77,7 @@ describe('t-test behavior', () => {
   it('defaults to the two-sided alternative and does not mutate input', () => {
     const sample = new Float64Array([1, 2, 4, 8])
     const result = oneSampleTTest(sample, 2)
+
     expect(result.alternative).toBe('two-sided')
     expect(Array.from(sample)).toEqual([1, 2, 4, 8])
   })
@@ -81,6 +88,7 @@ describe('t-test behavior', () => {
     const two = twoSampleTTest(first, second).pValue
     const less = twoSampleTTest(first, second, { alternative: 'less' }).pValue
     const greater = twoSampleTTest(first, second, { alternative: 'greater' }).pValue
+
     expect(less + greater).toBeCloseTo(1, 12)
     expect(two).toBeCloseTo(2 * Math.min(less, greater), 12)
   })
@@ -110,6 +118,7 @@ describe('t-test behavior', () => {
 
   it('reads array-like inputs', () => {
     const result = oneWayAnova([new Float64Array([1, 2, 3]), Int8Array.from([4, 5, 7])])
+
     expect(result.numeratorDegreesOfFreedom).toBe(1)
   })
 })
@@ -148,6 +157,7 @@ describe('t-test validation', () => {
     ],
   ] as const)('%s throws %s', (_name, run, code) => {
     const error = captureError(run)
+
     expect(error).toBeInstanceOf(HypothesisTestInvalidInputError)
     expect(error).toMatchObject({ code })
   })
@@ -165,6 +175,7 @@ describe('t-test properties', () => {
         for (const test of [twoSampleTTest, welchTTest]) {
           const forward = test(a, b, { alternative: 'less' })
           const backward = test(b, a, { alternative: 'greater' })
+
           expectCloseTo(forward.statistic, -backward.statistic)
           expectCloseTo(forward.pValue, backward.pValue)
           expectCloseTo(test(a, b).pValue, test(b, a).pValue)
@@ -182,9 +193,11 @@ describe('t-test properties', () => {
         fc.integer({ min: 1, max: 8 }),
         (a, b, shift, scale) => {
           const move = (values: readonly number[]) => values.map((value) => (value + shift) * scale)
+
           for (const test of [twoSampleTTest, welchTTest]) {
             const original = test(a, b)
             const moved = test(move(a), move(b))
+
             expectCloseTo(original.statistic, moved.statistic)
             expectCloseTo(original.pValue, moved.pValue)
           }
@@ -198,6 +211,7 @@ describe('t-test properties', () => {
       fc.property(varying(2), varying(2), (a, b) => {
         const t = twoSampleTTest(a, b)
         const f = oneWayAnova([a, b])
+
         expectCloseTo(f.statistic, t.statistic ** 2)
         expectCloseTo(f.pValue, t.pValue)
         expect(f.denominatorDegreesOfFreedom).toBe(t.degreesOfFreedom)
@@ -211,7 +225,9 @@ describe('t-test properties', () => {
         const a = pairs.map(([x]) => x)
         const b = pairs.map(([, y]) => y)
         const differences = pairs.map(([x, y]) => x - y)
+
         fc.pre(new Set(differences).size > 1)
+
         for (const alternative of ['two-sided', 'less', 'greater'] as const) {
           expect(pairedTTest(a, b, { alternative })).toEqual(oneSampleTTest(differences, 0, { alternative }))
         }
@@ -224,6 +240,7 @@ describe('t-test properties', () => {
       fc.property(fc.array(varying(2), { minLength: 2, maxLength: 5 }), (groups) => {
         const forward = oneWayAnova(groups)
         const reversed = oneWayAnova(groups.toReversed())
+
         expectCloseTo(forward.statistic, reversed.statistic)
         expectCloseTo(forward.pValue, reversed.pValue)
       }),

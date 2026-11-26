@@ -5,6 +5,7 @@ const priceAt = (multiply: number) => (operator: string) => {
   if (operator === '×') {
     return multiply
   }
+
   return operator === 'x' ? 2 : Number(operator === '+')
 }
 
@@ -14,10 +15,12 @@ function build(): DemoResult {
   const plusZero = graph.add('+', [x, graph.add('0')])
   const left = [x]
   const right = [plusZero]
+
   for (let depth = 1; depth <= 6; depth += 1) {
     left.push(graph.add('sin', [left[depth - 1]]))
     right.push(graph.add('sin', [right[depth - 1]]))
   }
+
   const depths = left.map((_, depth) => depth)
   const equalPairs = (): number[] => {
     let count = 0
@@ -26,17 +29,19 @@ function build(): DemoResult {
       return count
     })
   }
+
   graph.unite(x, plusZero)
   const after = equalPairs()
-
   const product = graph.add('×', [graph.add('2'), x])
   const sum = graph.add('+', [x, x])
   const prices = [0, 1, 2, 3, 4, 5, 6]
   const products = prices.map((price) => graph.extract(product, priceAt(price)).cost)
   const sums = prices.map((price) => graph.extract(sum, priceAt(price)).cost)
+
   graph.unite(product, sum)
   const winners = prices.map((price) => graph.extract(product, priceAt(price)))
   const switchAt = winners.findIndex(({ operator }) => operator === '+')
+
   return {
     summary: [
       `Declaring x + 0 equal to x also equates all ${after[6] - 1} nested sin pairs.`,

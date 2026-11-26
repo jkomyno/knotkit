@@ -22,6 +22,7 @@ describe('detection options', () => {
     { bandCount: 1, rowsPerBand: 1.5 },
   ])('rejects invalid banding options %j', (banding) => {
     const options = { wordWindowLength: 1, similarityThreshold: 0.5, signatureSize: 64, seed: 0n, ...banding }
+
     expect(captureError(() => localitySensitiveHashing(options))).toMatchObject(invalidOptions)
   })
 })

@@ -103,6 +103,7 @@ function evaluatedTour(instance: TspInstance, tour: Tour): EvaluatedTour {
   // canonicalTour has already proven the instance and the permutation, so costing the tour it
   // returns does not need to walk every point and every city a second time.
   const frozenTour = canonicalTour(instance, tour)
+
   return Object.freeze({ tour: frozenTour, cost: uncheckedTourCost(instance, frozenTour) })
 }
 
@@ -144,6 +145,7 @@ function applyLocalSearch(
   }
 
   const improved: EvaluatedTour[] = []
+
   let improvementCount = 0
 
   for (const candidate of offspring) {
@@ -153,6 +155,7 @@ function applyLocalSearch(
       options.random,
       options.localSearchAttempts,
     )
+
     assertLocalSearchResult(result, options.localSearchAttempts)
     improved.push(evaluatedTour(options.instance, result.tour))
     improvementCount += result.improvements
@@ -206,14 +209,17 @@ function nextTspPopulation(
 ): TspEvolutionGenerationState {
   const costs = context.snapshot.population.map(({ score }) => score)
   const parentIndices = options.selectParents(options.random, costs, options.offspringSize)
+
   assertParentIndices(parentIndices, options.offspringSize, context.snapshot.population.length)
   const offspring: EvaluatedTour[] = []
+
   let crossovers = 0
   let mutations = 0
 
   for (let parentPosition = 0; parentPosition < parentIndices.length; parentPosition += 2) {
     const firstParent = context.snapshot.population[parentIndices[parentPosition]].value.tour
     const secondParent = context.snapshot.population[parentIndices[parentPosition + 1]].value.tour
+
     let children: readonly [Tour, Tour]
 
     if (drawUnitInterval(options.random) < options.crossoverRate) {
@@ -228,6 +234,7 @@ function nextTspPopulation(
 
       if (drawUnitInterval(options.random) < options.mutationRate) {
         const [first, second] = sampleTourOperatorPair(options.random, options.instance.points.length)
+
         nextChild = options.mutation(child, first, second)
         mutations += 1
       }
@@ -273,6 +280,7 @@ export function tspEvolution(instance: TspInstance, options: TspEvolutionOptions
   const parentSelection = options.parentSelection === undefined ? tournamentParentSelection : options.parentSelection
   const mutation = options.mutation === undefined ? inversionTourMutation : options.mutation
   const localSearch = options.localSearch === undefined ? sampledBestOfFourLocalSearch : options.localSearch
+
   assertPolicy(parentSelection, 'parentSelection')
   assertPolicy(mutation, 'mutation')
   assertPolicy(localSearch, 'localSearch')
@@ -290,6 +298,7 @@ export function tspEvolution(instance: TspInstance, options: TspEvolutionOptions
     mutation,
     localSearch,
   }
+
   assertPolicy(reproductionOptions.selectParents, 'configured parentSelection')
 
   let pendingCounts = ZERO_COUNTS
@@ -300,14 +309,17 @@ export function tspEvolution(instance: TspInstance, options: TspEvolutionOptions
     random: options.random,
     nextPopulation: (context) => {
       const next = nextTspPopulation(context, reproductionOptions, options.populationSize)
+
       pendingCounts = next.counts
       return next.population
     },
   })
+
   let current = tspGeneration(engine.snapshot(), ZERO_COUNTS)
 
   function complete(): boolean {
     const snapshot = engine.snapshot()
+
     return (
       snapshot.generation >= options.maxGenerations ||
       snapshot.generationsWithoutImprovement >= options.maxGenerationsWithoutImprovement
@@ -320,6 +332,7 @@ export function tspEvolution(instance: TspInstance, options: TspEvolutionOptions
     }
 
     const snapshot = engine.step()
+
     current = tspGeneration(snapshot, pendingCounts)
     return current
   }

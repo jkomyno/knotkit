@@ -16,6 +16,7 @@ export interface GainState {
 export function gainState(instance: BudgetAllocationInstance): GainState {
   const { channelCount, customerCount, graph } = instance
   const inactive = new Float64Array(customerCount).fill(1)
+
   let evaluations = 0
   let sum = 0
   const accumulate = (customer: number, probability: number): void => {
@@ -24,6 +25,7 @@ export function gainState(instance: BudgetAllocationInstance): GainState {
   const decay = (customer: number, probability: number): void => {
     inactive[customer - channelCount] *= 1 - probability
   }
+
   return {
     gain: (channel) => {
       evaluations += 1

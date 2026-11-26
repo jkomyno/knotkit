@@ -8,5 +8,6 @@ export default function example(): { target: number; steps: number } {
   const board = gridAdjacency({ rows: 3, columns: 3, open: (cell) => cell !== 3 && cell !== 4 })
   const target = board.cell(2, 0)
   const { distance } = breadthFirstSearch(board, { sources: [board.cell(0, 0)] })
+
   return { target, steps: distance[target] }
 }

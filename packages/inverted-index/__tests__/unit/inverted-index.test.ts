@@ -16,6 +16,7 @@ describe('invertedIndex', () => {
     expect([...index.keys()]).toEqual(['b', 'a'])
     expect(index[Symbol.iterator]).toBe(index.entries)
     const entries = Array.from(index)
+
     expect(entries.map(([key, ids]) => [key, [...ids]])).toEqual([
       ['b', [0, 3]],
       ['a', [0, 2]],
@@ -31,6 +32,7 @@ describe('invertedIndex', () => {
       [second, +0, NaN],
     ]
     const index = invertedIndex(records, (keys) => keys)
+
     expect(index.size).toBe(5)
     expect([...index.postings(first)]).toEqual([0])
     expect([...index.postings(second)]).toEqual([1])
@@ -43,9 +45,11 @@ describe('invertedIndex', () => {
   it('captures membership at build time and gives each traversal its own position', () => {
     const records = [['x'], ['x']]
     const index = invertedIndex(records, (keys) => keys)
+
     records[1].pop()
     const first = index.postings('x')
     const second = index.postings('x')
+
     expect(first.next().value).toBe(0)
     expect([...second]).toEqual([0, 1])
     expect([...first]).toEqual([1])
@@ -65,8 +69,10 @@ describe('invertedIndex', () => {
     const index = invertedIndex([['a'], ['b', 'a'], ['b'], [], ['a']], (keys) => keys)
     const outer: number[] = []
     const inner: number[] = []
+
     index.forEachAny(['missing', 'b', 'a', 'b'].values(), (id) => {
       outer.push(id)
+
       if (id === 1) {
         index.forEachAny(['a'], (other) => inner.push(other))
       }
@@ -81,13 +87,16 @@ describe('invertedIndex', () => {
       throw failure
     }
     const unreadable = { [Symbol.iterator]: fail }
+
     expect(captureError(() => invertedIndex([0], fail))).toBe(failure)
     expect(captureError(() => invertedIndex(unreadable, () => []))).toBe(failure)
     expect(captureError(() => invertedIndex([0], () => unreadable))).toBe(failure)
     const index = invertedIndex([[1], [1, 2]], (keys) => keys)
+
     expect(captureError(() => index.forEachAny([1, 2], fail))).toBe(failure)
     expect(captureError(() => index.forEachAny(unreadable, () => {}))).toBe(failure)
     const ids: number[] = []
+
     index.forEachAny([1, 2], (id) => ids.push(id))
     expect(ids).toEqual([0, 1])
   })
@@ -95,14 +104,17 @@ describe('invertedIndex', () => {
   it('reads the final list when the exclusive end reaches 65,536 with narrow IDs', () => {
     const records = Array.from({ length: 32_768 }, () => ['first', 'last'])
     const index = invertedIndex(records, (keys) => keys)
+
     expect([...index.postings('last')]).toEqual(Array.from(records.keys()))
   })
 
   it('preserves record ID 65,536 in a short posting list', () => {
     const records = Array.from({ length: 65_537 }, (_, id) => id)
     const index = invertedIndex(records, (id) => (id === 65_536 ? [1] : []))
+
     expect([...index.postings(1)]).toEqual([65_536])
     const ids: number[] = []
+
     index.forEachAny([1, 1], (id) => ids.push(id))
     expect(ids).toEqual([65_536])
   })

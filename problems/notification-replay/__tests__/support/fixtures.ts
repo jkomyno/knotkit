@@ -27,6 +27,7 @@ interface Fixture {
 
 function topicsWithExtraRows(extras: readonly ExtraRows[], offset: number): number[] {
   const topics = Array.from({ length: topicCount }, (_, topic) => (topic + offset) % topicCount)
+
   for (const { start, end, extra } of extras) {
     for (let topic = start; topic < end; topic += 1) {
       for (let row = 0; row < extra; row += 1) {
@@ -34,6 +35,7 @@ function topicsWithExtraRows(extras: readonly ExtraRows[], offset: number): numb
       }
     }
   }
+
   return topics
 }
 
@@ -50,6 +52,7 @@ export function loadFixtures(): Fixture[] {
 
 export function loadRotatedFixtures(): LoadedFixture[] {
   const random = splitmix32(rotationSeed)
+
   return loadFixtures().flatMap((fixture) =>
     Array.from({ length: 8 }, () => fixture.load(uniformInt(random, topicCount))),
   )

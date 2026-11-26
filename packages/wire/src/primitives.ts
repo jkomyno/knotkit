@@ -20,6 +20,7 @@ export function chooseIntegerWidth(maximum: number): IntegerWidth {
   if (!Number.isSafeInteger(maximum) || maximum < 0) {
     throw new WireInvalidInputError('INVALID_ARGUMENT', 'Integer-run maximum must be a non-negative safe integer')
   }
+
   return maximum <= 0xff ? 1 : maximum <= 0xffff ? 2 : maximum <= 0xffff_ffff ? 4 : 8
 }
 
@@ -57,12 +58,15 @@ export function readUnsigned(view: DataView, offset: number, width: IntegerWidth
   if (width === 1) {
     return view.getUint8(offset)
   }
+
   if (width === 2) {
     return view.getUint16(offset, true)
   }
+
   if (width === 4) {
     return view.getUint32(offset, true)
   }
+
   return Number(view.getBigUint64(offset, true))
 }
 
@@ -73,24 +77,29 @@ export function readUnsigned(view: DataView, offset: number, width: IntegerWidth
  */
 export function writeIntegerRun(values: readonly number[], width: IntegerWidth): Uint8Array {
   const maximum = integerWidthMaximum(width)
+
   for (let index = 0; index < values.length; index += 1) {
     const value = values[index]
+
     if (!Number.isInteger(value) || value < 0 || value > maximum) {
       throw new WireInvalidInputError('INVALID_ARGUMENT', `Integer at index ${index} does not fit width ${width}`)
     }
   }
 
   const bytes = new Uint8Array(values.length * width)
+
   if (width === 1) {
     bytes.set(values)
   } else if (width !== 8 && LITTLE_ENDIAN) {
     ;(width === 2 ? new Uint16Array(bytes.buffer) : new Uint32Array(bytes.buffer)).set(values)
   } else {
     const view = new DataView(bytes.buffer)
+
     for (let index = 0; index < values.length; index += 1) {
       writeUnsigned(view, index * width, width, values[index])
     }
   }
+
   return bytes
 }
 
@@ -108,9 +117,12 @@ export function readIntegerRun<E extends KnotkitError>(
   if (!Number.isSafeInteger(count) || count < 0 || count * width !== bytes.byteLength) {
     failWire(factories, 'invalid-section-geometry', 'Integer-run count does not match its section length')
   }
+
   const values = Array.from<number>({ length: count }).fill(0)
+
   if (width === 8) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+
     for (let index = 0; index < count; index += 1) {
       values[index] = readSafeUint64(view, index * 8, index, factories)
     }
@@ -121,15 +133,18 @@ export function readIntegerRun<E extends KnotkitError>(
         : width === 2
           ? new Uint16Array(bytes.buffer, bytes.byteOffset, count)
           : new Uint32Array(bytes.buffer, bytes.byteOffset, count)
+
     for (let index = 0; index < count; index += 1) {
       values[index] = source[index]
     }
   } else {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+
     for (let index = 0; index < count; index += 1) {
       values[index] = readUnsigned(view, index * width, width)
     }
   }
+
   return values
 }
 
@@ -140,9 +155,11 @@ function readSafeUint64<E extends KnotkitError>(
   factories: WireFailureFactories<E>,
 ): number {
   const value = view.getBigUint64(byteOffset, true)
+
   if (value > MAX_SAFE_INTEGER) {
     failWire(factories, 'invalid-section-geometry', `Integer at index ${index} exceeds the safe-integer range`)
   }
+
   return Number(value)
 }
 
@@ -153,15 +170,20 @@ function readSafeUint64<E extends KnotkitError>(
  */
 export function encodeDeltas(values: readonly number[]): number[] {
   const deltas = Array.from<number>({ length: values.length }).fill(0)
+
   let previous = 0
+
   for (let index = 0; index < values.length; index += 1) {
     const value = values[index]
+
     if (!Number.isSafeInteger(value) || value < previous) {
       throw new WireInvalidInputError('INVALID_ARGUMENT', 'Delta input must be ascending non-negative safe integers')
     }
+
     deltas[index] = value - previous
     previous = value
   }
+
   return deltas
 }
 
@@ -184,16 +206,22 @@ export function decodeDeltas(
   ) {
     throw new WireInvalidInputError('INVALID_ARGUMENT', 'Delta range exceeds its input')
   }
+
   const values = Array.from<number>({ length: count }).fill(0)
+
   let value = 0
+
   for (let index = 0; index < count; index += 1) {
     const delta = deltas[offset + index]
+
     if (!Number.isSafeInteger(delta) || delta < 0 || value > Number.MAX_SAFE_INTEGER - delta) {
       throw new WireInvalidInputError('INVALID_ARGUMENT', 'Delta run contains an invalid value')
     }
+
     value += delta
     values[index] = value
   }
+
   return values
 }
 
@@ -204,6 +232,7 @@ export function decodeDeltas(
  */
 export function readUint32ViewOrCopy(bytes: Uint8Array, offset: number, count: number): Uint32Array {
   const byteLength = count * Uint32Array.BYTES_PER_ELEMENT
+
   if (
     !Number.isSafeInteger(offset) ||
     !Number.isSafeInteger(count) ||
@@ -213,15 +242,20 @@ export function readUint32ViewOrCopy(bytes: Uint8Array, offset: number, count: n
   ) {
     throw new WireInvalidInputError('INVALID_ARGUMENT', 'Uint32 run exceeds its input')
   }
+
   const absoluteOffset = bytes.byteOffset + offset
+
   if (absoluteOffset % Uint32Array.BYTES_PER_ELEMENT === 0 && LITTLE_ENDIAN) {
     return new Uint32Array(bytes.buffer, absoluteOffset, count)
   }
+
   const values = new Uint32Array(count)
   const view = new DataView(bytes.buffer, absoluteOffset, byteLength)
+
   for (let index = 0; index < count; index += 1) {
     values[index] = view.getUint32(index * 4, true)
   }
+
   return values
 }
 
@@ -235,18 +269,22 @@ export function readUint32ViewOrCopy(bytes: Uint8Array, offset: number, count: n
  */
 export function writeSemver(view: DataView, offset: number, version: string): void {
   const fields = version.split('.')
+
   if (fields.length !== SEMVER_FIELDS) {
     throw new WireInvalidInputError('INVALID_ARGUMENT', `Version ${version} must be three dot-separated integers`)
   }
+
   for (let index = 0; index < SEMVER_FIELDS; index += 1) {
     const field = fields[index]
     const value = Number(field)
+
     if (!SEMVER_FIELD.test(field) || !Number.isInteger(value) || value > 0xffff) {
       throw new WireInvalidInputError(
         'INVALID_ARGUMENT',
         `Version ${version} must be three non-negative integers of at most 65535`,
       )
     }
+
     view.setUint16(offset + index * SEMVER_FIELD_BYTES, value, true)
   }
 }
@@ -256,5 +294,6 @@ export function readSemver(view: DataView, offset: number): string {
   const major = view.getUint16(offset, true)
   const minor = view.getUint16(offset + SEMVER_FIELD_BYTES, true)
   const patch = view.getUint16(offset + 2 * SEMVER_FIELD_BYTES, true)
+
   return `${major}.${minor}.${patch}`
 }

@@ -132,10 +132,13 @@ describe('split-block Bloom filter properties', () => {
 
           const sourceBefore = words(source).slice()
           const direct = source.reduce(2 ** targetExponent)
+
           let repeated: TestFilter<string> = source
+
           while (repeated.blockCount > 2 ** targetExponent) {
             repeated = repeated.reduce(repeated.blockCount / 2)
           }
+
           const expectedWords = modelWords(replay)
 
           return (
@@ -192,10 +195,12 @@ describe('split-block Bloom filter properties', () => {
             left.update(value)
             fresh.update(value)
           }
+
           for (const value of rightValues) {
             right.update(value)
             fresh.update(value)
           }
+
           const rightBefore = words(right).slice()
 
           left.merge(right)

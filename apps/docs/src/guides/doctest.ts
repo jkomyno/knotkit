@@ -15,10 +15,13 @@ function leadingLiteral(comment: string): string | undefined {
   if (!literalStart.test(comment)) {
     return undefined
   }
+
   let depth = 0
   let quote: string | undefined
+
   for (let index = 0; index < comment.length; index += 1) {
     const char = comment[index]
+
     if (quote !== undefined) {
       quote = char === quote ? undefined : quote
     } else if (char === "'" || char === '"') {
@@ -31,6 +34,7 @@ function leadingLiteral(comment: string): string | undefined {
       return comment.slice(0, index)
     }
   }
+
   return comment
 }
 
@@ -61,14 +65,18 @@ export interface SnippetLine {
 export function scanSnippet(snippet: string): readonly SnippetLine[] {
   return snippet.split('\n').map((line) => {
     const at = line.lastIndexOf(' // ')
+
     if (at === -1 || statement.test(line)) {
       return { text: line }
     }
+
     const code = line.slice(0, at)
     const literal = leadingLiteral(line.slice(at + 4).trim())
+
     if (code.trim() === '' || opensBlock.test(code) || literal === undefined || !parses(literal)) {
       return { text: line }
     }
+
     return {
       text: line,
       check: { expression: code.trim(), expected: literal, indent: /^\s*/.exec(code)?.[0] ?? '' },
@@ -87,8 +95,10 @@ export function doctest(snippet: string): Doctest {
     if (line.check === undefined) {
       return line.text
     }
+
     assertions += 1
     return `${line.check.indent}expect(${line.check.expression}).toEqual(${line.check.expected})`
   })
+
   return { source: `import { expect } from 'bun:test'\n${lines.join('\n')}`, assertions }
 }

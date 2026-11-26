@@ -4,6 +4,7 @@ import type { EdgeOrder } from './edge-order'
 function sortSmall(items: number[], edgeId: Int32Array, order: EdgeOrder): number[] {
   for (let index = 1; index < items.length; index += 1) {
     const item = items[index]
+
     let slot = index
 
     while (slot > 0 && order.before(edgeId[item], edgeId[items[slot - 1]])) {
@@ -27,6 +28,7 @@ function select(items: readonly number[], rank: number, edgeId: Int32Array, orde
 
   for (let start = 0; start < items.length; start += 5) {
     const group = sortSmall(items.slice(start, start + 5), edgeId, order)
+
     medians.push(group[(group.length - 1) >> 1])
   }
 
@@ -156,6 +158,7 @@ export function lightestRepresentatives(
   }
 
   const rest = upper.filter((item) => !passed.has(groupOf(item)))
+
   chosen.push(...lightestRepresentatives(rest, quota - passed.size, groupOf, admissible, edgeId, order))
 
   return chosen

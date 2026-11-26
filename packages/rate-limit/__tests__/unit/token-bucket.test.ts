@@ -64,6 +64,7 @@ describe('tokenBucketRateLimiter', () => {
         const time = scriptedClock()
         const meter = tokenBucketRateLimiter({ capacity, windowDuration, refillAmount, clock: time.clock })
         const model = twoNumberBucket(capacity, windowDuration, refillAmount)
+
         let now = 0
 
         for (let step = 0; step < weights.length; step += 1) {
@@ -117,7 +118,6 @@ describe('tokenBucketRateLimiter', () => {
   it('reports a weight above capacity as never fitting without moving the arrival time', () => {
     const time = scriptedClock()
     const meter = tokenBucketRateLimiter({ capacity: 2, windowDuration: 10, refillAmount: 1, clock: time.clock })
-
     const neverFits = meter.take(3)
 
     expect(neverFits).toEqual({ outcome: 'never-fits' })

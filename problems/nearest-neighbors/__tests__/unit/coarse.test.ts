@@ -5,6 +5,7 @@ import { exactNeighbors } from '../support/exact-neighbors'
 describe('trainKMeans', () => {
   it('assigns every vector to its nearest returned centroid, even when iterations stop before convergence', () => {
     const vector = fc.tuple(fc.integer({ min: -16, max: 16 }), fc.integer({ min: -16, max: 16 }))
+
     fc.assert(
       fc.property(
         fc.array(vector, { minLength: 1, maxLength: 24 }),
@@ -16,6 +17,7 @@ describe('trainKMeans', () => {
             Math.min(requestedClusters, vectors.length),
             iterations,
           )
+
           expect(assignments).toEqual(vectors.map((v) => exactNeighbors(centroids, v, 1)[0].id))
         },
       ),

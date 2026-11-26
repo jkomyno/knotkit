@@ -79,6 +79,7 @@ describe.each(factories)('%s', (kind, create) => {
     const values = keys(30)
     const filter = create(values)
     const copies = values.map((key) => key.slice())
+
     for (const key of values) {
       key.fill(0)
     }

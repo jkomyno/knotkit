@@ -56,7 +56,6 @@ for (const { size, options } of POPULATIONS) {
           ),
         ),
     })
-
     const rankEngine = evolution<Candidate>({
       initialPopulation: population,
       evaluate: displacement,

@@ -66,27 +66,32 @@ export function encodeBlock(entries: Iterable<SortedBlockEntry>, restartInterval
   let previousLength = 0
   let maxKeyLength = 0
   const restarts: number[] = []
+
   let index = 0
 
   const reserve = (extra: number): void => {
     const required = length + extra
+
     if (required > UINT32_MAX) {
       failCapacity(`entries section would pass ${UINT32_MAX} bytes`)
     }
+
     if (required > output.byteLength) {
       const grown = allocate(Math.max(required, Math.min(output.byteLength * 2, UINT32_MAX)))
+
       grown.set(output.subarray(0, length))
       output = grown
     }
   }
-
   const writeVarint = (value: number): void => {
     let rest = value
+
     while (rest >= 0x80) {
       output[length] = (rest & 0x7f) | 0x80
       length += 1
       rest >>>= 7
     }
+
     output[length] = rest
     length += 1
   }
@@ -94,16 +99,20 @@ export function encodeBlock(entries: Iterable<SortedBlockEntry>, restartInterval
   for (const entry of entries) {
     assertEntry(entry, index)
     const [key, value] = entry
+
     if (index === UINT32_MAX) {
       failCapacity(`a block holds at most ${UINT32_MAX} entries`)
     }
 
     const previousKey = previous.subarray(0, previousLength)
+
     if (index > 0) {
       const order = compareBytes(previousKey, key)
+
       if (order === 0) {
         throw new SortedBlockInvalidInputError('DUPLICATE_KEY', `Entry ${index} repeats the key of entry ${index - 1}`)
       }
+
       if (order > 0) {
         throw new SortedBlockInvalidInputError(
           'UNSORTED_KEY',
@@ -115,10 +124,13 @@ export function encodeBlock(entries: Iterable<SortedBlockEntry>, restartInterval
     const restart = index % restartInterval === 0
     const shared = restart ? 0 : commonPrefixLength(previousKey, key)
     const unshared = key.byteLength - shared
+
     reserve(ENTRY_HEADER_MAX_BYTES + unshared + value.byteLength)
+
     if (restart) {
       restarts.push(length)
     }
+
     writeVarint(shared)
     writeVarint(unshared)
     writeVarint(value.byteLength)
@@ -130,6 +142,7 @@ export function encodeBlock(entries: Iterable<SortedBlockEntry>, restartInterval
     if (key.byteLength > previous.byteLength) {
       previous = allocate(Math.max(key.byteLength, previous.byteLength * 2))
     }
+
     previous.set(key)
     previousLength = key.byteLength
     maxKeyLength = Math.max(maxKeyLength, key.byteLength)
@@ -137,12 +150,16 @@ export function encodeBlock(entries: Iterable<SortedBlockEntry>, restartInterval
   }
 
   const payload = allocate(length + restarts.length * RESTART_BYTES + TRAILER_BYTES)
+
   payload.set(output.subarray(0, length))
   const view = new DataView(payload.buffer)
+
   for (let restart = 0; restart < restarts.length; restart += 1) {
     view.setUint32(length + restart * RESTART_BYTES, restarts[restart], true)
   }
+
   const trailer = payload.byteLength - TRAILER_BYTES
+
   view.setUint32(trailer, restarts.length, true)
   view.setUint32(trailer + 4, index, true)
 
@@ -175,24 +192,30 @@ export function parseBlock(payload: Uint8Array, fail: (detail: string) => never)
   const restartCount = view.getUint32(trailer, true)
   const entryCount = view.getUint32(trailer + 4, true)
   const entriesEnd = trailer - restartCount * RESTART_BYTES
+
   if (entriesEnd < 0) {
     fail(`A block trailer declares ${restartCount} restart points, more than its ${trailer} leading bytes hold`)
   }
+
   if ((entryCount === 0) !== (restartCount === 0) || (entryCount === 0) !== (entriesEnd === 0)) {
     fail(
       `A block with ${entryCount} entries declares ${restartCount} restart points over ${entriesEnd} entry bytes; only an empty block has none of either`,
     )
   }
+
   if (restartCount > entryCount) {
     fail(`A block declares ${restartCount} restart points for ${entryCount} entries`)
   }
 
   let previousRestart = -1
+
   for (let restart = 0; restart < restartCount; restart += 1) {
     const offset = view.getUint32(entriesEnd + restart * RESTART_BYTES, true)
+
     if (restart === 0 ? offset !== 0 : offset <= previousRestart || offset >= entriesEnd) {
       fail(`Restart offset ${restart} is ${offset}; offsets start at 0, strictly ascend, and stay below ${entriesEnd}`)
     }
+
     previousRestart = offset
   }
 
@@ -202,54 +225,69 @@ export function parseBlock(payload: Uint8Array, fail: (detail: string) => never)
   let count = 0
   let nextRestart = 0
   let offset = 0
+
   while (offset < entriesEnd) {
     const nextRestartOffset =
       nextRestart < restartCount ? view.getUint32(entriesEnd + nextRestart * RESTART_BYTES, true) : entriesEnd
+
     if (nextRestartOffset < offset) {
       fail(`Restart offset ${nextRestart} does not fall on an entry boundary`)
     }
+
     const restart = nextRestartOffset === offset
     const shared = readCheckedVarint(payload, offset, entriesEnd)
     const unshared = shared < 0 ? -1 : readCheckedVarint(payload, varintEnd, entriesEnd)
     const valueLength = unshared < 0 ? -1 : readCheckedVarint(payload, varintEnd, entriesEnd)
+
     if (valueLength < 0) {
       fail(`Entry ${count} at offset ${offset} has a truncated, overlong, or out-of-range length varint`)
     }
+
     const keyStart = varintEnd
     const valueStart = keyStart + unshared
     const entryEnd = valueStart + valueLength
+
     if (entryEnd > entriesEnd) {
       fail(`Entry ${count} at offset ${offset} runs past the entries section, which ends at ${entriesEnd}`)
     }
+
     if (restart && shared !== 0) {
       fail(`Entry ${count} is a restart point and shares ${shared} bytes; a restart key is stored whole`)
     }
+
     if (shared > keyLength) {
       fail(`Entry ${count} shares ${shared} bytes with a previous key of ${keyLength} bytes`)
     }
 
     const suffix = payload.subarray(keyStart, valueStart)
+
     if (count > 0) {
       // The two keys agree on their first `shared` bytes, so their order is the order of what follows.
       const extendsPrevious = shared === keyLength
       const ascends = extendsPrevious ? unshared > 0 : compareBytes(scratch.subarray(shared, keyLength), suffix) < 0
+
       if (!ascends) {
         fail(`Entry ${count} does not sort strictly after entry ${count - 1}`)
       }
     }
 
     const nextLength = shared + unshared
+
     if (nextLength > scratch.byteLength) {
       const grown = new Uint8Array(Math.max(nextLength, scratch.byteLength * 2))
+
       grown.set(scratch.subarray(0, shared))
       scratch = grown
     }
+
     scratch.set(suffix, shared)
     keyLength = nextLength
     maxKeyLength = Math.max(maxKeyLength, keyLength)
+
     if (restart) {
       nextRestart += 1
     }
+
     count += 1
     offset = entryEnd
   }
@@ -257,6 +295,7 @@ export function parseBlock(payload: Uint8Array, fail: (detail: string) => never)
   if (nextRestart !== restartCount) {
     fail(`Restart offset ${nextRestart} does not fall on an entry boundary`)
   }
+
   if (count !== entryCount) {
     fail(`A block trailer declares ${entryCount} entries, and its entries section holds ${count}`)
   }
@@ -294,10 +333,12 @@ export function advance(layout: BlockLayout, cursor: BlockCursor): boolean {
   const valueLength = readVarint(payload, varintEnd)
   const keyStart = varintEnd
   const { key } = cursor
+
   // A byte loop rather than `set(subarray(…))`: suffixes are short, and the view would be one allocation per entry.
   for (let index = 0; index < unshared; index += 1) {
     key[shared + index] = payload[keyStart + index]
   }
+
   cursor.keyLength = shared + unshared
   cursor.valueStart = keyStart + unshared
   cursor.valueLength = valueLength
@@ -315,8 +356,10 @@ export function seek(layout: BlockLayout, cursor: BlockCursor, target: Uint8Arra
   let low = 0
   let high = layout.restartCount - 1
   let start = 0
+
   while (low <= high) {
     const middle = (low + high) >>> 1
+
     if (compareBytes(restartKey(layout, middle), target) <= 0) {
       start = middle
       low = middle + 1
@@ -327,11 +370,13 @@ export function seek(layout: BlockLayout, cursor: BlockCursor, target: Uint8Arra
 
   cursor.next = layout.restartCount === 0 ? 0 : restartOffset(layout, start)
   cursor.keyLength = 0
+
   while (advance(layout, cursor)) {
     if (compareCursorKey(cursor, target) >= 0) {
       return true
     }
   }
+
   return false
 }
 
@@ -342,20 +387,25 @@ export function seek(layout: BlockLayout, cursor: BlockCursor, target: Uint8Arra
 export function compareCursorKey(cursor: BlockCursor, target: Uint8Array): number {
   const { key, keyLength } = cursor
   const length = Math.min(keyLength, target.byteLength)
+
   for (let index = 0; index < length; index += 1) {
     const difference = key[index] - target[index]
+
     if (difference !== 0) {
       return difference
     }
   }
+
   return keyLength - target.byteLength
 }
 
 /** The key of restart entry `restart`, read in place: a restart entry shares no bytes with its predecessor. */
 export function restartKey(layout: BlockLayout, restart: number): Uint8Array {
   const { payload } = layout
+
   readVarint(payload, restartOffset(layout, restart))
   const unshared = readVarint(payload, varintEnd)
+
   readVarint(payload, varintEnd)
   return payload.subarray(varintEnd, varintEnd + unshared)
 }
@@ -367,6 +417,7 @@ function restartOffset(layout: BlockLayout, restart: number): number {
 /** Read a varint from a payload the package built or validated, so it is known to be well formed. */
 function readVarint(bytes: Uint8Array, offset: number): number {
   let byte = bytes[offset]
+
   if (byte < 0x80) {
     varintEnd = offset + 1
     return byte
@@ -375,12 +426,14 @@ function readVarint(bytes: Uint8Array, offset: number): number {
   let result = byte & 0x7f
   let multiplier = 0x80
   let position = offset + 1
+
   do {
     byte = bytes[position]
     position += 1
     result += (byte & 0x7f) * multiplier
     multiplier *= 0x80
   } while (byte >= 0x80)
+
   varintEnd = position
   return result
 }
@@ -389,22 +442,30 @@ function readVarint(bytes: Uint8Array, offset: number): number {
 function readCheckedVarint(bytes: Uint8Array, offset: number, limit: number): number {
   let result = 0
   let multiplier = 1
+
   for (let index = 0; index < VARINT_MAX_BYTES; index += 1) {
     const position = offset + index
+
     if (position >= limit) {
       return -1
     }
+
     const byte = bytes[position]
+
     result += (byte & 0x7f) * multiplier
+
     if (byte < 0x80) {
       if ((index > 0 && byte === 0) || result > UINT32_MAX) {
         return -1
       }
+
       varintEnd = position + 1
       return result
     }
+
     multiplier *= 0x80
   }
+
   return -1
 }
 

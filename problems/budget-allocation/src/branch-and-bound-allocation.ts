@@ -54,9 +54,11 @@ export function branchAndBoundAllocation(
     iterations = DEFAULT_ITERATIONS,
     tolerance = DEFAULT_RELATIVE_TOLERANCE,
   } = options
+
   return (instance, budget) => {
     const { channelCount, bounds } = instance
     const greedy = greedyAllocation(instance, budget)
+
     let best = greedy.units
     let bestPicks: Iterable<number> = greedy.picks
     let bestValue = greedy.value
@@ -72,37 +74,51 @@ export function branchAndBoundAllocation(
       },
     ]
     const start = new Float64Array(channelCount)
+
     let nodes = 0
+
     while (nodes < nodeLimit) {
       const node = stack.pop()
+
       if (node === undefined) {
         break
       }
+
       if (node.bound <= threshold()) {
         closedBound = Math.max(closedBound, node.bound)
         continue
       }
+
       nodes += 1
       const box: Box = { lower: node.lower, upper: node.upper, budget }
+
       bestVertex(node.gradient, box, start)
       const relaxed = frankWolfe(instance, box, start, { iterations, tolerance, stopAt: threshold() })
+
       evaluations += relaxed.evaluations
       const completed = complete(instance, box, relaxed.point)
+
       evaluations += completed.evaluations
+
       if (completed.value > bestValue) {
         best = completed.units
         bestPicks = completed.picks
         bestValue = completed.value
       }
+
       const bound = Math.min(node.bound, relaxed.upperBound)
+
       if (bound <= threshold()) {
         closedBound = Math.max(closedBound, bound)
         continue
       }
+
       const channel = branchingChannel(box, relaxed.point)
+
       if (channel < 0) {
         continue
       }
+
       const split = Math.min(Math.max(Math.floor(relaxed.point[channel]), node.lower[channel]), node.upper[channel] - 1)
       const below = {
         ...node,
@@ -110,6 +126,7 @@ export function branchAndBoundAllocation(
         bound,
         gradient: relaxed.gradient,
       }
+
       below.upper[channel] = split
       const above = {
         ...node,
@@ -117,14 +134,19 @@ export function branchAndBoundAllocation(
         bound,
         gradient: relaxed.gradient,
       }
+
       above.lower[channel] = split + 1
       const children = above.lower.reduce((total, units) => total + units, 0) <= budget ? [below, above] : [below]
+
       if (children.length === 2 && relaxed.point[channel] - split < 0.5) {
         children.reverse()
       }
+
       stack.push(...children)
     }
+
     const openBound = stack.reduce((bound, node) => Math.max(bound, node.bound), closedBound)
+
     return Object.freeze({
       ...finishAllocation(instance, best, bestPicks, evaluations),
       upperBound: Math.max(openBound, bestValue),
@@ -138,18 +160,22 @@ export function branchAndBoundAllocation(
 function branchingChannel(box: Box, point: Float64Array): number {
   let channel = -1
   let score = -1
+
   for (let candidate = 0; candidate < point.length; candidate += 1) {
     const width = box.upper[candidate] - box.lower[candidate]
+
     if (width > 0) {
       const fraction = point[candidate] - Math.floor(point[candidate])
       const distance = Math.min(fraction, 1 - fraction)
       const candidateScore = distance > 1e-9 ? 1 + distance : width / (1 + width)
+
       if (candidateScore > score) {
         channel = candidate
         score = candidateScore
       }
     }
   }
+
   return channel
 }
 
@@ -163,14 +189,18 @@ function complete(
   const state = gainState(instance)
   const units = new Int32Array(channelCount)
   const picks: number[] = []
+
   for (let channel = 0; channel < channelCount; channel += 1) {
     const rounded = Math.min(Math.max(Math.floor(point[channel] + 1e-9), box.lower[channel]), box.upper[channel])
+
     units[channel] = rounded
+
     for (let unit = 0; unit < rounded; unit += 1) {
       state.spend(channel)
       picks.push(channel)
     }
   }
+
   spendGreedily(state, units, picks, box.upper, box.budget)
   return { units, picks, value: allocationValue(instance, units), evaluations: state.evaluations() }
 }

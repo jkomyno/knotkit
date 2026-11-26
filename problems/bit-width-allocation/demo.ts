@@ -9,10 +9,12 @@ const SWEEP_POINTS = 40
 function bitRange(problem: AllocationProblem): readonly [number, number] {
   let minimum = Number(problem.fixedBits)
   let maximum = minimum
+
   for (const options of problem.layers) {
     minimum += options[0].bits
     maximum += options[options.length - 1].bits
   }
+
   return [minimum, maximum]
 }
 
@@ -20,6 +22,7 @@ function evenTicks(maximum: number): number[] {
   const raw = maximum / 3
   const magnitude = 10 ** Math.floor(Math.log10(raw))
   const step = [1, 2, 5, 10].map((multiple) => multiple * magnitude).find((candidate) => candidate >= raw)!
+
   return Array.from({ length: Math.ceil(maximum / step) + 1 }, (_, index) => Number((index * step).toPrecision(12)))
 }
 
@@ -38,7 +41,6 @@ export const demo: Demo = {
       { method: 'Dynamic programming', allocation: dynamicAllocation(large.problem, large.budget)!, ms: 5.5649 },
     ]
     const [greedy, optimal] = methods
-
     const [largeMinimum, largeMaximum] = bitRange(large.problem)
     const stride = Math.ceil((largeMaximum - largeMinimum) / SWEEP_POINTS)
     const sweepBudgets = [
@@ -50,6 +52,7 @@ export const demo: Demo = {
     const excess = sweepBudgets.map((bits) => {
       const budget = BitCount.make(bits)
       const best = dynamicAllocation(large.problem, budget)!.loss
+
       return (100 * (greedyAllocation(large.problem, budget)!.loss - best)) / best
     })
     const worst = Math.max(...excess)
@@ -57,7 +60,6 @@ export const demo: Demo = {
     const exactCount = excess.filter((value) => value === 0).length
     const fixtureExcess = greedy.allocation.loss - optimal.allocation.loss
     const fixturePercent = (100 * fixtureExcess) / optimal.allocation.loss
-
     const [minimum, maximum] = bitRange(trap.problem)
     const budgets = Array.from({ length: maximum - minimum + 1 }, (_, i) => minimum + i)
     const optimumLoss = budgets.map((b) => exhaustiveAllocation(trap.problem, BitCount.make(b))!.loss)
@@ -66,6 +68,7 @@ export const demo: Demo = {
     const trapGreedy = greedyAllocation(trap.problem, trap.budget)!
     const trapOptimal = exhaustiveAllocation(trap.problem, trap.budget)!
     const trapBudget = Number(trap.budget)
+
     return {
       summary: [
         `48 layers, ${large.budget} bits available. Dynamic programming finds the minimum predicted loss of ${optimal.allocation.loss} using ${optimal.allocation.bits} bits.`,
@@ -118,6 +121,7 @@ export const demo: Demo = {
           ],
           rows: methods.map(({ method, allocation, ms }) => {
             const above = allocation.loss - optimal.allocation.loss
+
             return {
               method,
               values: [

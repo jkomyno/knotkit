@@ -46,33 +46,40 @@ function tail(x: number, exponentArgument: number, exponentScale: number): numbe
   if (x >= 28) {
     return 0
   }
+
   const inverseSquare = 1 / (x * x)
   const ratio =
     x < 1 / 0.35
       ? polynomial(MIDDLE_NUMERATOR, inverseSquare) / polynomial(MIDDLE_DENOMINATOR, inverseSquare)
       : polynomial(TAIL_NUMERATOR, inverseSquare) / polynomial(TAIL_DENOMINATOR, inverseSquare)
-
   // The high part has at most 26 significant bits here, so its square is exact.
   // Splitting the exponent keeps the square's rounding error out of the small tail.
   const high = Math.trunc(exponentArgument * 2 ** 20) / 2 ** 20
   const correction = (high - exponentArgument) * (high + exponentArgument) * exponentScale
+
   return (Math.exp(-high * high * exponentScale - 0.5625) * Math.exp(correction + ratio)) / x
 }
 
 /** Complementary error function, including its small positive tail. */
 export function erfc(x: number): number {
   const magnitude = Math.abs(x)
+
   if (magnitude < 0.84375) {
     const square = x * x
     const correction = polynomial(SMALL_NUMERATOR, square) / polynomial(SMALL_DENOMINATOR, square)
+
     return x < 0.25 ? 1 - (x + x * correction) : 0.5 - (x - 0.5 + x * correction)
   }
+
   if (magnitude < 1.25) {
     const offset = magnitude - 1
     const correction = polynomial(NEAR_ONE_NUMERATOR, offset) / polynomial(NEAR_ONE_DENOMINATOR, offset)
+
     return x >= 0 ? 1 - AT_ONE - correction : 1 + AT_ONE + correction
   }
+
   const small = tail(magnitude, magnitude, 1)
+
   return x >= 0 ? small : 2 - small
 }
 
@@ -81,6 +88,7 @@ export function standardNormalUpper(x: number): number {
   const positive = Math.abs(x)
   const argument = positive / Math.SQRT2
   const small = 0.5 * (argument < 1.25 ? erfc(argument) : tail(argument, positive, 0.5))
+
   return x >= 0 ? small : 1 - small
 }
 

@@ -6,5 +6,6 @@ export default function example(): { added: number; overlap: number; today: numb
   const yesterday = denseBitset({ items: [3, 4] })
   const overlap = today.intersectionSize(yesterday)
   const added = today.addAll(yesterday)
+
   return { added, overlap, today: [...today] }
 }

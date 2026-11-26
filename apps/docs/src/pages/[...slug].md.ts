@@ -32,6 +32,7 @@ interface HastNode {
 
 function classList(node: HastNode): string[] {
   const value = node.properties?.['className']
+
   return Array.isArray(value) ? value.map(String) : typeof value === 'string' ? value.split(/\s+/) : []
 }
 
@@ -126,6 +127,7 @@ function normalizeStarlightHtml(node: HastNode): void {
 
   node.children = node.children.flatMap((child) => {
     const classes = classList(child)
+
     if (child.type === 'comment' || classes.includes(twoslashPopupClass)) {
       return []
     }
@@ -171,7 +173,6 @@ export const GET: APIRoute = async ({ props, request }) => {
   const { Content } = await render(entry)
   const html = await astroContainer.renderToString(Content, { request })
   const markdown = String(await htmlToMarkdown.process(html)).trim()
-
   const title = entry.data.hero?.title ?? entry.data.title
   const description = entry.data.hero?.tagline ?? entry.data.description
   const header = description === undefined ? `# ${title}` : `# ${title}\n\n> ${description}`

@@ -54,14 +54,13 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(smallElementsArb, requestsArb, (elements, requests) => {
         const set = create(elements)
+
         applyUnions(set, resolveUnions(elements, requests))
 
         const reflexive = elements.every((x) => set.areConnected(x, x))
-
         const symmetric = elements.every((x) =>
           elements.every((y) => set.areConnected(x, y) === set.areConnected(y, x)),
         )
-
         const transitive = elements.every((x) =>
           elements.every(
             (y) => !set.areConnected(x, y) || elements.every((z) => !set.areConnected(y, z) || set.areConnected(x, z)),
@@ -78,7 +77,6 @@ describe.each(factories)('%s', (_name, create) => {
       fc.property(elementsArb, requestsArb, (elements, requests) => {
         const set = create(elements)
         const model = referenceDisjointSet(elements)
-
         const merges = resolveUnions(elements, requests).every(([x, y]) => set.unite(x, y) === model.unite(x, y))
 
         return (
@@ -97,14 +95,12 @@ describe.each(factories)('%s', (_name, create) => {
       fc.property(elementsArb, requestsArb, (elements, requests) => {
         const set = create<number>()
         const model = referenceDisjointSet<number>()
-
         const grows = elements.every((element) => {
           set.add(element)
           model.add(element)
 
           return set.size === model.size && set.setCount === model.setCount && set.has(element)
         })
-
         const merges = resolveUnions(elements, requests).every(([x, y]) => set.unite(x, y) === model.unite(x, y))
 
         return (
@@ -118,6 +114,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(elementsArb, requestsArb, (elements, requests) => {
         const set = create(elements)
+
         applyUnions(set, resolveUnions(elements, requests))
 
         return isValidPartition(set, elements)
@@ -140,6 +137,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(elementsArb, requestsArb, (elements, requests) => {
         const set = create(elements)
+
         applyUnions(set, resolveUnions(elements, requests))
 
         return elements.every((element) => {
@@ -185,6 +183,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(elementsArb, requestsArb, (elements, requests) => {
         const set = create(elements)
+
         applyUnions(set, resolveUnions(elements, requests))
 
         const restored = deserializeDisjointSetJson(serializeDisjointSetJson(set), create)
@@ -204,6 +203,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(elementsArb, requestsArb, (elements, requests) => {
         const set = create(elements)
+
         applyUnions(set, resolveUnions(elements, requests))
 
         const serialized = serializeDisjointSetJson(set)
@@ -218,6 +218,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(elementsArb, requestsArb, (elements, requests) => {
         const set = create(elements)
+
         applyUnions(set, resolveUnions(elements, requests))
 
         const serialized = serializeDisjointSetJson(set)
@@ -236,6 +237,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(elementsArb, requestsArb, (elements, requests) => {
         const set = create(elements)
+
         applyUnions(set, resolveUnions(elements, requests))
 
         const restored = deserializeDisjointSetJson(throughJson(serializeDisjointSetJson(set)), create)
@@ -256,7 +258,6 @@ describe('cross-implementation equivalence', () => {
       fc.property(elementsArb, requestsArb, (elements, requests) => {
         const objectSet = objectDisjointSet(elements)
         const soaSet = structOfArraysDisjointSet(elements)
-
         const merges = resolveUnions(elements, requests).every(
           ([x, y]) => objectSet.unite(x, y) === soaSet.unite(x, y) && objectSet.setCount === soaSet.setCount,
         )
@@ -321,6 +322,7 @@ describe('cross-implementation equivalence', () => {
     fc.assert(
       fc.property(elementsArb, requestsArb, (elements, requests) => {
         const source = objectDisjointSet(elements)
+
         applyUnions(source, resolveUnions(elements, requests))
 
         const serialized = serializeDisjointSetJson(source)
@@ -370,6 +372,7 @@ const duplicateAddCommand = (index: number): fc.Command<Model, Real> => ({
     const element = pick(model, index)
     const size = real.size
     const setCount = real.setCount
+
     let rejected = false
 
     try {

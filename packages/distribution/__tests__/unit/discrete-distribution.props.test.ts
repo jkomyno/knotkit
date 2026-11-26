@@ -61,6 +61,7 @@ it('reports exact finite support and zero variance for point masses', () => {
   for (const [create, value] of pointMassLaws) {
     const law = create()
     const random = scriptedRandomSource([])
+
     expect(law.support).toEqual({ lowerBound: value, upperBound: value })
     expect(law.mean).toBe(value)
     expect(law.variance).toBe(0)
@@ -101,6 +102,7 @@ it('validates parameter domains before drawing', () => {
     ],
     ['sampleSize', () => hypergeometricDistribution({ populationSize: 30, successCount: 2, sampleSize: 31 })],
   ] as const
+
   for (const [field, create] of invalidFactories) {
     expect(create).toThrowError(
       expect.objectContaining({
@@ -115,6 +117,7 @@ it('evaluates at non-integers and support limits', () => {
   for (const create of inversionLaws) {
     const law = create()
     const { lowerBound, upperBound } = law.support
+
     expect(law.probability(lowerBound - 1)).toBe(0)
     expect(law.probability(lowerBound + 0.5)).toBe(0)
     expect(law.probability(Infinity)).toBe(0)
@@ -135,19 +138,25 @@ it('returns the first public cutoff and preserves normalization and the first tw
     fc.property(fc.oneof(...laws), (law) => {
       const { lowerBound, upperBound } = law.support
       const end = Math.min(upperBound, lowerBound + 60)
+
       let previous = 0
       let summedMass = 0
       let decreasingCutoffs = 0
       let missedCutoffs = 0
+
       for (let k = lowerBound; k <= end; k += 1) {
         const cutoff = law.cumulativeProbability(k)
+
         summedMass += law.probability(k)
         decreasingCutoffs += Number(cutoff < previous)
+
         if (previous < cutoff && cutoff < 1) {
           missedCutoffs += Number(law.quantile(cutoff) !== k)
         }
+
         previous = cutoff
       }
+
       expect(decreasingCutoffs).toBe(0)
       expect(missedCutoffs).toBe(0)
       expect(Math.abs(summedMass - previous)).toBeLessThanOrEqual(1e-12)
@@ -163,6 +172,7 @@ it('returns the first public cutoff and preserves normalization and the first tw
 
 it('reports overflowing positive moments as Infinity', () => {
   const law = geometricDistribution({ successProbability: Probability.make(GEOMETRIC_MIN_SUCCESS_PROBABILITY) })
+
   expect(law.rawMoment(DISTRIBUTION_MAX_MOMENT_ORDER)).toBe(Infinity)
 })
 
@@ -171,6 +181,7 @@ it('consumes two 32-bit draws for each nondegenerate inversion variate', () => {
     const law = create()
     const random = scriptedRandomSource([0xffff_ffff, 0xffff_ffff])
     const value = law.draw(random.source)
+
     expect(Number.isSafeInteger(value)).toBe(true)
     expect(value).toBeGreaterThanOrEqual(law.support.lowerBound)
     expect(value).toBeLessThanOrEqual(law.support.upperBound)
@@ -184,6 +195,7 @@ it('replays each inversion and rejection path from the same seed', () => {
     const first = splitmix32(28762)
     const second = splitmix32(28762)
     const values = Array.from({ length: 256 }, () => law.draw(first))
+
     expect(Array.from({ length: 256 }, () => law.draw(second))).toEqual(values)
     expect(values.every(Number.isSafeInteger)).toBe(true)
     expect(Math.min(...values)).toBeGreaterThanOrEqual(law.support.lowerBound)

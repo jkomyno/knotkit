@@ -60,6 +60,7 @@ describe('parseTrace', () => {
     ],
   ] as const)('rejects %s', (_name, mutate) => {
     const row = structuredClone(assisted)
+
     mutate(row)
     expect(() => parseTrace(row, traceExpectation(assisted))).toThrow(
       expect.objectContaining({ code: 'INVALID_TRACE' }),

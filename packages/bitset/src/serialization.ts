@@ -122,6 +122,7 @@ const KIND_CODECS: Readonly<Record<BitsetKind, KindCodec>> = Object.freeze({
  */
 export function serializeBitset(set: Bitset, options?: SerializeBitsetOptions): Uint8Array {
   const state = bitsetState.stateOf(set)
+
   if (state === undefined) {
     failForeign('serializeBitset')
   }
@@ -129,8 +130,10 @@ export function serializeBitset(set: Bitset, options?: SerializeBitsetOptions): 
   const source = state.kernel.source()
   const keys: number[] = []
   const views: ChunkView[] = []
+
   let highestKey = -1
   let cursor = nextChunk(source, 0)
+
   while (cursor !== undefined) {
     keys.push(cursor.key)
     views.push(canonicalChunk(cursor.view))
@@ -149,7 +152,9 @@ export function serializeBitset(set: Bitset, options?: SerializeBitsetOptions): 
   const keyView = new DataView(keyBytes.buffer)
   const cardinalityBytes = new Uint8Array(keys.length * 4)
   const cardinalityView = new DataView(cardinalityBytes.buffer)
+
   let containerLength = 0
+
   for (let index = 0; index < views.length; index += 1) {
     keyView.setUint16(index * 2, keys[index], true)
     cardinalityView.setUint32(index * 4, views[index].cardinality, true)
@@ -157,13 +162,16 @@ export function serializeBitset(set: Bitset, options?: SerializeBitsetOptions): 
   }
 
   const containers = new Uint8Array(containerLength)
+
   let offset = 0
+
   for (const view of views) {
     offset = writeContainer(view, containers, offset)
   }
 
   return FORMAT.serialize(() => {
     const header = new Uint8Array(HEADER_BYTES)
+
     header[0] = FORMAT.kindTag(state.kernel.kind)
     writeSemver(new DataView(header.buffer), 2, KNOTKIT_PACKAGE_VERSION)
     return {
@@ -207,6 +215,7 @@ export function deserializeBitset(bytes: Uint8Array): Bitset {
   }
 
   const chunkCount = keyBytes.byteLength / 2
+
   if (cardinalityBytes.byteLength / 4 !== chunkCount) {
     throw new BitsetParseError('INVALID_SECTION_GEOMETRY', 'Bitset chunk keys and cardinalities disagree on length')
   }
@@ -217,11 +226,14 @@ export function deserializeBitset(bytes: Uint8Array): Bitset {
     cardinalityBytes.byteOffset,
     cardinalityBytes.byteLength,
   )
+
   let expectedContainers = 0
   let previousKey = -1
+
   for (let index = 0; index < chunkCount; index += 1) {
     const key = keyView.getUint16(index * 2, true)
     const cardinality = cardinalityView.getUint32(index * 4, true)
+
     if (key <= previousKey) {
       throw new BitsetParseError('INVALID_ID_SEQUENCE', 'Bitset chunk keys must be strictly increasing')
     }
@@ -250,6 +262,7 @@ export function deserializeBitset(bytes: Uint8Array): Bitset {
 
   const views = validateContainers(containers, cardinalityView, chunkCount)
   const kernel = KIND_CODECS[kind].create()
+
   for (let index = 0; index < chunkCount; index += 1) {
     kernel.applyChunkUnion(keyView.getUint16(index * 2, true), views[index])
   }
@@ -271,6 +284,7 @@ function containerBytes(view: ChunkView): number {
 
 function writeContainer(view: ChunkView, target: Uint8Array, offset: number): number {
   const view16 = new DataView(target.buffer, target.byteOffset, target.byteLength)
+
   if (view.form === 'array') {
     for (let index = 0; index < view.cardinality; index += 1) {
       view16.setUint16(offset + index * ARRAY_BYTES_PER_ID, view.lows[index], true)
@@ -289,14 +303,18 @@ function writeContainer(view: ChunkView, target: Uint8Array, offset: number): nu
 function validateContainers(containers: Uint8Array, cardinalityView: DataView, chunkCount: number): ChunkView[] {
   const views: ChunkView[] = []
   const view = new DataView(containers.buffer, containers.byteOffset, containers.byteLength)
+
   let offset = 0
 
   for (let index = 0; index < chunkCount; index += 1) {
     const cardinality = cardinalityView.getUint32(index * 4, true)
+
     if (cardinality <= ARRAY_CONTAINER_MAX) {
       const lows = new Uint16Array(cardinality)
+
       for (let position = 0; position < cardinality; position += 1) {
         const low = view.getUint16(offset + position * ARRAY_BYTES_PER_ID, true)
+
         if (position > 0 && low <= lows[position - 1]) {
           throw new BitsetParseError('INVALID_ID_SEQUENCE', 'Bitset array container ids must be strictly increasing')
         }
@@ -310,7 +328,9 @@ function validateContainers(containers: Uint8Array, cardinalityView: DataView, c
     }
 
     const words = new Uint32Array(CHUNK_WORDS)
+
     let counted = 0
+
     for (let word = 0; word < CHUNK_WORDS; word += 1) {
       words[word] = readUnsigned(view, offset + word * 4, 4)
       counted += popcount32(words[word])

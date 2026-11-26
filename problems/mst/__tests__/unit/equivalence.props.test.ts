@@ -21,6 +21,7 @@ function edgeKeys(result: MstResult): Set<string> {
 
 function pathToRoot(treeParents: readonly number[], vertex: number): number[] {
   const path = [vertex]
+
   let current = vertex
 
   while (treeParents[current] !== NO_PARENT) {
@@ -146,9 +147,9 @@ describe('minimum spanning tree characterizations', () => {
 
           return collected
         }
-
         const cycleEdges: [string, number][] = [...climb(fromU), ...climb(fromV)].map(([child, weight]) => {
           const parent = treeParents[child]
+
           return [child < parent ? `${child}-${parent}` : `${parent}-${child}`, weight] as [string, number]
         })
 
@@ -220,7 +221,6 @@ describe('disconnected graphs', () => {
     fc.assert(
       fc.property(disconnectedGraphArb, (generated: GeneratedGraph) => {
         const graph = toGraph(generated)
-
         const codes = [...SOLVERS, NAIVE_SOLVER].map(([, solve]) => {
           try {
             solve(graph)

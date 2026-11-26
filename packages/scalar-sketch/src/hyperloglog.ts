@@ -148,6 +148,7 @@ export interface Uint64HyperLogLog extends HyperLogLogMetadata {
  */
 export function stringHyperLogLog(options: HyperLogLogOptions = {}): StringHyperLogLog {
   const resolved = resolveHyperLogLogOptions(options)
+
   return buildHyperLogLog('string', resolved)
 }
 
@@ -160,6 +161,7 @@ export function stringHyperLogLog(options: HyperLogLogOptions = {}): StringHyper
  */
 export function bytesHyperLogLog(options: HyperLogLogOptions = {}): BytesHyperLogLog {
   const resolved = resolveHyperLogLogOptions(options)
+
   return buildHyperLogLog('bytes', resolved)
 }
 
@@ -172,6 +174,7 @@ export function bytesHyperLogLog(options: HyperLogLogOptions = {}): BytesHyperLo
  */
 export function uint32HyperLogLog(options: HyperLogLogOptions = {}): Uint32HyperLogLog {
   const resolved = resolveHyperLogLogOptions(options)
+
   return buildHyperLogLog('uint32', resolved)
 }
 
@@ -184,5 +187,6 @@ export function uint32HyperLogLog(options: HyperLogLogOptions = {}): Uint32Hyper
  */
 export function uint64HyperLogLog(options: HyperLogLogOptions = {}): Uint64HyperLogLog {
   const resolved = resolveHyperLogLogOptions(options)
+
   return buildHyperLogLog('uint64', resolved)
 }

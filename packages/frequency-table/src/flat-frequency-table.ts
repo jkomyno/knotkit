@@ -3,6 +3,7 @@ import { constructFrequencyTable, type FrequencyStorage } from './internal/const
 
 function flatStorage(capacity: number): FrequencyStorage {
   const counts = new Uint32Array(capacity)
+
   return {
     count(key) {
       return counts[key]
@@ -12,17 +13,21 @@ function flatStorage(capacity: number): FrequencyStorage {
     },
     rangeSum(start, end) {
       let sum = 0
+
       for (let key = start; key < end; key++) {
         sum += counts[key]
       }
+
       return sum
     },
     at(rank) {
       let key = 0
+
       while (counts[key] <= rank) {
         rank -= counts[key]
         key++
       }
+
       return key
     },
     clear() {

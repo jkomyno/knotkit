@@ -10,14 +10,18 @@ export function wordWindowIds(documents: readonly string[], wordWindowLength: nu
   const allWindows = new Set<string>()
   const windowsByDocument = documents.map((document, index) => {
     const words = document.split(/[ \t\n\v\f\r]+/).filter(Boolean)
+
     assertDocumentLength(words.length, wordWindowLength, index)
 
     const row = new Set<string>()
+
     for (let start = 0; start <= words.length - wordWindowLength; start += 1) {
       const wordWindow = words.slice(start, start + wordWindowLength).join(' ')
+
       row.add(wordWindow)
       allWindows.add(wordWindow)
     }
+
     return row
   })
   // oxlint-disable-next-line unicorn/no-array-sort -- The spread creates a private sorting buffer.

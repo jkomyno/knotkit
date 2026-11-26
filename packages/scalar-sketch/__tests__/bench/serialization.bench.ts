@@ -71,11 +71,13 @@ for (const kind of SKETCH_KINDS) {
       create(size, randomValues(size, 0x5ca1_0000 + size + inputIndex)),
     )
     const jsonInputs = inputs.map((input) => JSON.stringify(serializeScalarSketchJson(input)))
+
     let inputIndex = 0
 
     test(`serialize JSON (kind = ${kind}, N = ${size})`, async ({ bench }) => {
       await bench(`serialize JSON (kind = ${kind}, N = ${size})`, () => {
         const json = JSON.stringify(serializeScalarSketchJson(inputs[inputIndex]))
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = json.length
       }).run(options)
@@ -85,6 +87,7 @@ for (const kind of SKETCH_KINDS) {
       await bench(`deserialize JSON (kind = ${kind}, N = ${size})`, () => {
         const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
         const restored = deserializeScalarSketchJson(parsed)
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = restored.stateByteLength
       }).run(deserializeOptions)

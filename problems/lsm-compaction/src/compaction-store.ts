@@ -31,6 +31,7 @@ export interface CompactionStore {
  */
 export function compactionStore(policy: CompactionPolicy, geometry: CompactionGeometry): CompactionStore {
   const { fanout, flushEntries } = geometry
+
   if (!Number.isSafeInteger(fanout) || fanout < 2 || !Number.isSafeInteger(flushEntries) || flushEntries < 1) {
     throw new LsmCompactionInvalidInputError(
       'INVALID_GEOMETRY',
@@ -39,6 +40,7 @@ export function compactionStore(policy: CompactionPolicy, geometry: CompactionGe
   }
 
   const options = { fanout, flushEntries }
+
   let buffer = createWriteBuffer()
   const levels: SortedRun[][] = [[]]
 
@@ -53,21 +55,26 @@ export function compactionStore(policy: CompactionPolicy, geometry: CompactionGe
 
   function get(key: number): ReturnType<CompactionStore['get']> {
     const value = buffer.get(key)
+
     if (value !== undefined) {
       return { value: value ?? undefined, runProbes: 0 }
     }
 
     let runProbes = 0
+
     for (const run of newestRuns()) {
       if (key < run.entries[0][0] || key > run.entries[run.entries.length - 1][0]) {
         continue
       }
+
       runProbes++
       const entry = entryInRun(run, key)
+
       if (entry !== undefined) {
         return { value: entry[1] ?? undefined, runProbes }
       }
     }
+
     return { value: undefined, runProbes }
   }
 
@@ -77,17 +84,21 @@ export function compactionStore(policy: CompactionPolicy, geometry: CompactionGe
     }
 
     const ranges: Iterable<RunEntry>[] = [buffer.entries(start, end)]
+
     for (const run of newestRuns()) {
       if (run.entries[0][0] < end && run.entries[run.entries.length - 1][0] >= start) {
         ranges.push(entriesInRun(run, start, end))
       }
     }
+
     const entries: VisibleEntry[] = []
+
     for (const [key, value] of mergeEntries(ranges)) {
       if (value !== null) {
         entries.push([key, value])
       }
     }
+
     return { entries, runProbes: ranges.length - 1 }
   }
 
@@ -95,7 +106,9 @@ export function compactionStore(policy: CompactionPolicy, geometry: CompactionGe
     if (buffer.size === 0) {
       return 0
     }
+
     const run = sortedRun(buffer.entries())
+
     levels[0].push(run)
     buffer = createWriteBuffer()
     return run.bytes
@@ -103,19 +116,24 @@ export function compactionStore(policy: CompactionPolicy, geometry: CompactionGe
 
   function compact(): number {
     const work = policy(levels, options)
+
     if (work === undefined) {
       return 0
     }
+
     const { level, count, mergeDestination } = work
     const source = levels[level]
     const older = (levels[level + 1] ??= [])
     const selected = source.slice(0, count).toReversed()
     const inputs = mergeDestination ? selected.concat(older.toReversed()) : selected
     const merged = sortedRun(mergeEntries(inputs.map((run) => run.entries)))
+
     source.splice(0, count)
+
     if (mergeDestination) {
       older.length = 0
     }
+
     older.push(merged)
     return merged.bytes
   }

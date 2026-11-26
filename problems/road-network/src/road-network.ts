@@ -108,6 +108,7 @@ export function parseRoadNetwork(text: string): RoadNetwork {
 
   const vertexTotal = scanner.nextInteger()
   const declaredEdgeCount = scanner.nextInteger()
+
   scanner.expectLineEnd()
 
   if (vertexTotal < 0) {
@@ -149,6 +150,7 @@ export function parseRoadNetwork(text: string): RoadNetwork {
   const sources = new Int32Array(declaredEdgeCount)
   const targets = new Int32Array(declaredEdgeCount)
   const weights = new Float64Array(declaredEdgeCount)
+
   let edgeCount = 0
 
   while (scanner.nextLine()) {
@@ -165,6 +167,7 @@ export function parseRoadNetwork(text: string): RoadNetwork {
     const source = scanner.nextInteger()
     const target = scanner.nextInteger()
     const weight = scanner.nextInteger()
+
     scanner.expectLineEnd()
 
     assertEndpoint(source, vertexTotal, line)

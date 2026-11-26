@@ -21,5 +21,6 @@ export function restartPointSortedBlock(
   options?: RestartPointSortedBlockOptions,
 ): SortedBlock {
   const restartInterval = resolveRestartInterval(options?.restartInterval)
+
   return constructSortedBlock('restart-point', encodeBlock(entries, restartInterval))
 }

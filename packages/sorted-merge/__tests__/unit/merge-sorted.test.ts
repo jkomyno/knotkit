@@ -11,6 +11,7 @@ function closeAware(values: readonly number[], close: () => void): Iterable<numb
   return {
     [Symbol.iterator]() {
       const iterator = values.values()
+
       return {
         next: () => iterator.next(),
         return() {
@@ -30,11 +31,13 @@ describe('mergeSorted', () => {
         fc.boolean(),
         (inputs, descending) => {
           const keyOrder = descending ? reverseOrder(numberOrder) : numberOrder
+
           type Item = { readonly key: number; readonly source: number; readonly offset: number }
           const order = (left: Item, right: Item): number => keyOrder(left.key, right.key)
           const sources = inputs.map((keys, source) =>
             keys.toSorted(keyOrder).map((key, offset) => ({ key, source, offset })),
           )
+
           expect(Array.from(mergeSorted(order, sources))).toEqual(sources.flat().toSorted(order))
         },
       ),
@@ -55,6 +58,7 @@ describe('mergeSorted', () => {
     const reads = [0, 0]
     const closed: number[] = []
     const opened: number[] = []
+
     let collectionsRead = 0
 
     function* input(source: number): Generator<number> {
@@ -71,6 +75,7 @@ describe('mergeSorted', () => {
     const sources: Iterable<Iterable<number>> = {
       *[Symbol.iterator]() {
         collectionsRead += 1
+
         for (const source of [0, 1]) {
           yield {
             [Symbol.iterator]() {
@@ -81,8 +86,8 @@ describe('mergeSorted', () => {
         }
       },
     }
-
     const merged = mergeSorted(numberOrder, sources)
+
     expect(collectionsRead).toBe(0)
     expect(opened).toEqual([])
     expect(merged.next()).toEqual({ done: false, value: 0 })
@@ -98,19 +103,21 @@ describe('mergeSorted', () => {
 
   it('closes unfinished inputs when a for-of loop breaks and leaves exhausted inputs alone', () => {
     const closed: string[] = []
-
     const output: number[] = []
     const inputs = [
       closeAware([1], () => closed.push('short')),
       closeAware([2, 3], () => closed.push('long')),
       closeAware([], () => closed.push('empty')),
     ]
+
     for (const value of mergeSorted(numberOrder, inputs)) {
       output.push(value)
+
       if (value === 2) {
         break
       }
     }
+
     expect(output).toEqual([1, 2])
     expect(closed).toEqual(['long'])
   })
@@ -118,7 +125,6 @@ describe('mergeSorted', () => {
   it('closes already opened inputs when the comparator fails and preserves that error', () => {
     const primary = new Error('order failed')
     const closed: number[] = []
-
     const first = closeAware([1], () => {
       closed.push(1)
       throw new Error('cleanup failed')
@@ -127,6 +133,7 @@ describe('mergeSorted', () => {
     const merged = mergeSorted(() => {
       throw primary
     }, [first, second])
+
     expect(captureError(() => merged.next())).toBe(primary)
     expect(closed).toEqual([1, 2])
   })
@@ -149,6 +156,7 @@ describe('mergeSorted', () => {
     }
 
     const merged = mergeSorted(numberOrder, [failing(), pending()])
+
     expect(merged.next().value).toBe(1)
     expect(captureError(() => merged.next())).toBe(primary)
     expect(closed).toEqual([2])
@@ -157,13 +165,13 @@ describe('mergeSorted', () => {
   it('tries all unfinished inputs before reporting a cleanup failure on return', () => {
     const primary = new Error('cleanup failed')
     const closed: number[] = []
-
     const first = closeAware([1], () => {
       closed.push(1)
       throw primary
     })
     const second = closeAware([2], () => closed.push(2))
     const merged = mergeSorted(numberOrder, [first, second])
+
     expect(merged.next().value).toBe(1)
     expect(captureError(() => merged.return())).toBe(primary)
     expect(closed).toEqual([1, 2])

@@ -5,9 +5,11 @@ let evicted = 0
 
 // 100 hot keys, read again between 20,000 inserts of keys seen once.
 const hot = Array.from({ length: 100 }, (_, index) => index)
+
 for (const key of hot) {
   cache.set(key, `value-${key}`)
 }
+
 for (let index = 100; index < 20_100; index += 1) {
   cache.get(index % 100)
   evicted += cache.set(index, `value-${index}`).length

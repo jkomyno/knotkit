@@ -8,9 +8,11 @@ let sum = 0
 function observe(value: number): number {
   sum += value
   const evicted = window.pushBack(value) // undefined until the window is full
+
   if (evicted !== undefined) {
     sum -= evicted
   }
+
   return sum / window.size
 }
 
@@ -21,6 +23,7 @@ const values = shuffled(
 )
 
 let average = 0
+
 for (const value of values) {
   average = observe(value)
 }

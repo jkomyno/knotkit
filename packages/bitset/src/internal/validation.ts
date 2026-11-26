@@ -99,6 +99,7 @@ function describe(value: unknown): string {
   if (typeof value === 'string') {
     return JSON.stringify(value)
   }
+
   if (typeof value === 'bigint') {
     return `${value}n`
   }

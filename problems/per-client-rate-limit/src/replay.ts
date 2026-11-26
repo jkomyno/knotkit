@@ -87,6 +87,7 @@ export function replayTrace(
   for (const arrival of trace) {
     time.set(arrival.at)
     const outcome = decider.take(arrival.key, arrival.weight)
+
     outcomes[outcome] += 1
 
     if (outcome === 'allowed' || outcome === 'untracked') {

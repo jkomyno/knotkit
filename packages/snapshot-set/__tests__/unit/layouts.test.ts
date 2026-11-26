@@ -24,6 +24,7 @@ describe('binary layout enrollment', () => {
     'round-trips and matches the %s golden artifact',
     async (kind, create) => {
       const source = create(['alpha', 'beta', 'gamma'])
+
       source.createSnapshot()
       source.delete('beta')
       source.createSnapshot()

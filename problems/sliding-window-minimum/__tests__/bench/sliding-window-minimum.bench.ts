@@ -11,6 +11,7 @@ const compare = (a: number, b: number): number => a - b
 for (const { name: fixture, load } of loadFixtures()) {
   const values = load()
   const forwardOnly = values.every((value, index) => index === 0 || compare(values[index - 1], value) <= 0)
+
   for (const width of widths) {
     test(`sliding-window minimum (input = ${fixture}, width = ${width})`, async ({ bench }) => {
       const rows = scans.map(([layout, scan]) => {
@@ -32,24 +33,29 @@ for (const { name: fixture, load } of loadFixtures()) {
           sink[0] = checksum
         })
       })
+
       await bench.compare(...rows, { iterations: 20, time: 0, warmupIterations: 5, warmupTime: 0 })
     })
 
     const [rescan, baseline, ...layouts] = scans
     const options = { iterations: 20, time: 0, warmupIterations: 5, warmupTime: 0 } as const
     const firstWindowValues = values.slice(0, width)
+
     for (const phase of ['build', 'query'] as const) {
       const input = phase === 'build' ? firstWindowValues : values
+
       test(`interface tax / minimum ${phase} (input = ${fixture}, width = ${width})`, async ({ bench, task }) => {
         let firstWindow: number | undefined
         let checksum = 0
         const emit = (value: number, position: number): void => {
           checksum = (Math.imul(checksum, 31) + value) | 0
           checksum = (Math.imul(checksum, 31) + position) | 0
+
           if (phase === 'query') {
             firstWindow ??= performance.now()
           }
         }
+
         function scanChecksum(scan: MinimumScan) {
           checksum = 0
           firstWindow = undefined
@@ -58,13 +64,17 @@ for (const { name: fixture, load } of loadFixtures()) {
         }
 
         const expected = scanChecksum(baseline[1])
+
         if (phase === 'query') {
           assert.isDefined(firstWindow, 'first-window timing boundary')
         }
+
         assert.strictEqual(scanChecksum(rescan[1]), expected, 'rescan')
+
         for (const [kind, scan] of layouts) {
           assert.strictEqual(scanChecksum(scan), expected, kind)
         }
+
         Object.assign(task.meta, {
           interfaceTax: {
             fixture,
@@ -96,6 +106,7 @@ for (const { name: fixture, load } of loadFixtures()) {
                 },
           ),
         )
+
         await bench.compare(...rows, options)
       })
     }

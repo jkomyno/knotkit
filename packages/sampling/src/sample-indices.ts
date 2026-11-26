@@ -22,6 +22,7 @@ export function sampleIndices(random: RandomSource, populationSize: number, samp
 
   for (let index = populationSize - sampleSize; index < populationSize; index += 1) {
     const candidate = uniformInt(random, index + 1)
+
     selected.add(selected.has(candidate) ? index : candidate)
   }
 

@@ -6,6 +6,7 @@ export const widths: readonly WindowWidth[] = spec.widths.map(WindowWidth.make)
 
 function randomValues(keyCount: number): number[] {
   const random = splitmix32(spec.seed)
+
   return Array.from({ length: spec.length }, () => Math.floor(random() * keyCount))
 }
 

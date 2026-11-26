@@ -4,5 +4,6 @@ import { maxKHeap, numberOrder } from 'knotkit/heap'
 export default function example(): number[] {
   const heap = maxKHeap(4, numberOrder, [30, 1, 50, 20])
   const displaced = heap.replaceRoot(5)
+
   return [displaced, heap.peek()]
 }

@@ -12,15 +12,18 @@ function medians(width: number): { readonly indexed: number[]; readonly agreemen
   const sorted: number[] = []
   const indexed: number[] = []
   const reference: number[] = []
+
   sortedArrayMedians(samples, window, (value) => sorted.push(value))
   orderedMap(samples, window, (value) => indexed.push(value))
   sortWindowMedians(samples, window, (value) => reference.push(value))
   const agreement = reference.filter((value, index) => value === indexed[index] && value === sorted[index]).length
+
   return { indexed, agreement, windows: reference.length }
 }
 
 function panel(width: number, labelled: boolean): Plot {
   const { indexed } = medians(width)
+
   return {
     title: `Width ${width}: the median peaks at ${Math.max(...indexed)}, not ${samples[spike]}`,
     xLabel: 'Sample position (window end)',
@@ -56,6 +59,7 @@ function panel(width: number, labelled: boolean): Plot {
 
 function summarize(width: number): string[] {
   const { indexed, agreement, windows } = medians(width)
+
   return [
     `Lower medians with window width ${width} on a synthetic stream with one spike.`,
     `Sort per window, sorted array and indexed skip list agree on ${agreement}/${windows} windows.`,

@@ -16,9 +16,11 @@ export function momentMembers(
     variance,
     rawMoment: (order) => {
       assertMomentOrder(kind, order)
+
       if (order === 0) {
         return 1
       }
+
       return order === 1 ? mean : rawMomentFromOrderTwo(order)
     },
   }

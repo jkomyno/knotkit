@@ -30,6 +30,7 @@ export interface ZipfTraceOptions {
 
 export function zipfTrace({ keys, exponent, length, seed }: ZipfTraceOptions): Trace {
   const cumulative = new Float64Array(keys)
+
   let total = 0
 
   for (let key = 0; key < keys; key += 1) {
@@ -42,6 +43,7 @@ export function zipfTrace({ keys, exponent, length, seed }: ZipfTraceOptions): T
 
   for (let request = 0; request < length; request += 1) {
     const target = random() * total
+
     let low = 0
     let high = keys - 1
 
@@ -93,6 +95,7 @@ export interface OneHitTraceOptions {
 export function oneHitTrace({ hotKeys, hotShare, length, seed }: OneHitTraceOptions): Trace {
   const random = splitmix32(seed)
   const trace: number[] = []
+
   let nextOneHit = hotKeys
 
   for (let request = 0; request < length; request += 1) {

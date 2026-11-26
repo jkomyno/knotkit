@@ -56,27 +56,33 @@ export function resolveCountMinSketchOptions(options: CountMinSketchOptions): Re
 
   const requestedEpsilon = assertProbability(options.epsilon ?? DEFAULT_COUNT_MIN_EPSILON, 'epsilon')
   const requestedConfidence = assertProbability(options.confidence ?? DEFAULT_COUNT_MIN_CONFIDENCE, 'confidence')
+
   let depth = 1
+
   while (depth < COUNT_MIN_MAX_DEPTH && confidenceForDepth(depth) < requestedConfidence) {
     depth += 1
   }
+
   if (confidenceForDepth(depth) < requestedConfidence) {
     throw new ScalarSketchInvalidInputError(
       'INVALID_DIMENSION',
       `Count-Min confidence would require more than ${COUNT_MIN_MAX_DEPTH} rows`,
     )
   }
+
   assertCountMinDepth(depth)
 
   const requiredWidth = Math.ceil(Math.E / requestedEpsilon)
   const width = 2 ** Math.ceil(Math.log2(requiredWidth))
   const maximumWidth = Math.floor(SCALAR_SKETCH_STATE_CAP_BYTES / (depth * BYTES_PER_COUNTER))
+
   if (!Number.isSafeInteger(width) || width > maximumWidth) {
     throw new ScalarSketchInvalidInputError(
       'STATE_TOO_LARGE',
       `Count-Min sketch would exceed the ${SCALAR_SKETCH_STATE_CAP_BYTES}-byte scalar-sketch state cap`,
     )
   }
+
   checkedStateByteLength(width * depth, BYTES_PER_COUNTER, 'Count-Min sketch')
 
   return { width, depth, seed: options.seed ?? DEFAULT_HASH_SEED }
@@ -89,6 +95,7 @@ export function buildCountMinSketch<Value, Kind extends ScalarKind>(
 ): InternalCountMinSketch<Value, Kind> {
   const baseHash = bindHash(seed)
   const rowHashes = deriveSplitMix64Seeds(seed, COUNT_MIN_SEED_DOMAIN, depth).map(bindHash)
+
   return createCountMinSketch(baseHash, rowHashes, width, initialData)
 }
 
@@ -112,7 +119,6 @@ function createCountMinSketch<Value, Kind extends ScalarKind>(
   }
   const digest = new Uint32Array(2)
   const destinationColumns = new Uint32Array(depth)
-
   const sketch: InternalCountMinSketch<Value, Kind> = {
     kind: 'count-min-sketch',
     scalarKind: baseHash.scalarKind,
@@ -131,9 +137,11 @@ function createCountMinSketch<Value, Kind extends ScalarKind>(
 
     update(value, weight = 1): void {
       assertWeight(weight)
+
       if (weight === 0) {
         return
       }
+
       if (weight > UINT32_MAX - data.totalWeight) {
         throw new ScalarSketchInvalidInputError(
           'CAPACITY_EXCEEDED',
@@ -145,33 +153,40 @@ function createCountMinSketch<Value, Kind extends ScalarKind>(
         rowHashes[row].hashInto(value, digest)
         const column = digest[0] % width
         const index = row * width + column
+
         if (weight > UINT32_MAX - data.counters[index]) {
           throw new ScalarSketchInvalidInputError(
             'COUNTER_OVERFLOW',
             'Count-Min destination counter would exceed the unsigned 32-bit limit',
           )
         }
+
         destinationColumns[row] = column
       }
 
       for (let row = 0; row < depth; row += 1) {
         data.counters[row * width + destinationColumns[row]] += weight
       }
+
       data.totalWeight += weight
     },
 
     estimate(value): number {
       let estimate = UINT32_MAX
+
       for (let row = 0; row < depth; row += 1) {
         rowHashes[row].hashInto(value, digest)
         const column = digest[0] % width
+
         estimate = Math.min(estimate, data.counters[row * width + column])
       }
+
       return estimate
     },
 
     merge(other): void {
       const otherState = readInternalState<'count-min-sketch', CountMinSketchData>(other, 'count-min-sketch')
+
       assertSketchesCompatible(identity, otherState.identity)
 
       if (otherState.data.totalWeight > UINT32_MAX - data.totalWeight) {
@@ -180,6 +195,7 @@ function createCountMinSketch<Value, Kind extends ScalarKind>(
           'Merged Count-Min total accepted weight would exceed the unsigned 32-bit limit',
         )
       }
+
       for (let index = 0; index < data.counters.length; index += 1) {
         if (otherState.data.counters[index] > UINT32_MAX - data.counters[index]) {
           throw new ScalarSketchInvalidInputError(
@@ -192,6 +208,7 @@ function createCountMinSketch<Value, Kind extends ScalarKind>(
       for (let index = 0; index < data.counters.length; index += 1) {
         data.counters[index] += otherState.data.counters[index]
       }
+
       data.totalWeight += otherState.data.totalWeight
     },
 
@@ -199,9 +216,11 @@ function createCountMinSketch<Value, Kind extends ScalarKind>(
       assertReductionTarget(targetWidth, targetDepth, width, depth)
 
       const targetCounters = new Uint32Array(targetWidth * targetDepth)
+
       for (let row = 0; row < targetDepth; row += 1) {
         const sourceOffset = row * width
         const targetOffset = row * targetWidth
+
         for (let sourceColumn = 0; sourceColumn < width; sourceColumn += 1) {
           targetCounters[targetOffset + (sourceColumn % targetWidth)] += data.counters[sourceOffset + sourceColumn]
         }

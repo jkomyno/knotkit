@@ -14,12 +14,15 @@ export function attachFilter(): void {
 
   const apply = (): void => {
     const terms = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+
     let shown = 0
 
     for (const item of items) {
       const haystack = item.dataset['search'] ?? ''
       const visible = terms.every((term) => haystack.includes(term))
+
       item.hidden = !visible
+
       if (visible) {
         shown += 1
       }

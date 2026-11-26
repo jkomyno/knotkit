@@ -129,6 +129,7 @@ describe('orderCrossover', () => {
 
   it('uses SameValueZero equality for domains', () => {
     const [child] = orderCrossover([Number.NaN, 1], [1, Number.NaN], [0, 0])
+
     expect(child).toEqual([Number.NaN, 1])
     expect(() => orderCrossover([Number.NaN, Number.NaN], [Number.NaN, 1], [0, 0])).toThrowError(
       expect.objectContaining({ code: 'DUPLICATE_ELEMENT' }),

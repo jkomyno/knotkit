@@ -18,6 +18,7 @@ function byteLength(output: BundleOutput | readonly BundleOutput[]): number {
   const builds: readonly BundleOutput[] = Array.isArray(output)
     ? (output as readonly BundleOutput[])
     : [output as BundleOutput]
+
   return builds.reduce<number>(
     (total, result) =>
       total +
@@ -47,11 +48,13 @@ async function bundleEntry(input: string): Promise<number> {
       rollupOptions: { input },
     },
   })
+
   return byteLength(result as unknown as BundleOutput | readonly BundleOutput[])
 }
 
 export async function measureProductionBundleBytes(): Promise<Readonly<Record<'knotkit' | 'bloom-filters', number>>> {
   const packageRoot = Bun.fileURLToPath(new URL('../', import.meta.url))
+
   return {
     knotkit: await bundleEntry(`${packageRoot}/evaluation/bundle-entry-knotkit.ts`),
     'bloom-filters': await bundleEntry(`${packageRoot}/evaluation/bundle-entry-bloom-filters.ts`),

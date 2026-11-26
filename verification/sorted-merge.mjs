@@ -5,11 +5,14 @@ const order = (left, right) => left[0] - right[0]
 // Mirrors SortedMerge.tla: action i appends key floor((i - 1) / 2) to source (i - 1) % 2, tagged with its arrival.
 function sortedInputs(history) {
   const inputs = [[], []]
+
   for (const [index, operation] of history.entries()) {
     const source = (operation - 1) % 2
     const key = Math.floor((operation - 1) / 2)
+
     inputs[source].push([key, source, index + 1])
   }
+
   return inputs.map((input) => input.toSorted(order))
 }
 
@@ -19,6 +22,7 @@ async function* deferred(items) {
     await Promise.resolve()
     yield item
   }
+
   await Promise.resolve()
 }
 
@@ -44,6 +48,7 @@ export const sortedMerge = [
     scenario: 'mixed',
     replay: (history) => {
       const [first, second] = sortedInputs(history)
+
       return Array.fromAsync(mergeSortedAsync(order, [deferred(first), second]))
     },
   },

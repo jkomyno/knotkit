@@ -11,6 +11,7 @@ export function assertVector(vector: Vector, dimensions: number, code: 'INVALID_
   }
 
   const limit = Math.sqrt(Number.MAX_VALUE / dimensions) / ADC_RESIDUAL_HEADROOM
+
   for (let i = 0; i < dimensions; i += 1) {
     if (!Number.isFinite(vector[i]) || Math.abs(vector[i]) > limit) {
       throw new NearestNeighborsInvalidInputError(
@@ -23,15 +24,18 @@ export function assertVector(vector: Vector, dimensions: number, code: 'INVALID_
 
 export function corpusDimensions(vectors: readonly Vector[]): number {
   const dimensions = vectors[0]?.length ?? 0
+
   if (!Number.isSafeInteger(dimensions) || dimensions < 1) {
     throw new NearestNeighborsInvalidInputError(
       'INVALID_VECTORS',
       'Provide at least one vector with at least one coordinate',
     )
   }
+
   for (const vector of vectors) {
     assertVector(vector, dimensions, 'INVALID_VECTORS')
   }
+
   return dimensions
 }
 

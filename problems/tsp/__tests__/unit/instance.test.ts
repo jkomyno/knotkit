@@ -22,6 +22,7 @@ describe('tspInstance', () => {
       { x: 2, y: 3 },
     ]
     const instance = tspInstance('equal-coordinate-cities', points)
+
     points[0].x = 100
 
     expect(instance).toEqual({

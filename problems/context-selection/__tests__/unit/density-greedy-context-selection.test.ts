@@ -21,6 +21,7 @@ function runWithCache(prefixCache?: PrefixCacheCost<Evidence>): {
     marginalGain: value,
     ...(prefixCache && { prefixCache }),
   })
+
   selection.insert({ id: 'uncached', tokens: 4, value: 8 })
   selection.insert({ id: 'cached', tokens: 4, value: 4, cacheHit: 1 })
   expect(selection.tokens).toBe(4)
@@ -42,6 +43,7 @@ describe('densityGreedyContextSelection', () => {
           item.value - Math.max(0, ...Array.from(selected, (other) => (other.topic === item.topic ? other.value : 0))),
         ),
     })
+
     selection.insert({ id: 'incumbent', tokens: 6, value: 600, topic: 'incumbent' })
     selection.insert({ id: 'dense', tokens: 2, value: 12, topic: 'shared' })
     selection.insert({ id: 'large', tokens: 5, value: 50, topic: 'large' })
@@ -59,6 +61,7 @@ describe('densityGreedyContextSelection', () => {
 
   it('evicts lower-density items together and enforces the raw token budget', () => {
     const selection = densityGreedyContextSelection<Evidence>({ budget: 8, windowWidth: 8, marginalGain: value })
+
     selection.insert({ id: 'first', tokens: 3, value: 3 })
     selection.insert({ id: 'second', tokens: 3, value: 6 })
     selection.insert({ id: 'keep', tokens: 2, value: 30 })
@@ -77,9 +80,11 @@ describe('densityGreedyContextSelection', () => {
       windowWidth: 8,
       marginalGain: (item, selected) => {
         const covered = new Set(Array.from(selected).flatMap((other) => other.facts))
+
         return item.facts.filter((fact) => !covered.has(fact)).length
       },
     })
+
     selection.insert({ id: 'first', tokens: 2, facts: ['shared', 'a'] })
     selection.insert({ id: 'second', tokens: 3, facts: ['shared', 'b'] })
     selection.insert({ id: 'third', tokens: 2, facts: ['c'] })
@@ -90,6 +95,7 @@ describe('densityGreedyContextSelection', () => {
 
   it('discounts cache hits for ranking and agrees with pure density when disabled', () => {
     const pure = runWithCache()
+
     expect(pure).toEqual({ selected: ['uncached'], density: 1 })
     expect(runWithCache({ hitProbability, cachedTokenPrice: 1 })).toEqual(pure)
     expect(runWithCache({ hitProbability, cachedTokenPrice: 0.1 })).toEqual({ selected: ['cached'], density: 10 })
@@ -97,6 +103,7 @@ describe('densityGreedyContextSelection', () => {
 
   it('expires candidates by arrival and keeps a reinserted ID when its old slot expires', () => {
     const selection = densityGreedyContextSelection<Evidence>({ budget: 4, windowWidth: 3, marginalGain: value })
+
     selection.insert({ id: 'reused', tokens: 4, value: 4 })
     selection.insert({ id: 'pending', tokens: 4, value: 2 })
     expect(selection.remove('reused')).toBe(true)
@@ -113,16 +120,21 @@ describe('densityGreedyContextSelection', () => {
 
   it('keeps selected tokens within budget through generated insertions and removals', () => {
     const entry = fc.record({ tokens: fc.integer({ min: 1, max: 12 }), value: fc.nat(50), remove: fc.boolean() })
+
     fc.assert(
       fc.property(fc.nat(20), fc.integer({ min: 1, max: 8 }), fc.array(entry), (budget, windowWidth, steps) => {
         const selection = densityGreedyContextSelection<Evidence>({ budget, windowWidth, marginalGain: value })
+
         for (const [id, step] of steps.entries()) {
           selection.insert({ id, tokens: step.tokens, value: step.value })
+
           if (step.remove) {
             selection.remove(id - 2)
           }
+
           const selected = [...selection]
           const tokens = selected.reduce((sum, item) => sum + item.tokens, 0)
+
           expect(selection.tokens).toBe(tokens)
           expect(tokens).toBeLessThanOrEqual(budget)
           expect(selected.every((item) => Number(item.id) > id - windowWidth)).toBe(true)

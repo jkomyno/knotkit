@@ -41,6 +41,7 @@ export function farthestInsertion(instance: TspInstance): Tour {
   const circuit = [first, second]
   const visited = new Uint8Array(instance.points.length)
   const nearestCircuitDistance = new Float64Array(instance.points.length)
+
   visited[first] = 1
   visited[second] = 1
 

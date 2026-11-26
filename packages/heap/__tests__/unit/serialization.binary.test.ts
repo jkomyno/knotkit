@@ -258,6 +258,7 @@ describe('binary heap serialization', () => {
 
   it('names which priority-queue run a failing codec belongs to', () => {
     const queue = minPriorityQueue(numberOrder, [[1, 'a']])
+
     expect(() => serializePriorityQueue(queue, { encode: stopped, decode: uint32Codec.decode }, stringCodec)).toThrow(
       expect.objectContaining({
         code: 'INVALID_CODEC_RESULT',

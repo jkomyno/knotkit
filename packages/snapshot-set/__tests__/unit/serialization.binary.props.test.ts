@@ -20,6 +20,7 @@ test('binary round trip preserves every minted snapshot and reaches a byte fixed
     fc.property(fc.array(operationArbitrary, { maxLength: 100 }), (operations) => {
       const source = snapshotSet<string>()
       const snapshotIds: number[] = []
+
       for (const operation of operations) {
         if (operation.kind === 'add') {
           source.add(operation.value)
@@ -33,6 +34,7 @@ test('binary round trip preserves every minted snapshot and reaches a byte fixed
       const bytes = serializeSnapshotSet(source, stringCodec)
       const restored = deserializeSnapshotSet(bytes, { codec: stringCodec })
       const serializedAgain = serializeSnapshotSet(restored, stringCodec)
+
       if (!equalBytes(bytes, serializedAgain)) {
         return false
       }
@@ -43,10 +45,12 @@ test('binary round trip preserves every minted snapshot and reaches a byte fixed
             return false
           }
         }
+
         if (JSON.stringify([...source.valuesAt(id)]) !== JSON.stringify([...restored.valuesAt(id)])) {
           return false
         }
       }
+
       return true
     }),
   )

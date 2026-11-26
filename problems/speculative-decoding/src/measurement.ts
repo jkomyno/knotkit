@@ -51,6 +51,7 @@ export async function methodOrder(
       key: await sha256Hex(`${orderSeed}/${trialId(promptId, seed, method)}`),
     })),
   )
+
   return keyed.toSorted((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).map(({ method }) => method)
 }
 
@@ -77,20 +78,25 @@ export async function parseMeasurement(value: unknown, expected: MeasurementExpe
       rows: z.array(z.unknown()).check(z.length(prompts.length * settings.seeds.length * methods.length)),
     })
     .safeParse(value)
+
   if (!parsed.success) {
     invalid(`Measurement does not match the frozen study inputs: ${summarizeIssues(parsed.error)}`)
   }
 
   const rows: GenerationTrace[] = []
+
   for (const prompt of prompts) {
     for (const seed of settings.seeds) {
       const order = await methodOrder(prompt.id, seed, methods, settings.orderSeed)
+
       for (const [position, draftLength] of order.entries()) {
         const row = parsed.data.rows[rows.length]
         const id = trialId(prompt.id, seed, draftLength)
+
         if (!z.looseObject({ id: z.literal(id) }).safeParse(row).success) {
           invalid(`Expected trial ${id} at position ${rows.length} in the randomized measurement.`)
         }
+
         rows.push(
           parseTrace(row, {
             configurationId,
@@ -107,5 +113,6 @@ export async function parseMeasurement(value: unknown, expected: MeasurementExpe
       }
     }
   }
+
   return { schemaVersion: 1, split, configurationId, corpusSha256, selectionSha256, rows }
 }

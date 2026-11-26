@@ -13,6 +13,7 @@ const distanceBetweenPoints = uncheckedEuclideanDistance2D
 export function cityDistance(instance: TspInstance, first: number, second: number): number {
   const left = instance.points[first]
   const right = instance.points[second]
+
   return Math.round(distanceBetweenPoints(left.x, left.y, right.x, right.y))
 }
 
@@ -30,6 +31,7 @@ export function uncheckedTourCost(instance: TspInstance, tour: Tour): number {
 /** Rotate a validated full tour so that it starts at city zero. */
 export function uncheckedCanonicalTour(tour: Tour): Tour {
   const zeroIndex = tour.indexOf(0)
+
   return Object.freeze([...tour.slice(zeroIndex), ...tour.slice(0, zeroIndex)])
 }
 

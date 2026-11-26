@@ -19,9 +19,11 @@ function weightedDraws(seed: number, repetitions: number): DemoResult {
   const counts = weights.map(() => 0)
   const total = weights.reduce((sum, weight) => sum + weight, 0)
   const random = splitmix32(seed)
+
   for (let repeat = 0; repeat < repetitions; repeat += 1) {
     counts[weightedChoice(random, weights)] += 1
   }
+
   const expected = weights.map((weight) => (100 * weight) / total)
   const observed = counts.map((count) => (100 * count) / repetitions)
   const largestMiss = Math.max(...observed.map((share, index) => Math.abs(share - expected[index])))
@@ -30,6 +32,7 @@ function weightedDraws(seed: number, repetitions: number): DemoResult {
     counts[zeroWeight] === 0 ? 'weight 0 is never drawn' : `weight 0 drawn ${counts[zeroWeight]} times`
   const top = Math.max(...expected)
   const diagonal = Array.from({ length: 21 }, (_, index) => (top * index) / 20)
+
   return {
     summary: [
       `${repetitions.toLocaleString('en-US')} weighted choices with seed ${seed} and weights [${weights.join(', ')}].`,
@@ -74,18 +77,23 @@ function reservoirDraws(seed = seedInput.value, repetitions = drawsInput.value):
   const stream = Array.from({ length: 12 }, (_, index) => index + 1)
   const counts = stream.map(() => 0)
   const random = splitmix32(seed)
+
   for (let repeat = 0; repeat < repetitions; repeat += 1) {
     const sampler = reservoirSampler<number>(random, capacity)
+
     sampler.addAll(stream)
+
     for (const item of sampler.snapshot()) {
       counts[item - 1] += 1
     }
   }
+
   const share = capacity / stream.length
   const expected = share * 100
   const sigma = 100 * Math.sqrt((share * (1 - share)) / repetitions)
   const deviations = counts.map((count) => (100 * count) / repetitions - expected)
   const inside = deviations.filter((deviation) => Math.abs(deviation) <= 2 * sigma).length
+
   return {
     summary: [
       `${repetitions.toLocaleString('en-US')} streams of ${stream.length} items with seed ${seed} and ${capacity} reservoir slots.`,
@@ -131,6 +139,7 @@ export const demo: Demo = {
     const seed = readRange(seedInput, values)
     const repetitions = readRange(drawsInput, values)
     const weighted = weightedDraws(seed, repetitions)
+
     return { summary: weighted.summary, figures: [...weighted.figures, ...reservoirDraws(seed, repetitions).figures] }
   },
   choices: [{ label: 'Keep a bounded sample of a stream', build: () => reservoirDraws() }],

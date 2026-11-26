@@ -11,14 +11,17 @@ interface Cursor<A> {
 /** Prefer a source's async iterator, as `for await` does, and fall back to its sync iterator. */
 function openSource<A>(source: AsyncIterable<A> | Iterable<A>): SourceIterator<A> {
   const openAsync = (source as Partial<AsyncIterable<A>>)[Symbol.asyncIterator]
+
   if (openAsync != null) {
     return openAsync.call(source)
   }
+
   return (source as Iterable<A>)[Symbol.iterator]()
 }
 
 async function closeSources<A>(active: ReadonlySet<SourceIterator<A>>, failed: boolean): Promise<void> {
   let cleanupFailure: { readonly error: unknown } | undefined
+
   for (const iterator of active) {
     try {
       await iterator.return?.()
@@ -26,6 +29,7 @@ async function closeSources<A>(active: ReadonlySet<SourceIterator<A>>, failed: b
       cleanupFailure ??= { error }
     }
   }
+
   if (!failed && cleanupFailure !== undefined) {
     throw cleanupFailure.error
   }
@@ -58,12 +62,15 @@ export async function* mergeSortedAsync<A>(
   sources: Iterable<AsyncIterable<A> | Iterable<A>>,
 ): AsyncGenerator<Awaited<A>, void, unknown> {
   const active = new Set<SourceIterator<A>>()
+
   let failed = false
 
   try {
     const opened: SourceIterator<A>[] = []
+
     for (const source of sources) {
       const iterator = openSource(source)
+
       active.add(iterator)
       opened.push(iterator)
     }
@@ -71,9 +78,12 @@ export async function* mergeSortedAsync<A>(
     // An async wrapper turns a synchronous throw from next() into a rejection, so every read settles.
     const firsts = await Promise.allSettled(opened.map(async (iterator) => iterator.next()))
     const cursors: Cursor<A>[] = []
+
     let primeFailure: { readonly error: unknown } | undefined
+
     for (const [source, first] of firsts.entries()) {
       const iterator = opened[source]!
+
       if (first.status === 'rejected') {
         primeFailure ??= { error: first.reason }
       } else if (first.value.done) {
@@ -82,6 +92,7 @@ export async function* mergeSortedAsync<A>(
         cursors.push({ value: first.value.value, source, iterator })
       }
     }
+
     if (primeFailure !== undefined) {
       throw primeFailure.error
     }
@@ -90,11 +101,14 @@ export async function* mergeSortedAsync<A>(
       (left: Cursor<A>, right: Cursor<A>) => order(left.value, right.value) || left.source - right.source,
       cursors,
     )
+
     while (frontier.size > 0) {
       const { value, source, iterator } = frontier.peek()
+
       yield value
 
       const next = await iterator.next()
+
       if (next.done) {
         active.delete(iterator)
         frontier.pop()

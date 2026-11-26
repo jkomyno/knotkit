@@ -26,9 +26,11 @@ function bloomFilter(
     targetFalsePositiveProbability: 2 ** -fingerprintBits,
     seed: SEED,
   })
+
   for (const key of keys) {
     filter.update(key)
   }
+
   return filter
 }
 
@@ -55,16 +57,20 @@ for (const count of KEY_COUNTS) {
   const probeAll = (keys: readonly Uint8Array[]) => [
     ...filters.map(([, filter]) => () => {
       let hits = 0
+
       for (const key of keys) {
         hits += filter.mightContain(key) ? 1 : 0
       }
+
       sink[0] = hits
     }),
     ...blooms.map(([, filter]) => () => {
       let hits = 0
+
       for (const key of keys) {
         hits += filter.mightContain(key) ? 1 : 0
       }
+
       sink[0] = hits
     }),
   ]
@@ -95,6 +101,7 @@ for (const count of KEY_COUNTS) {
         kind,
       ).toBe(true)
     }
+
     await bench.compare(...probeAll(presentProbes).map((probe, index) => bench(labels[index], probe)), benchOptions)
   })
 

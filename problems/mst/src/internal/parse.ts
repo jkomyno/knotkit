@@ -46,6 +46,7 @@ function isDigit(code: number): boolean {
 /** Create an {@link IntegerScanner} over `text`. */
 export function integerScanner(text: string): IntegerScanner {
   const length = text.length
+
   let cursor = 0
   let line = 1
 
@@ -88,6 +89,7 @@ export function integerScanner(text: string): IntegerScanner {
       const digitsStart = cursor
 
       let magnitude = 0
+
       while (cursor < length && isDigit(text.charCodeAt(cursor))) {
         magnitude = magnitude * 10 + (text.charCodeAt(cursor) - CHAR_ZERO)
         cursor += 1

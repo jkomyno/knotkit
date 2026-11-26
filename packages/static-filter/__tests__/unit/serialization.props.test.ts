@@ -13,9 +13,11 @@ const probes = keys(64, 'probe-')
 function expectConsistent(filter: StaticFilter): void {
   expect(filter.byteLength % (filter.fingerprintBits / 8)).toBe(0)
   expect(filter.size === 0).toBe(filter.byteLength === 0)
+
   for (const key of probes) {
     expect(typeof filter.mightContain(key)).toBe('boolean')
   }
+
   expect(serializeStaticFilter(deserializeStaticFilter(serializeStaticFilter(filter)))).toStrictEqual(
     serializeStaticFilter(filter),
   )
@@ -24,23 +26,28 @@ function expectConsistent(filter: StaticFilter): void {
 /** Decode `bytes` and hold the outcome to the contract: a `CORRUPT_FILTER_PAYLOAD` rejection or a consistent filter. */
 function expectRejectedOrConsistent(bytes: Uint8Array): void {
   let failure: unknown
+
   try {
     expectConsistent(deserializeStaticFilter(bytes))
   } catch (caught) {
     failure = caught
   }
+
   expect([undefined, parseFailure('CORRUPT_FILTER_PAYLOAD')]).toContainEqual(failure)
 }
 
 function damage(writes: readonly (readonly [number, number])[], resize: number): (bytes: Uint8Array) => Uint8Array {
   return (bytes) => {
     const resized = new Uint8Array(Math.max(0, bytes.byteLength + resize))
+
     resized.set(bytes.subarray(0, resized.byteLength))
+
     for (const [position, byte] of writes) {
       if (resized.byteLength > 0) {
         resized[position % resized.byteLength] = byte
       }
     }
+
     return resized
   }
 }
@@ -65,6 +72,7 @@ describe.each(factories)('%s', (_kind, create) => {
 
   it('either rejects corrupted parameters or fingerprints as CORRUPT_FILTER_PAYLOAD or decodes a consistent filter', () => {
     const corruption = fc.array(fc.tuple(fc.nat(), fc.integer({ min: 0, max: 255 })), { minLength: 1, maxLength: 4 })
+
     fc.assert(
       fc.property(
         keyLists,
@@ -73,6 +81,7 @@ describe.each(factories)('%s', (_kind, create) => {
         fc.integer({ min: -3, max: 3 }),
         (values, section, writes, resize) => {
           const artifact = serializeStaticFilter(create(values))
+
           expectRejectedOrConsistent(editArtifact(artifact, { sections: { [section]: damage(writes, resize) } }))
         },
       ),
@@ -82,6 +91,7 @@ describe.each(factories)('%s', (_kind, create) => {
 
   it('either rejects arbitrary parameter bytes as CORRUPT_FILTER_PAYLOAD or decodes a consistent filter', () => {
     const sample = serializeStaticFilter(create(keys(5)))
+
     fc.assert(
       fc.property(fc.uint8Array({ minLength: 26, maxLength: 30 }), (parameters) => {
         expectRejectedOrConsistent(editArtifact(sample, { sections: { [PARAMETERS_SECTION]: () => parameters } }))

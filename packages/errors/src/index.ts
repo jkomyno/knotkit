@@ -93,7 +93,9 @@ export function isKnotkitError(value: unknown): value is KnotkitErrorShape {
   if (typeof value !== 'object' || value === null) {
     return false
   }
+
   const candidate = value as Record<string, unknown>
+
   return (
     typeof candidate.moduleName === 'string' &&
     hasModuleNamePrefix(candidate.moduleName) &&

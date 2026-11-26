@@ -83,6 +83,7 @@ export function formatNumber(value: number, unit: NumberUnit = 'count'): string 
 
 function formatBytes(value: number): string {
   const units = ['B', 'KB', 'MB', 'GB']
+
   let scaled = value
   let unit = 0
 
@@ -111,6 +112,7 @@ function element<K extends keyof SVGElementTagNameMap>(
 function makeScale(spec: Scale | undefined, minimum: number): (value: number) => number {
   if (spec === 'log') {
     const low = Math.max(minimum, Number.MIN_VALUE)
+
     return (value) => Math.log10(Math.max(value, low))
   }
 
@@ -132,6 +134,7 @@ function niceTicks(minimum: number, maximum: number, count: number, scale: Scale
   }
 
   const span = maximum - minimum
+
   if (span === 0) {
     return [minimum]
   }
@@ -158,7 +161,6 @@ export function renderBarPlot(container: HTMLElement, spec: BarPlotSpec): void {
   const plotWidth = width - padding.left - padding.right
   const height = padding.top + rows.length * rowHeight + padding.bottom
   const unit = spec.unit ?? 'milliseconds'
-
   const values = rows
     .flatMap((row) => [row.value, row.min ?? row.value, row.max ?? row.value])
     .filter((value) => value > 0)
@@ -168,7 +170,6 @@ export function renderBarPlot(container: HTMLElement, spec: BarPlotSpec): void {
   const lowEdge = spec.scale === 'log' ? transform(minimum * 0.5) : 0
   const highEdge = transform(maximum)
   const position = (value: number): number => ((transform(value) - lowEdge) / (highEdge - lowEdge || 1)) * plotWidth
-
   const svg = element('svg', {
     viewBox: `0 0 ${width} ${height}`,
     role: 'img',
@@ -177,6 +178,7 @@ export function renderBarPlot(container: HTMLElement, spec: BarPlotSpec): void {
 
   for (const tick of niceTicks(spec.scale === 'log' ? minimum * 0.5 : 0, maximum, 4, spec.scale)) {
     const x = padding.left + position(tick)
+
     svg.append(element('line', { x1: x, y1: padding.top, x2: x, y2: height - padding.bottom, class: 'kx-plot__grid' }))
     const label = element('text', {
       x,
@@ -184,6 +186,7 @@ export function renderBarPlot(container: HTMLElement, spec: BarPlotSpec): void {
       class: 'kx-plot__label',
       'text-anchor': 'middle',
     })
+
     label.textContent = formatNumber(tick, unit)
     svg.append(label)
   }
@@ -193,13 +196,13 @@ export function renderBarPlot(container: HTMLElement, spec: BarPlotSpec): void {
     const barHeight = rowHeight - 11
     const value = Math.max(row.value, spec.scale === 'log' ? minimum * 0.5 : 0)
     const barWidth = Math.max(position(value), 1.5)
-
     const label = element('text', {
       x: labelWidth - 10,
       y: y + 3.5,
       class: 'kx-plot__series-label',
       'text-anchor': 'end',
     })
+
     label.textContent = row.label
     svg.append(label)
 
@@ -219,6 +222,7 @@ export function renderBarPlot(container: HTMLElement, spec: BarPlotSpec): void {
     if (row.min !== undefined && row.max !== undefined && row.max > row.min) {
       const from = padding.left + position(row.min)
       const to = padding.left + position(row.max)
+
       labelAnchor = Math.max(labelAnchor, to)
 
       svg.append(
@@ -230,6 +234,7 @@ export function renderBarPlot(container: HTMLElement, spec: BarPlotSpec): void {
           class: 'kx-plot__range',
         }),
       )
+
       for (const x of [from, to]) {
         svg.append(element('line', { x1: x, y1: y - 4, x2: x, y2: y + 4, class: 'kx-plot__range' }))
       }
@@ -240,6 +245,7 @@ export function renderBarPlot(container: HTMLElement, spec: BarPlotSpec): void {
       y: y + 3.5,
       class: 'kx-plot__value',
     })
+
     text.textContent = formatNumber(row.value, unit)
     svg.append(text)
   })
@@ -260,6 +266,7 @@ export function renderBarPlot(container: HTMLElement, spec: BarPlotSpec): void {
     class: 'kx-plot__label',
     'text-anchor': 'middle',
   })
+
   axisLabel.textContent = spec.scale === 'log' ? `${spec.valueLabel} (log scale)` : spec.valueLabel
   svg.append(axisLabel)
 
@@ -296,7 +303,6 @@ export function renderLinePlot(container: HTMLElement, spec: LinePlotSpec): void
     (((spec.xScale === 'log' ? xTransform(value) : value) - xLow) / (xHigh - xLow || 1)) * plotWidth
   const yPosition = (value: number): number =>
     plotHeight - (((spec.yScale === 'log' ? yTransform(value) : value) - yLow) / (yHigh - yLow || 1)) * plotHeight
-
   const svg = element('svg', {
     viewBox: `0 0 ${width} ${height}`,
     role: 'img',
@@ -305,8 +311,10 @@ export function renderLinePlot(container: HTMLElement, spec: LinePlotSpec): void
 
   for (const tick of niceTicks(spec.yScale === 'log' ? yMinimum : 0, yMaximum, 4, spec.yScale)) {
     const y = padding.top + yPosition(tick)
+
     svg.append(element('line', { x1: padding.left, y1: y, x2: width - padding.right, y2: y, class: 'kx-plot__grid' }))
     const label = element('text', { x: padding.left - 8, y: y + 3.5, class: 'kx-plot__label', 'text-anchor': 'end' })
+
     label.textContent = formatNumber(tick, unit)
     svg.append(label)
   }
@@ -319,6 +327,7 @@ export function renderLinePlot(container: HTMLElement, spec: LinePlotSpec): void
       class: 'kx-plot__label',
       'text-anchor': 'middle',
     })
+
     label.textContent = new Intl.NumberFormat('en-US').format(tick)
     svg.append(label)
   }
@@ -330,6 +339,7 @@ export function renderLinePlot(container: HTMLElement, spec: LinePlotSpec): void
       .map((point, pointIndex) => {
         const x = padding.left + xPosition(point.x)
         const y = padding.top + yPosition(point.y)
+
         return `${pointIndex === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`
       })
       .join(' ')
@@ -353,6 +363,7 @@ export function renderLinePlot(container: HTMLElement, spec: LinePlotSpec): void
         fill: color,
       })
       const title = element('title')
+
       title.textContent = `${series.label} · x ${point.x} · ${formatNumber(point.y, unit)}`
       dot.append(title)
       svg.append(dot)
@@ -384,6 +395,7 @@ export function renderLinePlot(container: HTMLElement, spec: LinePlotSpec): void
     class: 'kx-plot__label',
     'text-anchor': 'middle',
   })
+
   xLabel.textContent = spec.xLabel
   svg.append(xLabel)
 
@@ -394,6 +406,7 @@ export function renderLinePlot(container: HTMLElement, spec: LinePlotSpec): void
     'text-anchor': 'middle',
     transform: `rotate(-90 12 ${padding.top + plotHeight / 2})`,
   })
+
   yLabel.textContent = spec.yLabel
   svg.append(yLabel)
 
@@ -401,11 +414,13 @@ export function renderLinePlot(container: HTMLElement, spec: LinePlotSpec): void
 
   if (spec.series.length > 1) {
     const legend = document.createElement('div')
+
     legend.className = 'kx-plot__legend'
 
     spec.series.forEach((series, index) => {
       const item = document.createElement('span')
       const swatch = document.createElement('span')
+
       swatch.className = 'kx-plot__swatch'
       swatch.style.background = series.color ?? accents[index % accents.length] ?? accents[0] ?? ''
       item.append(swatch, document.createTextNode(series.label))

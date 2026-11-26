@@ -23,8 +23,10 @@ function discreteOutcomes(law: DiscreteFitLaw): readonly number[] {
   if (law.kind === 'probability-table') {
     return law.parameters.values
   }
+
   const lower = law.quantile(Probability.make(0.0005))
   const upper = law.quantile(Probability.make(0.9995))
+
   return Array.from({ length: upper - lower + 1 }, (_, i) => lower + i)
 }
 
@@ -32,31 +34,39 @@ function discreteBins(reference: DiscreteFitLaw) {
   const outcomes = discreteOutcomes(reference)
   const cutoffs: number[] = []
   const probabilities: Probability[] = []
+
   let pending: number = reference.cumulativeProbability(outcomes[0] - 1)
+
   for (const value of outcomes) {
     pending += reference.probability(value)
     const upperTail = reference.survivalProbability(value)
+
     if (pending * SAMPLE_SIZE >= MINIMUM_EXPECTED_COUNT && upperTail * SAMPLE_SIZE >= MINIMUM_EXPECTED_COUNT) {
       cutoffs.push(value)
       probabilities.push(Probability.make(pending))
       pending = 0
     }
   }
+
   probabilities.push(reference.survivalProbability(cutoffs.at(-1) ?? -Infinity))
   return { cutoffs, probabilities }
 }
 
 function drawSample(law: CumulativeDistribution): Float64Array {
   const random = splitmix32(SAMPLER_FIT_SEED)
+
   return Float64Array.from({ length: SAMPLE_SIZE }, () => law.draw(random))
 }
 
 function countsAtCutoffs(draws: Float64Array, cutoffs: readonly number[]): Uint32Array {
   const counts = new Uint32Array(cutoffs.length + 1)
+
   for (const value of draws) {
     const index = cutoffs.findIndex((cutoff) => value <= cutoff)
+
     counts[index === -1 ? cutoffs.length : index] += 1
   }
+
   return counts
 }
 
@@ -67,6 +77,7 @@ function discreteControlPValueBound(
 ): number {
   let cumulative = 0
   let statistic = 0
+
   for (let i = 0; i < cutoffs.length; i += 1) {
     cumulative += probabilities[i]
     const gap = Math.abs(shifted.cumulativeProbability(cutoffs[i]) - cumulative)
@@ -74,7 +85,9 @@ function discreteControlPValueBound(
 
     statistic = Math.max(statistic, (SAMPLE_SIZE * discrepancy ** 2) / (cumulative * (1 - cumulative)))
   }
+
   const degreesOfFreedom = cutoffs.length
+
   if (statistic <= degreesOfFreedom) {
     return 1
   }
@@ -87,6 +100,7 @@ function discreteFit(reference: DiscreteFitLaw, shifted: CumulativeDistribution)
   const { cutoffs, probabilities } = discreteBins(reference)
   const fit = (law: CumulativeDistribution) =>
     chiSquaredGoodnessOfFitTest(countsAtCutoffs(drawSample(law), cutoffs), probabilities)
+
   return {
     actual: fit(reference),
     control: fit(shifted),
@@ -96,11 +110,14 @@ function discreteFit(reference: DiscreteFitLaw, shifted: CumulativeDistribution)
 
 function continuousFit(reference: ContinuousDistribution, shifted: CumulativeDistribution) {
   let discrepancy = 0
+
   for (const probability of CONTINUOUS_PROBES) {
     const cutoff = reference.quantile(probability)
     const gap = Math.abs(shifted.cumulativeProbability(cutoff) - reference.cumulativeProbability(cutoff))
+
     discrepancy = Math.max(discrepancy, gap - CONTROL_MARGIN)
   }
+
   return {
     actual: kolmogorovSmirnovTest(drawSample(reference), reference),
     control: kolmogorovSmirnovTest(drawSample(shifted), reference),

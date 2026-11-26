@@ -18,12 +18,16 @@ export function signDocuments(
   const { signatureSize } = emptySignature
   const wordsPerDocument = 2 * signatureSize
   const words = new Uint32Array(windowIds.length * wordsPerDocument)
+
   for (let document = 0; document < windowIds.length; document += 1) {
     const signature = emptySignature.reduce(signatureSize)
+
     for (const id of windowIds[document]) {
       signature.update(id)
     }
+
     words.set(signature.snapshot(), document * wordsPerDocument)
   }
+
   return { documentCount: windowIds.length, signatureSize, words }
 }

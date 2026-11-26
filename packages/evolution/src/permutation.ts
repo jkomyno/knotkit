@@ -43,6 +43,7 @@ export function orderCrossover<T>(
   assertCut(cut, first.length)
 
   const [cutStart, cutEnd] = cut
+
   return [orderCrossoverChild(first, second, cutStart, cutEnd), orderCrossoverChild(second, first, cutStart, cutEnd)]
 }
 
@@ -59,6 +60,7 @@ export function swapMutation<T>(values: readonly T[], first: number, second: num
   assertIndex(second, values.length)
 
   const result = [...values]
+
   result[first] = values[second]
   result[second] = values[first]
 
@@ -79,6 +81,7 @@ export function rotateLeftMutation<T>(values: readonly T[], first: number, secon
   assertAscendingIndices(first, second)
 
   const segment = values.slice(first, second + 1)
+
   return [...values.slice(0, first), ...segment.slice(1), ...segment.slice(0, 1), ...values.slice(second + 1)]
 }
 
@@ -96,6 +99,7 @@ export function rotateRightMutation<T>(values: readonly T[], first: number, seco
   assertAscendingIndices(first, second)
 
   const segment = values.slice(first, second + 1)
+
   return [...values.slice(0, first), ...segment.slice(-1), ...segment.slice(0, -1), ...values.slice(second + 1)]
 }
 

@@ -16,6 +16,7 @@ import { assertStreamCapacity } from './validation'
  */
 export function reservoirCore<T>(random: RandomSource, capacity: number, startingCount: number): ReservoirSampler<T> {
   const slots: T[] = []
+
   let seen = startingCount
 
   // Assert, draw, then commit. Nothing is written until the draw the value

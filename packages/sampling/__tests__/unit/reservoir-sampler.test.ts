@@ -15,6 +15,7 @@ interface CountingSource {
 
 function countingSource(draws: readonly number[]): CountingSource {
   const scripted = sourceFromDraws(draws)
+
   let calls = 0
 
   return {
@@ -80,9 +81,11 @@ describe('reservoirSampler', () => {
   it('returns a fresh snapshot on every call without drawing or advancing the count', () => {
     const source = countingSource([])
     const sampler = reservoirSampler<string>(source.random, 2)
+
     sampler.addAll(['a', 'b'])
 
     const first = sampler.snapshot()
+
     mutable(first).push('c')
 
     expect(sampler.snapshot()).toEqual(['a', 'b'])
@@ -135,6 +138,7 @@ describe('reservoirSampler distribution', () => {
         for (const draws of sequences) {
           const label = `${context}, draws [${draws.join(', ')}]`
           const sampler = reservoirSampler<number>(sourceFromDraws(draws), capacity)
+
           sampler.addAll(values)
 
           const snapshot = sampler.snapshot()
@@ -157,6 +161,7 @@ describe('reservoirSampler distribution', () => {
           }
 
           const subsetKey = [...distinct].toSorted((left, right) => left - right).join(',')
+
           subsetCounts.set(subsetKey, (subsetCounts.get(subsetKey) ?? 0) + 1)
         }
 
@@ -228,9 +233,11 @@ describe('reservoirSampler properties', () => {
         }
 
         const bulk = reservoirSampler<number>(splitmix32(seed), capacity)
+
         bulk.addAll(values)
 
         const lazy = reservoirSampler<number>(splitmix32(seed), capacity)
+
         lazy.addAll(
           (function* yieldEach(): Generator<number> {
             for (const value of values) {
@@ -309,7 +316,6 @@ describe('reservoirSampler model', () => {
     },
     toString: () => `add(${value})`,
   })
-
   const addAllCommand = (values: readonly number[]): fc.Command<ReservoirModel, Real> => ({
     check: () => true,
     run: (model, real) => {
@@ -319,7 +325,6 @@ describe('reservoirSampler model', () => {
     },
     toString: () => `addAll([${values.join(', ')}])`,
   })
-
   const snapshotCommand = (): fc.Command<ReservoirModel, Real> => ({
     check: () => true,
     run: (model, real) => {
@@ -331,7 +336,6 @@ describe('reservoirSampler model', () => {
     },
     toString: () => 'snapshot()',
   })
-
   const seenCountCommand = (): fc.Command<ReservoirModel, Real> => ({
     check: () => true,
     run: (model, real) => {
@@ -339,7 +343,6 @@ describe('reservoirSampler model', () => {
     },
     toString: () => 'seenCount()',
   })
-
   const commandsArb = fc.commands<ReservoirModel, Real>(
     [
       fc.integer().map(addCommand),
@@ -349,7 +352,6 @@ describe('reservoirSampler model', () => {
     ],
     { size: '+1' },
   )
-
   const drawsArb = fc.array(fc.integer({ min: 0, max: 0xffff_ffff }), { minLength: 128, maxLength: 256 })
 
   test('follows the full-history reference model across generated operation sequences', () => {

@@ -17,6 +17,7 @@ export function countMinSketchModel(width: number, depth: number): CountMinSketc
 
 export function modelCountMinRowSeeds(seed: bigint, depth: number): bigint[] {
   const seeds: bigint[] = []
+
   let state = (seed ^ COUNT_MIN_DOMAIN) & UINT64_MASK
 
   for (let row = 0; row < depth; row += 1) {
@@ -36,19 +37,25 @@ export function modelUpdateUint32(model: CountMinSketchModel, value: number, wei
   }
 
   const columns = modelColumns(value, model.width, model.depth, seed)
+
   for (let row = 0; row < model.depth; row += 1) {
     const index = row * model.width + columns[row]
+
     model.counters[index] += weight
   }
+
   model.totalWeight += weight
 }
 
 export function modelEstimateUint32(model: CountMinSketchModel, value: number, seed: bigint): number {
   const columns = modelColumns(value, model.width, model.depth, seed)
+
   let estimate = Number.POSITIVE_INFINITY
+
   for (let row = 0; row < model.depth; row += 1) {
     estimate = Math.min(estimate, model.counters[row * model.width + columns[row]])
   }
+
   return estimate
 }
 
@@ -56,6 +63,7 @@ export function modelMergeCountMin(target: CountMinSketchModel, source: CountMin
   for (let index = 0; index < target.counters.length; index += 1) {
     target.counters[index] += source.counters[index]
   }
+
   target.totalWeight += source.totalWeight
 }
 
@@ -72,6 +80,7 @@ export function modelReduceCountMin(
         source.counters[row * source.width + sourceColumn]
     }
   }
+
   target.totalWeight = source.totalWeight
   return target
 }

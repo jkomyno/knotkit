@@ -36,12 +36,14 @@ describe('encodeKeyTuple', () => {
       { kind: 'string', value: 'a' },
       { kind: 'uint32', value: 0 },
     ])
+
     expect(compareBytes(short, long)).toBe(-1)
   })
 
   it('orders a longer descending byte string before its prefix', () => {
     const shorter = encodeKeyTuple([{ kind: 'bytes', value: bytes(1), direction: 'descending' }])
     const longer = encodeKeyTuple([{ kind: 'bytes', value: bytes(1, 0), direction: 'descending' }])
+
     expect(compareBytes(longer, shorter)).toBe(-1)
   })
 
@@ -78,6 +80,7 @@ describe('decodeKeyTuple', () => {
     ]
     const encoded = encodeKeyTuple(parts)
     const key = ViewBytes.from(encoded)
+
     expect(decodeKeyTuple(key)).toEqual(parts)
     expect([...key]).toEqual([...encoded])
   })

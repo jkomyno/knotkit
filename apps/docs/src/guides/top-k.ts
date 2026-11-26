@@ -12,6 +12,7 @@ for (const latency of [120, 45, 300, 87, 210, 95, 410]) {
 }
 
 const top: number[] = []
+
 while (largest.size > 0) {
   top.push(largest.pop())
 }

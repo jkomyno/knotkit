@@ -11,8 +11,10 @@ test('replayTrace (trace = update-heavy, fanout = 4)', async ({ bench }) => {
   const rows = layoutRows(COMPACTION_KINDS, COMPACTION_PRESETS).map(([kind, policy]) =>
     bench(kind, () => {
       const { stats } = replayTrace(policy, geometry, input)
+
       sink[0] = stats.compactedBytes
     }),
   )
+
   await bench.compare(...rows, { iterations: 20, time: 0, warmupIterations: 5, warmupTime: 0 })
 })

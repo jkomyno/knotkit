@@ -5,6 +5,7 @@ export interface Admission {
 
 export function weightInWindow(admissions: readonly Admission[], end: number, windowDuration: number): number {
   const start = end - windowDuration
+
   let weight = 0
 
   for (const admission of admissions) {

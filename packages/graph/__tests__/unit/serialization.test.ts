@@ -18,6 +18,7 @@ const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x47, 0x52)
 
 function run(values: readonly number[]): Uint8Array {
   const bytes = new Uint8Array(values.length * 4)
+
   values.forEach((value, index) => new DataView(bytes.buffer).setUint32(index * 4, value, true))
   return bytes
 }
@@ -33,8 +34,10 @@ function craft(input: {
   readonly header?: Uint8Array
 }): Uint8Array {
   const counts = input.countBytes ?? new Uint8Array(10)
+
   if (input.countBytes === undefined) {
     const view = new DataView(counts.buffer)
+
     view.setUint32(0, input.vertexCount, true)
     view.setUint32(4, input.sources.length, true)
     counts[8] = 4
@@ -43,6 +46,7 @@ function craft(input: {
 
   const deltas = input.sources.map((source, index) => source - (index === 0 ? 0 : input.sources[index - 1]))
   const header = input.header ?? new Uint8Array(8)
+
   if (input.header === undefined) {
     header[0] = input.kindTag ?? 2
     header[1] = input.flags ?? 1
@@ -54,8 +58,10 @@ function craft(input: {
     { tag: 2, bytes: run(deltas) },
     { tag: 3, bytes: run(input.targets) },
   ]
+
   if (input.weights !== undefined) {
     const bytes = new Uint8Array(input.weights.length * 8)
+
     input.weights.forEach((weight, index) => new DataView(bytes.buffer).setFloat64(index * 8, weight, true))
     sections.push({ tag: 4, bytes })
   }
@@ -80,6 +86,7 @@ describe.each(factories)('%s serialization round trip', (kind, create) => {
         fc.pre(supports(kind, spec))
         const original = build(create, spec)
         const bytes = serializeGraph(original, { integrity })
+
         expectSameGraph(deserializeGraph(bytes), original)
         expect(serializeGraph(deserializeGraph(bytes), { integrity })).toStrictEqual(bytes)
       }),
@@ -89,6 +96,7 @@ describe.each(factories)('%s serialization round trip', (kind, create) => {
   it('restores an empty graph and a graph of isolated vertices', () => {
     for (const vertexCount of [0, 1_000]) {
       const original = create({ vertexCount, directed: false, weighted: true })
+
       expectSameGraph(deserializeGraph(serializeGraph(original)), original)
     }
   })
@@ -109,12 +117,14 @@ describe('serializeGraph', () => {
         [0, 2, 0],
       ],
     })
+
     expectSameGraph(deserializeGraph(serializeGraph(original)), original)
   })
 
   it('refuses anything this package did not produce', () => {
     const board = gridAdjacency({ rows: 2, columns: 2 })
     const handBuilt = { ...compressedSparseRowGraph({ vertexCount: 1, directed: true, weighted: false }) }
+
     expect(captureError(() => serializeGraph(board as unknown as Graph))).toEqual(invalidInput('FOREIGN_GRAPH'))
     expect(captureError(() => serializeGraph(handBuilt))).toEqual(invalidInput('FOREIGN_GRAPH'))
   })
@@ -125,6 +135,7 @@ describe('serializeGraph', () => {
       directed: true,
       weighted: false,
     })
+
     expect(captureError(() => serializeGraph(graph))).toEqual(invalidInput('SERIALIZATION_LIMIT_EXCEEDED'))
   })
 })
@@ -133,11 +144,14 @@ describe('deserializeGraph', () => {
   it('gives back the mutators of an adjacency list once kind narrows the result', () => {
     const original = adjacencyListGraph({ vertexCount: 2, directed: true, weighted: false, edges: [[0, 1]] })
     const restored = deserializeGraph(serializeGraph(original))
+
     expectTypeOf(restored).toEqualTypeOf<Graph>()
     expect(restored.kind).toBe('adjacency-list')
+
     if (restored.kind !== 'adjacency-list') {
       return
     }
+
     expectTypeOf(restored).toEqualTypeOf<MutableGraph>()
     expect(restored.addVertex()).toBe(2)
     expect(restored.addEdge(1, 2)).toBe(true)
@@ -150,12 +164,14 @@ describe('deserializeGraph', () => {
 
   it('accepts a hand-crafted canonical artifact', () => {
     const graph = deserializeGraph(craft({ vertexCount: 3, sources: [0, 0, 2], targets: [1, 2, 0] }))
+
     expect(graph.kind).toBe('compressed-sparse-row')
     expect([...graph.neighbors(0)]).toStrictEqual([1, 2])
   })
 
   it('refuses a vertex count past the decode budget before allocating', () => {
     const bytes = craft({ vertexCount: GRAPH_MAX_DECODE_VERTICES + 1, sources: [], targets: [] })
+
     expect(bytes.byteLength).toBeLessThan(100)
     expect(captureError(() => deserializeGraph(bytes))).toEqual(parseFailure('DECODE_BUDGET_EXCEEDED'))
   })
@@ -187,8 +203,8 @@ describe('deserializeGraph', () => {
       ['INVALID_SECTION_GEOMETRY', craft({ flags: 1 | 2, vertexCount: 2, sources: [0], targets: [1] })],
       ['INVALID_SECTION_GEOMETRY', craft({ vertexCount: 2, sources: [0], targets: [1], weights: [1] })],
     ]
-
     const widthless = new Uint8Array(10)
+
     new DataView(widthless.buffer).setUint32(0, 2, true)
     widthless[8] = 3
     widthless[9] = 4

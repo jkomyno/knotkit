@@ -40,6 +40,7 @@ function applyStep(
 ): [actual: unknown, expected: unknown] {
   if (step.type === 'addVertex') {
     const expected = model.vertexCount
+
     model.out.push([])
     model.into.push([])
     model.vertexCount += 1
@@ -48,14 +49,17 @@ function applyStep(
 
   const from = step.from % model.vertexCount
   const to = step.to % model.vertexCount
+
   if (step.type === 'deleteEdge') {
     return [graph.deleteEdge(from, to), modelDeleteEdge(model, from, to)]
   }
 
   const actual = attempt(() => graph.addEdge(from, to, flags.weighted ? step.weight : undefined))
+
   if (from === to && !flags.selfLoops) {
     return [actual, 'SELF_LOOP']
   }
+
   return [actual, modelAddEdge(model, from, to, flags.weighted ? step.weight : 1)]
 }
 
@@ -63,20 +67,24 @@ function expectModel(graph: MutableGraph, model: GraphModel): void {
   expect(graph.vertexCount).toBe(model.vertexCount)
   expect(graph.edgeCount).toBe(model.edgeCount)
   expect(edgeTuples(graph)).toStrictEqual(modelEdges(model))
+
   for (let vertex = 0; vertex < model.vertexCount; vertex += 1) {
     const row = model.out[vertex]
     const predecessors = modelPredecessors(model, vertex)
+
     expect(walked(graph.forEachNeighbor, vertex)).toStrictEqual(row)
     expect(walked(graph.forEachPredecessor, vertex)).toStrictEqual(predecessors)
     expect([...graph.neighbors(vertex)]).toStrictEqual(row.map(([neighbor]) => neighbor))
     expect(graph.outDegree(vertex)).toBe(row.length)
     expect(graph.inDegree(vertex)).toBe(predecessors.length)
+
     for (let other = 0; other < model.vertexCount; other += 1) {
       expect(graph.hasEdge(vertex, other)).toBe(row.some(([neighbor]) => neighbor === other))
     }
   }
 
   const search = breadthFirstSearch(graph, { sources: [0] })
+
   expect(search).toStrictEqual(breadthFirstSearch(modelAdjacency(model), { sources: [0] }))
 }
 
@@ -185,9 +193,11 @@ describe('adjacencyListGraph', () => {
 
           for (const step of operations) {
             const [actual, expected] = applyStep(graph, model, flags, step)
+
             expect(actual).toEqual(expected)
             expect(graph.edgeCount).toBe(model.edgeCount)
             expect(edgeTuples(graph)).toStrictEqual(modelEdges(model))
+
             for (let vertex = 0; vertex < model.vertexCount; vertex += 1) {
               expect(walked(graph.forEachNeighbor, vertex)).toStrictEqual(model.out[vertex])
               expect(walked(graph.forEachPredecessor, vertex)).toStrictEqual(modelPredecessors(model, vertex))
@@ -195,6 +205,7 @@ describe('adjacencyListGraph', () => {
           }
 
           const rebuilt = compressedSparseRowGraph({ ...flags, vertexCount: graph.vertexCount, edges: graph.edges() })
+
           expect(rebuilt.edges()).toStrictEqual(graph.edges())
         },
       ),
@@ -223,6 +234,7 @@ describe('adjacencyListGraph', () => {
       ]
 
       let step = 0
+
       for (const [steps, deleteOdds] of phases) {
         for (let index = 0; index < steps; index += 1) {
           const draw = uniformInt(random, 10)
@@ -233,10 +245,13 @@ describe('adjacencyListGraph', () => {
                 ? { type: 'addVertex' }
                 : { type: 'addEdge', from: pick(), to: pick(), weight: uniformInt(random, 4) }
           const [actual, expected] = applyStep(graph, model, flags, next)
+
           expect(actual, `seed ${seed}, step ${step}`).toEqual(expected)
+
           if (step % 100 === 0) {
             expectModel(graph, model)
           }
+
           step += 1
         }
 
@@ -248,6 +263,7 @@ describe('adjacencyListGraph', () => {
 
   it('stays equivalent to the model after long runs of additions and then deletions', () => {
     const pair = fc.record({ from: fc.nat(), to: fc.nat(), weight: fc.integer({ min: 0, max: 3 }) })
+
     fc.assert(
       fc.property(
         fc.record({
@@ -262,14 +278,18 @@ describe('adjacencyListGraph', () => {
         (flags, additions, deletions) => {
           const graph = adjacencyListGraph(flags)
           const model = emptyModel({ ...flags, edges: [] })
+
           for (const { from, to, weight } of additions) {
             const [actual, expected] = applyStep(graph, model, flags, { type: 'addEdge', from, to, weight })
+
             expect(actual).toEqual(expected)
           }
 
           expectModel(graph, model)
+
           for (const { from, to } of deletions) {
             const [actual, expected] = applyStep(graph, model, flags, { type: 'deleteEdge', from, to })
+
             expect(actual).toEqual(expected)
           }
 

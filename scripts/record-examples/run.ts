@@ -74,9 +74,11 @@ function describeError(error: unknown): string {
   if (error instanceof assert.AssertionError) {
     return error.message
   }
+
   if (error instanceof Error) {
     return `${error.name}: ${error.message}`
   }
+
   return String(error)
 }
 
@@ -106,6 +108,7 @@ for (const recordPath of recordPaths) {
   const directory = recordPath.split('/')[0] ?? ''
   const record: CapabilityRecord = JSON.parse(readFileSync(join(packagesRoot, recordPath), 'utf8'))
   const required = REQUIRED_MODULES.includes(directory)
+
   let covered = 0
 
   records += 1
@@ -124,6 +127,7 @@ for (const recordPath of recordPaths) {
       } else if (required) {
         failures.push(`${key}: no example, and ${record.module} is in REQUIRED_MODULES`)
       }
+
       continue
     }
 
@@ -136,6 +140,7 @@ for (const recordPath of recordPaths) {
     try {
       const run = await loadExample(join(packagesRoot, directory, example.file))
       const actual = await run()
+
       assert.deepStrictEqual(
         await run(),
         actual,
@@ -173,9 +178,11 @@ const coverage =
 
 if (failures.length > 0) {
   console.error(`Record examples failed ${String(failures.length)} check(s):\n`)
+
   for (const failure of failures) {
     console.error(`  - ${failure}`)
   }
+
   console.error(`\n${coverage}`)
   process.exit(1)
 }

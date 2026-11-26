@@ -16,6 +16,7 @@ export interface Fixture {
 function load(): Corpus {
   const text = simulateCorpus(spec)
   const reads = parseFastq(text)
+
   return { text, reads, genes: Uint32Array.from(reads, (read) => geneOf(read.name)) }
 }
 

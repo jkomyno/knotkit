@@ -24,6 +24,7 @@ function countMinData(sketch: object): CountMinSketchData {
 
 function snapshot(sketch: object): { readonly counters: Uint32Array; readonly totalWeight: number } {
   const data = countMinData(sketch)
+
   return { counters: data.counters.slice(), totalWeight: data.totalWeight }
 }
 
@@ -46,6 +47,7 @@ describe('Count-Min sketch', () => {
     expect(sketch.confidence).toBe(1 - Math.exp(-sketch.depth))
 
     const depthSeven = stringCountMinSketch({ epsilon: Math.E / 64, confidence: 1 - Math.exp(-7) })
+
     expect(depthSeven).toMatchObject({ width: 64, depth: 7 })
   })
 
@@ -53,11 +55,13 @@ describe('Count-Min sketch', () => {
     for (const epsilon of [0, 1, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(() => stringCountMinSketch({ epsilon })).toThrow(expect.objectContaining({ code: 'INVALID_PROBABILITY' }))
     }
+
     for (const confidence of [0, 1, Number.NaN]) {
       expect(() => stringCountMinSketch({ confidence })).toThrow(
         expect.objectContaining({ code: 'INVALID_PROBABILITY' }),
       )
     }
+
     expect(() => stringCountMinSketch({ confidence: 1 - Math.exp(-33) })).toThrow(
       expect.objectContaining({ code: 'INVALID_DIMENSION' }),
     )
@@ -84,6 +88,7 @@ describe('Count-Min sketch', () => {
 
     expect(countMinData(sketch).counters).toEqual(Uint32Array.from(model.counters))
     expect(sketch.totalWeight).toBe(model.totalWeight)
+
     for (const value of [0, 7, 11, 0xffff_ffff]) {
       expect(sketch.estimate(value)).toBe(modelEstimateUint32(model, value, seed))
     }
@@ -127,10 +132,12 @@ describe('Count-Min sketch', () => {
     const before = snapshot(sketch)
 
     expect(() => sketch.update(-1, 0)).not.toThrow()
+
     for (const weight of [-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY, 0x1_0000_0000, Number.MAX_SAFE_INTEGER + 1]) {
       expect(() => sketch.update(-1, weight)).toThrow(expect.objectContaining({ code: 'INVALID_WEIGHT' }))
       expect(snapshot(sketch)).toEqual(before)
     }
+
     expect(snapshot(sketch)).toEqual(before)
   })
 
@@ -142,6 +149,7 @@ describe('Count-Min sketch', () => {
     expect(sketch.totalWeight).toBe(UINT32_MAX)
     expect(sketch.estimate(7)).toBe(UINT32_MAX)
     const before = snapshot(sketch)
+
     expect(() => sketch.update(7)).toThrow(expect.objectContaining({ code: 'CAPACITY_EXCEEDED' }))
     expect(snapshot(sketch)).toEqual(before)
   })
@@ -156,12 +164,15 @@ describe('Count-Min sketch', () => {
 
     for (const [sketch, invalid] of cases) {
       const before = snapshot(sketch)
+
       let thrown: unknown
+
       try {
         ;(sketch.update as (value: unknown) => void)(invalid)
       } catch (error) {
         thrown = error
       }
+
       expect(thrown).toBeInstanceOf(HashInvalidInputError)
       expect(thrown).toMatchObject({ moduleName: 'knotkit/hash' })
       expect(snapshot(sketch)).toEqual(before)
@@ -180,6 +191,7 @@ describe('Count-Min sketch', () => {
       left.update(value, weight)
       fresh.update(value, weight)
     }
+
     for (const [value, weight] of [
       ['b', 5],
       ['c', 7],
@@ -189,11 +201,13 @@ describe('Count-Min sketch', () => {
     }
 
     const rightBefore = snapshot(right)
+
     left.merge(right)
     expect(snapshot(left)).toEqual(snapshot(fresh))
     expect(snapshot(right)).toEqual(rightBefore)
 
     const beforeSelfMerge = snapshot(left)
+
     left.merge(left)
     expect(left.totalWeight).toBe(beforeSelfMerge.totalWeight * 2)
     expect(countMinData(left).counters).toEqual(Uint32Array.from(beforeSelfMerge.counters, (value) => value * 2))
@@ -207,6 +221,7 @@ describe('Count-Min sketch', () => {
 
     for (let value = 0; value < 500; value += 1) {
       const weight = (value % 7) + 1
+
       source.update(value, weight)
       freshTarget.update(value, weight)
       modelUpdateUint32(model, value, weight, seed)
@@ -225,15 +240,18 @@ describe('Count-Min sketch', () => {
     expect(Array.from(countMinData(reduced).counters).every((counter) => counter <= reduced.totalWeight)).toBe(true)
 
     const independentTarget = uint32CountMinSketch({ epsilon: 0.2, confidence: 0.9, seed })
+
     expect(() => reduced.merge(independentTarget)).not.toThrow()
   })
 
   it('rejects invalid reductions and compatibility mismatches atomically', () => {
     const receiver = stringCountMinSketch({ epsilon: 0.05, confidence: 0.99, seed: 1n })
+
     receiver.update('receiver', 3)
     const before = snapshot(receiver)
     const scheduleMismatch = stringCountMinSketch({ epsilon: 0.05, confidence: 0.99, seed: 1n })
     const scheduleMismatchState = readInternalState(scheduleMismatch, 'count-min-sketch')
+
     ;(scheduleMismatchState as { identity: typeof scheduleMismatchState.identity }).identity = Object.freeze({
       ...scheduleMismatchState.identity,
       seedSchedule: Object.freeze({ kind: 'single', version: 1 }),
@@ -265,50 +283,63 @@ describe('Count-Min sketch', () => {
     expect(() => receiver.merge(candidates[1] as unknown as typeof receiver)).toThrow(
       expect.objectContaining({ code: 'WRONG_FAMILY' }),
     )
+
     for (const candidate of candidates.slice(2)) {
       const candidateBefore = snapshot(candidate)
+
       expect(() => receiver.merge(candidate as typeof receiver)).toThrow(
         expect.objectContaining({ code: 'INCOMPATIBLE_SKETCH' }),
       )
       expect(snapshot(candidate)).toEqual(candidateBefore)
     }
+
     expect(snapshot(receiver)).toEqual(before)
   })
 
   it('rejects total, destination-counter, merge, and self-merge overflow atomically', () => {
     const updateTotal = uint32CountMinSketch({ epsilon: 0.1 })
+
     countMinData(updateTotal).totalWeight = UINT32_MAX
     const updateTotalBefore = snapshot(updateTotal)
+
     expect(() => updateTotal.update(1)).toThrow(expect.objectContaining({ code: 'CAPACITY_EXCEEDED' }))
     expect(snapshot(updateTotal)).toEqual(updateTotalBefore)
 
     const updateCounter = uint32CountMinSketch({ epsilon: 0.1 })
+
     countMinData(updateCounter).counters.fill(UINT32_MAX)
     const updateCounterBefore = snapshot(updateCounter)
+
     expect(() => updateCounter.update(1)).toThrow(expect.objectContaining({ code: 'COUNTER_OVERFLOW' }))
     expect(snapshot(updateCounter)).toEqual(updateCounterBefore)
 
     const mergeReceiver = uint32CountMinSketch({ epsilon: 0.1 })
     const mergeSource = uint32CountMinSketch({ epsilon: 0.1 })
+
     mergeSource.update(1)
     countMinData(mergeReceiver).totalWeight = UINT32_MAX
     const mergeReceiverBefore = snapshot(mergeReceiver)
     const mergeSourceBefore = snapshot(mergeSource)
+
     expect(() => mergeReceiver.merge(mergeSource)).toThrow(expect.objectContaining({ code: 'CAPACITY_EXCEEDED' }))
     expect(snapshot(mergeReceiver)).toEqual(mergeReceiverBefore)
     expect(snapshot(mergeSource)).toEqual(mergeSourceBefore)
 
     const mergeCounter = uint32CountMinSketch({ epsilon: 0.1 })
+
     countMinData(mergeCounter).counters.fill(UINT32_MAX)
     const mergeCounterBefore = snapshot(mergeCounter)
+
     expect(() => mergeCounter.merge(mergeSource)).toThrow(expect.objectContaining({ code: 'COUNTER_OVERFLOW' }))
     expect(snapshot(mergeCounter)).toEqual(mergeCounterBefore)
     expect(snapshot(mergeSource)).toEqual(mergeSourceBefore)
 
     const self = uint32CountMinSketch({ epsilon: 0.1 })
+
     self.update(1)
     countMinData(self).totalWeight = Math.floor(UINT32_MAX / 2) + 1
     const selfBefore = snapshot(self)
+
     expect(() => self.merge(self)).toThrow(expect.objectContaining({ code: 'CAPACITY_EXCEEDED' }))
     expect(snapshot(self)).toEqual(selfBefore)
   })
@@ -332,16 +363,20 @@ describe('Count-Min sketch', () => {
 
     for (let index = 0; index < 20_000; index += 1) {
       const value = distribution === 'skewed' ? (index % 10 === 0 ? index % 1_000 : index % 8) : index % 1_000
+
       sketch.update(value)
       exact.set(value, (exact.get(value) ?? 0) + 1)
     }
 
     let observedMaximum = 0
+
     for (const [value, frequency] of exact) {
       const overestimate = sketch.estimate(value) - frequency
+
       expect(overestimate).toBeGreaterThanOrEqual(0)
       observedMaximum = Math.max(observedMaximum, overestimate)
     }
+
     expect(observedMaximum).toBeLessThanOrEqual(Math.ceil(sketch.epsilon * sketch.totalWeight))
   })
 })

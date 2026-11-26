@@ -20,11 +20,13 @@ export function augmentedRedBlackIntervalIndex<K, V>(
 ): IntervalIndex<K, V> {
   const tree = augmentedRedBlackTree<K, V>(order)
   const nodes = new Map<number, IntervalNode<K, V>>()
+
   let nextId = 0
   let revision = 0
 
   function add(start: K, end: K, value: V): number {
     const entry = createEntry(order, nextId, start, end, value)
+
     nextId++
     nodes.set(entry.id, tree.add(entry))
     revision++
@@ -33,9 +35,11 @@ export function augmentedRedBlackIntervalIndex<K, V>(
 
   function deleteId(id: number): boolean {
     const node = nodes.get(id)
+
     if (!node) {
       return false
     }
+
     nodes.delete(id)
     tree.delete(node)
     revision++
@@ -47,32 +51,41 @@ export function augmentedRedBlackIntervalIndex<K, V>(
   function walk(bounds: readonly [start: K, end: K] | undefined): IterableIterator<IntervalEntry<K, V>> {
     const expected = revision
     const stack: IntervalNode<K, V>[] = []
+
     function descend(from: IntervalNode<K, V> | null): void {
       for (let node = from; node; node = node.left) {
         if (bounds && order(node.maxEnd, bounds[0]) < 0) {
           return
         }
+
         stack.push(node)
       }
     }
+
     descend(tree.root())
+
     function* steps(): IterableIterator<IntervalEntry<K, V>> {
       while (true) {
         assertUnmodified(expected, revision)
         const node = stack.pop()
+
         if (!node) {
           return
         }
+
         if (bounds && order(node.entry.start, bounds[1]) > 0) {
           stack.length = 0
           return
         }
+
         descend(node.right)
+
         if (!bounds || order(bounds[0], node.entry.end) <= 0) {
           yield node.entry
         }
       }
     }
+
     return steps()
   }
 
@@ -106,6 +119,7 @@ export function augmentedRedBlackIntervalIndex<K, V>(
       if (nodes.size === 0) {
         return
       }
+
       nodes.clear()
       tree.clear()
       revision++

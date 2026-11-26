@@ -13,14 +13,18 @@ describe('buildVamana', () => {
         (vectors, degree) => {
           const opts = { degree, buildWidth: Math.max(degree, 10), alpha: 1.2, seed: 173 }
           const built = buildVamana(vectors, opts)
+
           expect(built).toEqual(buildVamana(vectors, opts))
           const reachable = new Set([built.entry])
+
           for (const id of reachable) {
             for (const neighbor of built.graph[id]) {
               reachable.add(neighbor)
             }
           }
+
           expect(reachable.size).toBe(vectors.length)
+
           for (const [id, list] of built.graph.entries()) {
             expect(new Set(list).size).toBe(list.length)
             expect(list.length).toBeLessThanOrEqual(degree)

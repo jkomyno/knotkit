@@ -21,6 +21,7 @@ function perKind<T>(project: (kind: CacheKind) => T): Record<CacheKind, T> {
 function replayEveryKind(trace: Trace, capacity: number): Record<CacheKind, Replayed> {
   return perKind((kind) => {
     const cache = __CACHE_LAYOUTS[kind]<number, number>({ capacity })
+
     return { cache, hits: replay(cache, trace) }
   })
 }
@@ -28,11 +29,13 @@ function replayEveryKind(trace: Trace, capacity: number): Record<CacheKind, Repl
 function residentPerKind(replayed: Record<CacheKind, Replayed>, count: number): Record<CacheKind, number> {
   return perKind((kind) => {
     let resident = 0
+
     for (let key = 0; key < count; key += 1) {
       if (replayed[kind].cache.has(key)) {
         resident += 1
       }
     }
+
     return resident
   })
 }

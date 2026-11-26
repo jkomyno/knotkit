@@ -12,6 +12,7 @@ async function* delayed<A>(items: readonly A[], delays: readonly number[]): Asyn
     for (let tick = 0; tick < (delays[index % Math.max(delays.length, 1)] ?? 0); tick += 1) {
       await Promise.resolve()
     }
+
     if (index < items.length) {
       yield items[index]!
     }
@@ -22,9 +23,11 @@ function shape<A>(items: readonly A[], kind: Shape, delays: readonly number[]): 
   if (kind === 'sync') {
     return items
   }
+
   if (kind === 'async') {
     return delayed(items, [])
   }
+
   return delayed(items, delays)
 }
 
@@ -50,11 +53,12 @@ describe('mergeSortedAsync', () => {
             keys.toSorted(keyOrder).map((key, offset) => ({ key, source, offset })),
           )
           const sources = sorted.map((items, index) => shape(items, inputs[index]!.kind, inputs[index]!.delays))
-
           const output: Item[] = []
+
           for await (const item of mergeSortedAsync(order, sources)) {
             output.push(item)
           }
+
           expect(output).toEqual(Array.from(mergeSorted(order, sorted)))
         },
       ),
@@ -81,9 +85,11 @@ describe('mergeSortedAsync', () => {
                 closes[source]! += 1
               }
             }
+
             if (kind === 'sync') {
               return { [Symbol.iterator]: infinite }
             }
+
             return {
               async *[Symbol.asyncIterator]() {
                 // Closing this generator closes the inner one, whose finally counts the close.
@@ -94,16 +100,19 @@ describe('mergeSortedAsync', () => {
               },
             }
           })
-
           const merged = mergeSortedAsync(numberOrder, sources)
+
           let emitted = 0
+
           while (emitted < prefix) {
             await merged.next()
             emitted += 1
           }
+
           await merged.return()
 
           const totalReads = reads.reduce((sum, count) => sum + count, 0)
+
           expect(totalReads).toBe(prefix === 0 ? 0 : inputs.length + prefix - 1)
           expect(closes).toEqual(inputs.map(() => (prefix === 0 ? 0 : 1)))
         },

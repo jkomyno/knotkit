@@ -166,6 +166,7 @@ export interface Uint64SplitBlockBloomFilter extends SplitBlockBloomFilterMetada
  */
 export function stringSplitBlockBloomFilter(options: SplitBlockBloomFilterOptions): StringSplitBlockBloomFilter {
   const resolved = resolveSplitBlockBloomFilterOptions(options)
+
   return buildSplitBlockBloomFilter('string', resolved)
 }
 
@@ -178,6 +179,7 @@ export function stringSplitBlockBloomFilter(options: SplitBlockBloomFilterOption
  */
 export function bytesSplitBlockBloomFilter(options: SplitBlockBloomFilterOptions): BytesSplitBlockBloomFilter {
   const resolved = resolveSplitBlockBloomFilterOptions(options)
+
   return buildSplitBlockBloomFilter('bytes', resolved)
 }
 
@@ -190,6 +192,7 @@ export function bytesSplitBlockBloomFilter(options: SplitBlockBloomFilterOptions
  */
 export function uint32SplitBlockBloomFilter(options: SplitBlockBloomFilterOptions): Uint32SplitBlockBloomFilter {
   const resolved = resolveSplitBlockBloomFilterOptions(options)
+
   return buildSplitBlockBloomFilter('uint32', resolved)
 }
 
@@ -202,5 +205,6 @@ export function uint32SplitBlockBloomFilter(options: SplitBlockBloomFilterOption
  */
 export function uint64SplitBlockBloomFilter(options: SplitBlockBloomFilterOptions): Uint64SplitBlockBloomFilter {
   const resolved = resolveSplitBlockBloomFilterOptions(options)
+
   return buildSplitBlockBloomFilter('uint64', resolved)
 }

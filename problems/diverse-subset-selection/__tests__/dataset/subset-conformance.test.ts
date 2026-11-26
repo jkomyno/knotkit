@@ -11,6 +11,7 @@ describe('determinant subset conformance', () => {
 
   it('enumerates triples and observes the determinant of a non-orthogonal set', () => {
     const triples = subsetWeights(TRIPLE_CANDIDATES, 3)
+
     expect(BigInt(triples.length)).toBe(binomialCoefficient(TRIPLE_CANDIDATES.length, 3))
     expect(triples.find(({ indices }) => indices.join(',') === '0,1,2')?.weight).toBe(6)
     expect(triples.find(({ indices }) => indices.join(',') === '0,1,3')?.weight).toBe(6)
@@ -19,25 +20,31 @@ describe('determinant subset conformance', () => {
 
   it('maximizes each greedy step on seeded integer fixtures against exact Gram determinants', () => {
     const random = splitmix32(20_261_121)
+
     for (let trial = 0; trial < 32; trial += 1) {
       const candidates: IntegerCandidate[] = [
         { features: [1, 0, 0], quality: 1 },
         { features: [0, 1, 0], quality: 1 },
         { features: [0, 0, 1], quality: 1 },
       ]
+
       for (let index = 0; index < 4; index += 1) {
         const features = [1, uniformInt(random, 9) - 4, uniformInt(random, 9) - 4]
+
         candidates.push({ features, quality: 1 + uniformInt(random, 9) })
       }
 
       const { indices, logDeterminant } = greedyDeterminantSubset(candidates, 3)
+
       let selectedWeight = 1
+
       for (let size = 1; size <= indices.length; size += 1) {
         const selected = indices.slice(0, size)
         const prefix = selected.slice(0, -1)
         const extensions = subsetWeights(candidates, size).filter(({ indices: subset }) =>
           prefix.every((index) => subset.includes(index)),
         )
+
         selectedWeight =
           extensions.find(({ indices: subset }) => selected.every((index) => subset.includes(index)))?.weight ?? 0
 
@@ -46,6 +53,7 @@ describe('determinant subset conformance', () => {
           12,
         )
       }
+
       expect(logDeterminant, `seed 20261121, trial ${trial}`).toBeCloseTo(Math.log(selectedWeight), 12)
     }
   })

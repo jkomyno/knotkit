@@ -133,6 +133,7 @@ for (const { size, options } of CONFIGS) {
     await bench.compare(
       bench('objectDisjointSet', () => {
         const structure = objectDisjointSet(elements)
+
         let merged = 0
 
         for (let index = 0; index < size - 1; index += 1) {
@@ -146,6 +147,7 @@ for (const { size, options } of CONFIGS) {
 
       bench('structOfArraysDisjointSet', () => {
         const structure = structOfArraysDisjointSet(elements)
+
         let merged = 0
 
         for (let index = 0; index < size - 1; index += 1) {
@@ -159,6 +161,7 @@ for (const { size, options } of CONFIGS) {
 
       bench('indexedDisjointSet', () => {
         const structure = indexedDisjointSet(size)
+
         let merged = 0
 
         for (let index = 0; index < size - 1; index += 1) {
@@ -172,6 +175,7 @@ for (const { size, options } of CONFIGS) {
 
       bench('naive Map<T, Set<T>>', () => {
         const structure = naiveDisjointSet(elements)
+
         let merged = 0
 
         for (let index = 0; index < size - 1; index += 1) {
@@ -190,6 +194,7 @@ for (const { size, options } of CONFIGS) {
     await bench.compare(
       bench('objectDisjointSet', () => {
         const structure = objectDisjointSet(elements)
+
         let merged = 0
 
         for (let index = 0; index < size; index += 1) {
@@ -203,6 +208,7 @@ for (const { size, options } of CONFIGS) {
 
       bench('structOfArraysDisjointSet', () => {
         const structure = structOfArraysDisjointSet(elements)
+
         let merged = 0
 
         for (let index = 0; index < size; index += 1) {
@@ -216,6 +222,7 @@ for (const { size, options } of CONFIGS) {
 
       bench('indexedDisjointSet', () => {
         const structure = indexedDisjointSet(size)
+
         let merged = 0
 
         for (let index = 0; index < size; index += 1) {
@@ -229,6 +236,7 @@ for (const { size, options } of CONFIGS) {
 
       bench('naive Map<T, Set<T>>', () => {
         const structure = naiveDisjointSet(elements)
+
         let merged = 0
 
         for (let index = 0; index < size; index += 1) {

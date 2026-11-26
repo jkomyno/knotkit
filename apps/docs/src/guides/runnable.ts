@@ -84,12 +84,13 @@ export function runnable(snippet: string): RunnableSnippet {
       if (line.check === undefined) {
         return line.text
       }
+
       checks += 1
       const { expression, expected, indent } = line.check
+
       return `${indent}__check(${JSON.stringify(expression)}, () => (${expression}), ${expected}, ${JSON.stringify(expected)})`
     })
     .join('\n')
-
   const { outputText } = transpileModule(instrumented, {
     compilerOptions: {
       module: ModuleKind.ESNext,
@@ -128,21 +129,26 @@ export function runnableModule(snippet: string): RunnableSnippet {
       if (line.check !== undefined && isConcreteLiteral(line.check.expected)) {
         checks += 1
         const { expression, expected, indent } = line.check
+
         return `${indent}__check(${JSON.stringify(expression)}, () => (${expression}), ${expected}, ${JSON.stringify(expected)})`
       }
+
       const at = line.text.lastIndexOf(' // ')
+
       if (at !== -1 && !nonExpressionStart.test(line.text)) {
         const code = line.text.slice(0, at)
         const trimmed = code.trim()
+
         if (trimmed !== '' && !opensExpression.test(code) && !trimmed.includes('=')) {
           const indent = /^\s*/.exec(code)?.[0] ?? ''
+
           return `${indent}console.log(${JSON.stringify(`${trimmed}  →`)}, (${trimmed}))`
         }
       }
+
       return line.text
     })
     .join('\n')
-
   const { outputText } = transpileModule(instrumented, {
     compilerOptions: {
       module: ModuleKind.ESNext,

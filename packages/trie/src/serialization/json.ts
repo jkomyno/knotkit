@@ -63,6 +63,7 @@ function jsonSchemasOf() {
   return {
     shell: z.custom<JsonShell>().check((ctx) => {
       const value = ctx.value
+
       if (typeof value === 'function') {
         ctx.issues.push({ code: 'custom', message: 'must be a JSON object', input: value })
       } else if (typeof value !== 'object' || value === null) {
@@ -91,27 +92,37 @@ function parseShell(value: unknown): ParsedShell {
       'deserializeSegmentedTrieJson accepts object projections; use deserializeSegmentedTrie for binary artifacts',
     )
   }
+
   const schemas = (jsonSchemas ??= jsonSchemasOf())
   const shellResult = schemas.shell.safeParse(value)
+
   if (!shellResult.success) {
     const summary = shellResult.error.issues.map((issue) => issue.message).join('\n')
+
     throw new TrieParseError('INVALID_SHAPE', `A serialized segmented trie must be an object: ${summary}`)
   }
+
   const shell = shellResult.data
+
   if (!schemas.schemaVersion.safeParse(shell.schemaVersion).success) {
     throw new TrieParseError(
       'UNSUPPORTED_SCHEMA_VERSION',
       `Unsupported segmented-trie schema version: ${safeString(shell.schemaVersion)}`,
     )
   }
+
   const kind = schemas.kind.safeParse(shell.kind)
+
   if (!kind.success) {
     throw new TrieParseError('UNKNOWN_KIND', `Unknown segmented-trie kind: ${safeString(shell.kind)}`)
   }
+
   const entries = schemas.entries.safeParse(shell.entries)
+
   if (!entries.success) {
     throw new TrieParseError('MISSING_ENTRIES', 'A serialized segmented trie must carry an entries array')
   }
+
   return { kind: kind.data, entries: entries.data }
 }
 
@@ -125,6 +136,7 @@ function parseEntries<V>(
 
   for (let index = 0; index < source.length; index += 1) {
     const entryResult = schemas.entry.safeParse(source[index])
+
     if (!entryResult.success) {
       throw new TrieParseError(
         'INVALID_ENTRY',
@@ -134,13 +146,16 @@ function parseEntries<V>(
 
     const entry = entryResult.data
     const segmentsResult = schemas.segments.safeParse(entry.segments)
+
     if (!segmentsResult.success) {
       throw new TrieParseError(
         'INVALID_SEGMENT',
         `Segment at index ${String(segmentsResult.error.issues[0].path[0])} of serialized entry ${index} is not a string`,
       )
     }
+
     const segments = segmentsResult.data
+
     if (isValue !== undefined && !isValue(entry.value)) {
       throw new TrieParseError('INVALID_VALUE', `Value at index ${index} failed validation`)
     }
@@ -148,12 +163,14 @@ function parseEntries<V>(
     const ownedSegments = segments.slice()
     const canonicalKey = JSON.stringify(ownedSegments)
     const firstIndex = firstIndexOfKey.get(canonicalKey)
+
     if (firstIndex !== undefined) {
       throw new TrieParseError(
         'DUPLICATE_KEY',
         `Serialized entry at index ${index} repeats the key first stored at index ${firstIndex}`,
       )
     }
+
     firstIndexOfKey.set(canonicalKey, index)
     entries[index] = { segments: ownedSegments, value: entry.value as V }
   }
@@ -190,6 +207,7 @@ export function deserializeSegmentedTrieJson<V>(
   options: DeserializeSegmentedTrieJsonOptions<V>,
 ): SegmentedTrie<V>
 export function deserializeSegmentedTrieJson(serialized: unknown): SegmentedTrie<unknown>
+
 export function deserializeSegmentedTrieJson<V>(
   serialized: unknown,
   createOrOptions?: SegmentedTrieFactory | DeserializeSegmentedTrieJsonOptions<V>,
@@ -200,9 +218,11 @@ export function deserializeSegmentedTrieJson<V>(
     // Parsing establishes each key; the values carry the static type claim of
     // `SerializedSegmentedTrie<V>` and stay untouched.
     const entries = parseEntries<V>(shell.entries)
+
     return rebuildSegmentedTrie(shell.kind, entries, createOrOptions, true)
   }
 
   const entries = parseEntries(shell.entries, createOrOptions.isValue)
+
   return rebuildSegmentedTrie(shell.kind, entries, createOrOptions.create, true)
 }

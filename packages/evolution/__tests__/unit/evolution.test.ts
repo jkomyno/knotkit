@@ -24,6 +24,7 @@ describe('evolution', () => {
       [2, 1, 3],
       [1, 5, 0],
     ]
+
     let nextIndex = 0
     const engine = evolution({
       initialPopulation: [4, 2, 3],
@@ -54,6 +55,7 @@ describe('evolution', () => {
     })
 
     const final = engine.step()
+
     expect(populationValues(final)).toEqual([1, 5, 0])
     expect(final).toMatchObject({
       generation: 2,
@@ -77,6 +79,7 @@ describe('evolution', () => {
         { id: 'new-low', score: 2 },
       ],
     ]
+
     let nextIndex = 0
     const engine = evolution({
       initialPopulation: [firstBest, { id: 'second', score: 7 }, { id: 'low', score: 1 }],
@@ -85,13 +88,14 @@ describe('evolution', () => {
       random: () => 0,
       nextPopulation: () => generations[nextIndex++] ?? [],
     })
-
     const initial = engine.snapshot()
+
     expect(initial.generationBest.value).toBe(firstBest)
     expect(initial.best.value).toBe(firstBest)
     expect(initial.worstScore).toBe(1)
 
     const next = engine.step()
+
     expect(next.generationBest.value.id).toBe('later-tie')
     expect(next.best.value).toBe(firstBest)
     expect(next.meanScore).toBe(6.5)
@@ -162,6 +166,7 @@ describe('evolution', () => {
     expect(engine.snapshot().population.every(Object.isFrozen)).toBe(true)
 
     const stepped = engine.step()
+
     next.push(5)
     expect(populationValues(stepped)).toEqual([3, 4])
   })
@@ -169,8 +174,8 @@ describe('evolution', () => {
   it('makes run(n) equal n repeated steps from equivalent sources', () => {
     const viaRun = replayableEvolution(42)
     const viaSteps = replayableEvolution(42)
-
     const runResult = viaRun.run(5)
+
     for (let index = 0; index < 5; index += 1) {
       viaSteps.step()
     }
@@ -202,6 +207,7 @@ describe('evolution', () => {
 
   it.each([-1, 1.5, Number.MAX_SAFE_INTEGER + 1])('rejects generation count %s', (generations) => {
     const engine = replayableEvolution(0)
+
     expect(() => engine.run(generations)).toThrowError(expect.objectContaining({ code: 'INVALID_GENERATION_COUNT' }))
     expect(engine.snapshot().generation).toBe(0)
   })
@@ -224,6 +230,7 @@ describe('evolution', () => {
       random: () => 0,
       nextPopulation: () => [],
     })
+
     expect(() => engine.step()).toThrowError(expect.objectContaining({ code: 'EMPTY_POPULATION' }))
     expect(engine.snapshot().generation).toBe(0)
   })
@@ -261,6 +268,7 @@ describe('evolution', () => {
 
   it('preserves callback exception identity', () => {
     const evaluationFailure = new Error('evaluation failed')
+
     expect(() =>
       evolution({
         initialPopulation: [1],
@@ -283,6 +291,7 @@ describe('evolution', () => {
         throw policyFailure
       },
     })
+
     expect(() => engine.step()).toThrow(policyFailure)
   })
 

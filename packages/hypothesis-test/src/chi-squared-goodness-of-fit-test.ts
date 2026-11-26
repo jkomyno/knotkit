@@ -42,60 +42,78 @@ export function chiSquaredGoodnessOfFitTest(
 ): ChiSquaredGoodnessOfFitTestResult {
   const { estimatedParameterCount = 0, minimumExpectedCount = 0 } = options ?? {}
   const length = observed.length
+
   if (length !== probabilities.length) {
     throw new HypothesisTestInvalidInputError('LENGTH_MISMATCH', 'observed and probabilities must have the same length')
   }
+
   if (!Number.isSafeInteger(length) || length < 2) {
     throw new HypothesisTestInvalidInputError(
       'TOO_FEW_CATEGORIES',
       'category length must be a safe integer of at least two',
     )
   }
+
   assertCount(estimatedParameterCount, 'estimatedParameterCount')
+
   if (!Number.isFinite(minimumExpectedCount) || minimumExpectedCount < 0) {
     throw new HypothesisTestInvalidInputError('INVALID_OPTION', 'minimumExpectedCount must be finite and nonnegative')
   }
 
   const categories: { observed: number; expected: number }[] = []
+
   let total = 0
+
   for (let i = 0; i < length; i += 1) {
     const count = observed[i]
     const probability = probabilities[i]
+
     assertCount(count, `observed[${i}]`)
+
     if (!isProbability(probability)) {
       throw new HypothesisTestInvalidInputError('INVALID_PROBABILITIES', `probabilities[${i}] must lie in [0, 1]`)
     }
+
     total += count
+
     if (count !== 0 || probability !== 0) {
       categories.push({ observed: count, expected: probability })
     }
   }
+
   assertCount(total, 'observed total')
+
   if (total === 0) {
     throw new HypothesisTestInvalidInputError('ZERO_TOTAL_COUNT', 'observations must have a positive total')
   }
+
   if (!isProbabilityVector(probabilities)) {
     throw new HypothesisTestInvalidInputError('INVALID_PROBABILITIES', 'probabilities must sum to one')
   }
+
   for (const category of categories) {
     category.expected *= total
   }
-  const impossibleObservation = categories.some(({ expected }) => expected === 0)
 
+  const impossibleObservation = categories.some(({ expected }) => expected === 0)
   const pooled = poolExpectedCounts(categories, minimumExpectedCount)
   const degreesOfFreedom = pooled.length - 1 - estimatedParameterCount
+
   if (degreesOfFreedom < 1) {
     throw new HypothesisTestInvalidInputError(
       'INVALID_DEGREES_OF_FREEDOM',
       'at least one degree of freedom must remain after pooling and deducting fitted parameters',
     )
   }
+
   const distribution = chiSquaredDistribution({ degreesOfFreedom })
 
   let statistic = impossibleObservation ? Infinity : 0
   let smallestExpectedCount = Infinity
+
   for (const category of pooled) {
     const difference = category.observed - category.expected
+
     statistic += difference * (difference / category.expected)
     smallestExpectedCount = Math.min(smallestExpectedCount, category.expected)
   }

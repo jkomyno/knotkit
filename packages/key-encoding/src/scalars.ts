@@ -31,6 +31,7 @@ import { assertBytes, assertConsumed, decodeStart } from './internal/validation'
 export function encodeUint32Key(value: number): Uint8Array {
   assertUint32(value)
   const bytes = new Uint8Array(4)
+
   writeUint32(bytes, 0, value, ASCENDING_MASK)
   return bytes
 }
@@ -50,6 +51,7 @@ export function encodeUint32Key(value: number): Uint8Array {
 export function decodeUint32Key(bytes: Uint8Array, offset?: number): number {
   const start = decodeStart(bytes, offset)
   const value = readUint32(bytes, start, ASCENDING_MASK)
+
   assertConsumed(bytes, offset, start + 4)
   return value
 }
@@ -62,6 +64,7 @@ export function decodeUint32Key(bytes: Uint8Array, offset?: number): number {
 export function encodeInt32Key(value: number): Uint8Array {
   assertInt32(value)
   const bytes = new Uint8Array(4)
+
   writeInt32(bytes, 0, value, ASCENDING_MASK)
   return bytes
 }
@@ -76,6 +79,7 @@ export function encodeInt32Key(value: number): Uint8Array {
 export function decodeInt32Key(bytes: Uint8Array, offset?: number): number {
   const start = decodeStart(bytes, offset)
   const value = readInt32(bytes, start, ASCENDING_MASK)
+
   assertConsumed(bytes, offset, start + 4)
   return value
 }
@@ -88,6 +92,7 @@ export function decodeInt32Key(bytes: Uint8Array, offset?: number): number {
 export function encodeUint64Key(value: bigint): Uint8Array {
   assertUint64(value)
   const bytes = new Uint8Array(8)
+
   writeUint64(bytes, 0, value, ASCENDING_MASK)
   return bytes
 }
@@ -102,6 +107,7 @@ export function encodeUint64Key(value: bigint): Uint8Array {
 export function decodeUint64Key(bytes: Uint8Array, offset?: number): bigint {
   const start = decodeStart(bytes, offset)
   const value = readUint64(bytes, start, ASCENDING_MASK)
+
   assertConsumed(bytes, offset, start + 8)
   return value
 }
@@ -115,6 +121,7 @@ export function decodeUint64Key(bytes: Uint8Array, offset?: number): bigint {
 export function encodeInt64Key(value: bigint): Uint8Array {
   assertInt64(value)
   const bytes = new Uint8Array(8)
+
   writeInt64(bytes, 0, value, ASCENDING_MASK)
   return bytes
 }
@@ -129,6 +136,7 @@ export function encodeInt64Key(value: bigint): Uint8Array {
 export function decodeInt64Key(bytes: Uint8Array, offset?: number): bigint {
   const start = decodeStart(bytes, offset)
   const value = readInt64(bytes, start, ASCENDING_MASK)
+
   assertConsumed(bytes, offset, start + 8)
   return value
 }
@@ -145,6 +153,7 @@ export function decodeInt64Key(bytes: Uint8Array, offset?: number): bigint {
 export function encodeFloat64Key(value: number): Uint8Array {
   assertFloat64(value)
   const bytes = new Uint8Array(8)
+
   writeFloat64(bytes, 0, value, ASCENDING_MASK)
   return bytes
 }
@@ -160,6 +169,7 @@ export function encodeFloat64Key(value: number): Uint8Array {
 export function decodeFloat64Key(bytes: Uint8Array, offset?: number): number {
   const start = decodeStart(bytes, offset)
   const value = readFloat64(bytes, start, ASCENDING_MASK)
+
   assertConsumed(bytes, offset, start + 8)
   return value
 }
@@ -176,6 +186,7 @@ export function decodeFloat64Key(bytes: Uint8Array, offset?: number): number {
 export function encodeBytesKey(value: Uint8Array): Uint8Array {
   assertBytes(value, 'Byte key')
   const bytes = new Uint8Array(escapedLength(value))
+
   writeEscaped(bytes, 0, value, ASCENDING_MASK)
   return bytes
 }
@@ -190,6 +201,7 @@ export function encodeBytesKey(value: Uint8Array): Uint8Array {
  */
 export function decodeBytesKey(bytes: Uint8Array, offset?: number): readonly [value: Uint8Array, nextOffset: number] {
   const decoded = readEscaped(bytes, decodeStart(bytes, offset), ASCENDING_MASK)
+
   assertConsumed(bytes, offset, decoded[1])
   return decoded
 }
@@ -217,6 +229,7 @@ export function encodeStringKey(value: string): Uint8Array {
  */
 export function decodeStringKey(bytes: Uint8Array, offset?: number): readonly [value: string, nextOffset: number] {
   const [payload, nextOffset] = decodeBytesKey(bytes, offset)
+
   return [decodeUtf8Strict(payload), nextOffset]
 }
 
@@ -232,9 +245,11 @@ export function decodeStringKey(bytes: Uint8Array, offset?: number): readonly [v
 export function invertKeyBytes(bytes: Uint8Array): Uint8Array {
   assertBytes(bytes, 'Key bytes')
   const inverted = new Uint8Array(bytes.byteLength)
+
   for (let index = 0; index < bytes.byteLength; index += 1) {
     inverted[index] = bytes[index] ^ 0xff
   }
+
   return inverted
 }
 
@@ -249,6 +264,7 @@ export function invertKeyBytes(bytes: Uint8Array): Uint8Array {
 export function encodeDescendingBytesKey(value: Uint8Array): Uint8Array {
   assertBytes(value, 'Byte key')
   const bytes = new Uint8Array(escapedLength(value))
+
   writeEscaped(bytes, 0, value, DESCENDING_MASK)
   return bytes
 }
@@ -265,6 +281,7 @@ export function decodeDescendingBytesKey(
   offset?: number,
 ): readonly [value: Uint8Array, nextOffset: number] {
   const decoded = readEscaped(bytes, decodeStart(bytes, offset), DESCENDING_MASK)
+
   assertConsumed(bytes, offset, decoded[1])
   return decoded
 }

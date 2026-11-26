@@ -19,21 +19,28 @@ function load(): Corpus {
   const documents: string[] = []
   const plantedPairs: [left: number, right: number][] = []
   const bases = new Map<string, number>()
+
   for (const line of text.trimEnd().split('\n')) {
     const [name, document] = line.split('\t')
     const index = documents.length
+
     documents.push(document)
 
     const cluster = name.slice(0, name.lastIndexOf('-'))
+
     if (name.endsWith('-base')) {
       bases.set(cluster, index)
     }
+
     const base = bases.get(cluster)
+
     if (name.endsWith('-copy') && base !== undefined) {
       plantedPairs.push([base, index])
     }
   }
+
   const hash = xxh64()
+
   return { text, digest: hash.encodeHex(hash.string(text)), documents, plantedPairs }
 }
 

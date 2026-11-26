@@ -75,9 +75,11 @@ function findCompatibilityMismatch(
   if (left.kind !== right.kind) {
     return 'families'
   }
+
   if (left.scalarKind !== right.scalarKind) {
     return 'scalar kinds'
   }
+
   if (
     left.hash.kind !== right.hash.kind ||
     left.hash.version !== right.hash.version ||
@@ -85,9 +87,11 @@ function findCompatibilityMismatch(
   ) {
     return 'hash identities'
   }
+
   if (left.seedSchedule.kind !== right.seedSchedule.kind || left.seedSchedule.version !== right.seedSchedule.version) {
     return 'seed schedules'
   }
+
   if (!sameEffectiveConfiguration(left.config, right.config)) {
     return 'effective configurations'
   }

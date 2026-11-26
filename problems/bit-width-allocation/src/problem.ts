@@ -10,8 +10,10 @@ function make(bits: number): BitCount {
   if (!Number.isSafeInteger(bits) || bits < 0) {
     throw new BitWidthAllocationInvalidInputError('INVALID_BIT_COUNT', 'Bit count must be a nonnegative safe integer.')
   }
+
   return bits as BitCount
 }
+
 export const BitCount: { readonly make: typeof make } = Object.freeze({ make })
 
 export interface WidthOption {
@@ -48,10 +50,13 @@ export function allocationProblem(layers: readonly Layer[], fixedBits: BitCount)
         'Each layer needs parameters and at least one width.',
       )
     }
+
     const widths = new Set<number>()
+
     let worstLoss = 0
     const choices = options.map(({ width, loss }) => {
       const bits = parameters * width
+
       if (
         !Number.isSafeInteger(width) ||
         width < 1 ||
@@ -65,16 +70,20 @@ export function allocationProblem(layers: readonly Layer[], fixedBits: BitCount)
           'Widths must be distinct positive integers with safe bit costs and finite nonnegative losses.',
         )
       }
+
       widths.add(width)
       worstLoss = Math.max(worstLoss, loss)
       return { width, loss, bits }
     })
+
     maximumLoss += worstLoss
     return choices.toSorted((a, b) => a.width - b.width)
   })
+
   if (!Number.isFinite(maximumLoss)) {
     throw new BitWidthAllocationInvalidInputError('INVALID_LAYER', 'Summed predicted loss must be finite.')
   }
+
   return { [preparedProblem]: true as const, layers: prepared, fixedBits }
 }
 

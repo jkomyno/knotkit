@@ -52,6 +52,7 @@ describe('slidingWindowLogRateLimiter', () => {
           const time = scriptedClock()
           const meter = slidingWindowLogRateLimiter({ capacity, windowDuration, clock: time.clock })
           const reference = referenceSlidingWindowLog(capacity, windowDuration)
+
           let now = 0
 
           for (const step of steps) {
@@ -83,15 +84,16 @@ describe('slidingWindowLogRateLimiter', () => {
   it('holds its pruned state when the clock steps backwards', () => {
     const forwardTime = scriptedClock()
     const forward = slidingWindowLogRateLimiter({ capacity: 2, windowDuration: WINDOW, clock: forwardTime.clock })
+
     forward.take(2)
     forwardTime.advance(WINDOW)
     forward.take(1)
     forwardTime.advance(1)
     forward.take(1)
     const forwardDecision = forward.peek(2)
-
     const rewoundTime = scriptedClock()
     const rewound = slidingWindowLogRateLimiter({ capacity: 2, windowDuration: WINDOW, clock: rewoundTime.clock })
+
     rewound.take(2)
     rewoundTime.advance(WINDOW)
     rewound.take(1)

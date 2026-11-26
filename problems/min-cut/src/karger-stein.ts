@@ -36,9 +36,11 @@ function exactMinCut(graph: ContractedGraph): CutCandidate {
   const { vertexCount } = graph
   const weights = new Float64Array(vertexCount * vertexCount)
   const degrees = new Float64Array(vertexCount)
+
   for (let edge = 0; edge < graph.edgeU.length; edge += 1) {
     const u = graph.edgeU[edge]
     const v = graph.edgeV[edge]
+
     weights[u * vertexCount + v] += 1
     weights[v * vertexCount + u] += 1
     degrees[u] += 1
@@ -46,18 +48,25 @@ function exactMinCut(graph: ContractedGraph): CutCandidate {
   }
 
   const sizes = new Float64Array(1 << (vertexCount - 1))
+
   let bestMask = 1
+
   for (let vertex = 1; vertex < vertexCount; vertex += 1) {
     const bit = 1 << (vertex - 1)
+
     for (let previous = 0; previous < bit; previous += 1) {
       let size = sizes[previous] + degrees[vertex]
+
       for (let other = 1; other < vertex; other += 1) {
         if ((previous & (1 << (other - 1))) !== 0) {
           size -= 2 * weights[vertex * vertexCount + other]
         }
       }
+
       const mask = previous | bit
+
       sizes[mask] = size
+
       if (size < sizes[bestMask]) {
         bestMask = mask
       }
@@ -71,12 +80,15 @@ function exactMinCut(graph: ContractedGraph): CutCandidate {
       Array.from({ length: vertexCount }, (_, vertex) => vertex > 0 && (mask & (1 << (vertex - 1))) !== 0),
       sizes[mask],
     )
+
   let best = candidate(bestMask)
+
   for (let mask = bestMask + 1; mask < sizes.length; mask += 1) {
     if (sizes[mask] === best.cutSize) {
       best = betterCut(best, candidate(mask))
     }
   }
+
   return best
 }
 
@@ -121,6 +133,7 @@ export function kargerStein(graph: Graph, options: KargerSteinOptions): MinCutRe
 
   const disjointSet = options.disjointSet ?? indexedDisjointSetFactory
   const initial = initialContractedGraph(graph)
+
   let best = recursiveMinCut(initial, options.random, disjointSet)
   let discoveryTrial = 1
 

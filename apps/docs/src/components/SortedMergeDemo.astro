@@ -74,7 +74,6 @@
     const baselineComparisonsCell = root.querySelector<HTMLElement>('[data-merge-baseline-comparisons]')
     const plot = root.querySelector<HTMLElement>('[data-merge-plot]')
     const trace = root.querySelector<HTMLElement>('[data-merge-trace]')
-
     const render = (): void => {
       const sources = Number(sourcesInput?.value ?? '8')
       const size = 2 ** Number(sizeInput?.value ?? '12')
@@ -84,21 +83,27 @@
       if (sourcesValue !== null) {
         sourcesValue.textContent = String(measurement.sources)
       }
+
       if (sizeValue !== null) {
         sizeValue.textContent = formatNumber(measurement.size)
       }
+
       if (prefixValue !== null) {
         prefixValue.textContent = formatNumber(measurement.prefix)
       }
+
       if (pulledCell !== null) {
         pulledCell.textContent = formatNumber(measurement.pulled)
       }
+
       if (comparisonsCell !== null) {
         comparisonsCell.textContent = formatNumber(measurement.lazyComparisons)
       }
+
       if (baselineCell !== null) {
         baselineCell.textContent = formatNumber(measurement.baselineItems)
       }
+
       if (baselineComparisonsCell !== null) {
         baselineComparisonsCell.textContent = formatNumber(measurement.baselineComparisons)
       }
@@ -132,6 +137,7 @@
           document.createTextNode(`first ${Math.min(measurement.emitted.length, 24)} emitted values, each with its source: `),
           ...measurement.emitted.slice(0, 24).flatMap((item) => {
             const value = document.createElement('b')
+
             value.textContent = String(item.value)
             return [value, document.createTextNode(`·s${item.source}  `)]
           }),

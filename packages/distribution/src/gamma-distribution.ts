@@ -29,6 +29,7 @@ export interface GammaDistribution
  */
 export function gammaDistribution(parameters: GammaDistributionParameters): GammaDistribution {
   const { shape, rate } = parameters
+
   assertFiniteRange('gammaDistribution', 'shape', shape, GAMMA_MIN_SHAPE, GAMMA_MAX_SHAPE)
   assertRate('gammaDistribution', rate)
   return gammaMembers('gamma', { shape, rate }, shape, rate)

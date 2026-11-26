@@ -17,6 +17,7 @@ describe('weightedChoice', () => {
     const arrangements = factorial(categories)
     const probabilities = values.map((distinct) => {
       const choices = (partitions[distinct] * arrangements) / factorial(categories - distinct)
+
       return Probability.make(Number(choices) / Number(outcomes))
     })
     const law = probabilityTableDistribution({ values, probabilities })
@@ -28,9 +29,11 @@ describe('weightedChoice', () => {
     const trials = 8_192
     const observe = (source: RandomSource): number => {
       const selected = new Set<number>()
+
       for (let i = 0; i < draws; i += 1) {
         selected.add(weightedChoice(source, weights))
       }
+
       return selected.size - 1
     }
     const observed = countsOf(trials, categories, () => observe(random))

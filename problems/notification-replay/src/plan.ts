@@ -16,6 +16,7 @@ export interface ReplayPlan {
 export function assertCompatible(events: ReplaySummary, subscriptions: ReplaySummary): void {
   const left = events.scope
   const right = subscriptions.scope
+
   if (
     left.snapshotId !== right.snapshotId ||
     left.topicCount !== right.topicCount ||
@@ -32,11 +33,13 @@ function sumRanges(ranges: readonly TopicRangeSummary[]): TopicRangeSummary {
   let rowCount = 0
   let maxFrequency = 0
   let sumOfSquares = 0n
+
   for (const range of ranges) {
     rowCount += range.rowCount
     maxFrequency = Math.max(maxFrequency, range.maxFrequency)
     sumOfSquares += range.sumOfSquares
   }
+
   return { rowCount, maxFrequency, sumOfSquares }
 }
 
@@ -50,12 +53,15 @@ function floorSquareRoot(value: bigint): bigint {
   }
 
   const halfBitLength = Math.ceil(value.toString(2).length / 2)
+
   let root = 1n << BigInt(halfBitLength)
   let next = (root + value / root) / 2n
+
   while (next < root) {
     root = next
     next = (root + value / root) / 2n
   }
+
   return root
 }
 
@@ -83,15 +89,20 @@ function bounds(
  */
 export function planReplay(events: ReplaySummary, subscriptions: ReplaySummary, cap: bigint): ReplayPlan {
   assertCompatible(events, subscriptions)
+
   if (cap < 0n) {
     throw new NotificationReplayInvalidInputError('INVALID_CAP', 'Delivery cap must be nonnegative')
   }
 
   const global = bounds(sumRanges(events.ranges), sumRanges(subscriptions.ranges))
+
   let upperBound = 0n
+
   for (let range = 0; range < events.ranges.length; range += 1) {
     const local = bounds(events.ranges[range], subscriptions.ranges[range])
+
     upperBound += min(local.maxDegreeBound, local.l2Bound)
   }
+
   return { ...global, upperBound, certified: upperBound <= cap }
 }

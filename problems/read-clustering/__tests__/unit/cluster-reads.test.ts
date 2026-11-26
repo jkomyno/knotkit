@@ -72,6 +72,7 @@ describe('clusterReads', () => {
             simulateCorpus({ ...spec, seed, readCount: 40, geneCount: 6, exonLength: { min: 40, max: 160 } }),
           )
           const expected = referenceClusters(reads, options)
+
           for (const [, create] of layouts) {
             expect(Array.from(clusterReads(reads, create, options).clusters)).toEqual(expected)
           }

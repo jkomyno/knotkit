@@ -37,14 +37,18 @@ export function drawPoolSubset(
 ): number {
   for (let attempt = 0; attempt < 1_024; attempt += 1) {
     const counts = Array.from(proposal, () => 0)
+
     for (let draw = 0; draw < poolSize; draw += 1) {
       counts[weightedChoice(random, proposal)] += 1
     }
+
     const weights = poolWeights(rows, counts, proposal, correct)
+
     if (sum(weights) > 0) {
       return weightedChoice(random, weights)
     }
   }
+
   throw new Error('No full-rank pool in the fixture redraw budget.')
 }
 
@@ -60,6 +64,7 @@ export function enumeratePoolLaw(
   const normalizer = rows.reduce((total, row) => total + row.weight, 0)
   const subsetSize = rows[0].indices.length
   const fallingFactorial = Number(binomialCoefficient(poolSize, subsetSize) * factorial(subsetSize))
+
   let rejected = 0
   let accepted = 0
   let meanNormalizer = 0
@@ -69,8 +74,10 @@ export function enumeratePoolLaw(
     const correctedWeights = poolWeights(rows, counts, proposal, true)
     const correctedTotal = sum(correctedWeights)
     const estimatedNormalizer = correctedTotal / fallingFactorial
+
     meanNormalizer += probability * estimatedNormalizer
     relativeVariance += probability * (estimatedNormalizer / normalizer - 1) ** 2
+
     if (correctedTotal === 0) {
       rejected += probability
       return
@@ -79,6 +86,7 @@ export function enumeratePoolLaw(
     accepted += probability
     const uncorrectedWeights = poolWeights(rows, counts, proposal, false)
     const uncorrectedTotal = sum(uncorrectedWeights)
+
     for (let index = 0; index < rows.length; index += 1) {
       corrected[index] += probability * (correctedWeights[index] / correctedTotal)
       uncorrected[index] += probability * (uncorrectedWeights[index] / uncorrectedTotal)
@@ -91,9 +99,11 @@ export function enumeratePoolLaw(
       addPool(probability * proposal[index] ** remaining)
       return
     }
+
     for (let count = 0; count <= remaining; count += 1) {
       counts[index] = count
       const ways = Number(binomialCoefficient(remaining, count))
+
       visit(index + 1, remaining - count, probability * ways * proposal[index] ** count)
     }
   }
@@ -122,14 +132,20 @@ export function relativeVarianceFromOverlap(
     successCount: subsetSize,
     sampleSize: subsetSize,
   })
+
   let result = 0
+
   for (let size = 1; size <= subsetSize; size += 1) {
     const orderings = Number(factorial(size))
     const orderedChoices = orderings * Number(binomialCoefficient(subsetSize, size))
+
     let secondMoment = 0
+
     for (const items of subsets(proposal.length, size)) {
       const proposalMass = items.reduce((mass, item) => mass * proposal[item], 1)
+
       let inclusion = 0
+
       for (const [index, row] of rows.entries()) {
         if (items.every((item) => row.indices.includes(item))) {
           inclusion += probabilities[index]
@@ -139,7 +155,9 @@ export function relativeVarianceFromOverlap(
       // There are size! ordered tuples for each distinct set of items.
       secondMoment += (orderings * inclusion ** 2) / (orderedChoices ** 2 * proposalMass)
     }
+
     result += overlap.probability(size) * (secondMoment - 1)
   }
+
   return result
 }

@@ -30,6 +30,7 @@ const fruit = stringEntries([
 /** A valid artifact whose block section is replaced by `payload`. */
 function withPayload(payload: Uint8Array): Uint8Array {
   const sample = serializeSortedBlock(restartPointSortedBlock([]))
+
   return editArtifact(sample, { sections: { [BLOCK_SECTION]: () => payload } })
 }
 
@@ -70,6 +71,7 @@ describe.each(factories)('%s serialization round trip', (kind, create) => {
   it('owns its bytes, so writes to the artifact after decoding change nothing', () => {
     const bytes = serializeSortedBlock(create(fruit))
     const restored = deserializeSortedBlock(bytes)
+
     bytes.fill(0)
 
     expect(text(restored.get(utf8('banana')))).toBe('yellow')
@@ -79,6 +81,7 @@ describe.each(factories)('%s serialization round trip', (kind, create) => {
     const bytes = ViewBytes.from(serializeSortedBlock(create(fruit)))
     const block = deserializeSortedBlock(bytes)
     const key = utf8('banana')
+
     block.get(key)!.fill(0)
     expect(text(block.get(key))).toBe('yellow')
     bytes.fill(0)
@@ -191,8 +194,10 @@ describe('deserializeSortedBlock failures', () => {
     ['an entry running past the entries section', [0x00, 0x05, 0x00, 0x01]],
   ])('rejects %s as CORRUPT_BLOCK_PAYLOAD', (_label, entryBytes) => {
     const payload = new Uint8Array(entryBytes.length + 12)
+
     payload.set(entryBytes)
     const view = new DataView(payload.buffer)
+
     view.setUint32(entryBytes.length, 0, true)
     view.setUint32(entryBytes.length + 4, 1, true)
     view.setUint32(entryBytes.length + 8, 1, true)

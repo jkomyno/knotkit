@@ -12,6 +12,7 @@ const css = readFileSync(path.join(import.meta.dir, '../styles/theme.css'), 'utf
 function block(selector: string): Record<string, string> {
   const start = css.indexOf(`${selector} {`)
   const body = css.slice(start, css.indexOf('\n}', start))
+
   return Object.fromEntries(
     [...body.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6})/gi)].map(([, name, value]) => [name, value]),
   )
@@ -23,13 +24,16 @@ const light = { ...dark, ...block(":root[data-theme='light']") }
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((at) => {
     const channel = Number.parseInt(hex.slice(at, at + 2), 16) / 255
+
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
   })
+
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
 function contrast(foreground: string, background: string): number {
   const [high, low] = [luminance(foreground), luminance(background)].toSorted((left, right) => right - left)
+
   return (high + 0.05) / (low + 0.05)
 }
 
@@ -56,6 +60,7 @@ for (const [name, theme] of [
     for (const [foreground, background, floor] of pairs) {
       test(`${foreground} on ${background} reaches ${floor}:1`, () => {
         const [fg, bg] = [theme[foreground], theme[background]]
+
         expect(fg).toBeDefined()
         expect(bg).toBeDefined()
         expect(contrast(fg ?? '', bg ?? '')).toBeGreaterThanOrEqual(floor)

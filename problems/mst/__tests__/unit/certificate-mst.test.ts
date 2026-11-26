@@ -66,6 +66,7 @@ describe('certificateMst', () => {
 
   it('projects edges into child certificate calls on a dense graph', () => {
     const graph = randomGraph(2000, 64_000, splitmix32(11))
+
     let stats: CertificateStats | undefined
 
     const result = certificateMst(graph, { random, onStats: (reported) => (stats = reported) })
@@ -78,6 +79,7 @@ describe('certificateMst', () => {
 
   it('halves the edges at every outer level, as Theorem 4.1 requires', () => {
     const graph = randomGraph(4000, 64_000, splitmix32(4000))
+
     let stats: CertificateStats | undefined
 
     certificateMst(graph, { random, onStats: (reported) => (stats = reported) })
@@ -88,6 +90,7 @@ describe('certificateMst', () => {
 
   it('makes fewer comparisons than Borůvka on a dense graph', () => {
     const graph = randomGraph(4000, 64_000, splitmix32(4000))
+
     let certificate = 0
     let contraction = 0
 
@@ -99,6 +102,7 @@ describe('certificateMst', () => {
 
   it('runs Algorithm 2 with the package constants when no parameters are given', () => {
     const graph = randomGraph(500, 4000, splitmix32(3))
+
     let defaults: CertificateStats | undefined
     let explicit: CertificateStats | undefined
 

@@ -33,6 +33,7 @@ function* destinations(node) {
       }
     }
   }
+
   for (const child of node.children ?? []) {
     yield* destinations(child)
   }
@@ -41,34 +42,47 @@ function* destinations(node) {
 export function brokenRelativeLinks(root) {
   const tracked = new Set(gitPaths(root, ['--cached']))
   const directories = new Set(['.'])
+
   for (const file of tracked) {
     for (let dir = path.posix.dirname(file); !directories.has(dir); dir = path.posix.dirname(dir)) {
       directories.add(dir)
     }
   }
+
   const failures = []
+
   function inRepository(target) {
     const name = path.relative(root, target).split(path.sep).join('/') || '.'
+
     return tracked.has(name) || directories.has(name)
   }
+
   const docs = gitPaths(root, ['--cached', '--others', '--exclude-standard', '--', '*.md', '*.mdx'])
+
   for (const doc of docs) {
     const file = path.join(root, doc)
+
     if (!existsSync(file)) {
       continue
     }
+
     const source = realpathSync(file)
     const relative = path.relative(root, source)
+
     if (relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
       failures.push(`${doc}: document resolves outside the repository`)
       continue
     }
+
     const tree = fromMarkdown(readFileSync(file, 'utf8'), doc.endsWith('.mdx') ? mdxOptions : undefined)
+
     for (const { url, line } of destinations(tree)) {
       const pathname = url.split(/[?#]/, 1)[0]
+
       if (!pathname || pathname.startsWith('//') || /^[a-z][\w+.-]*:/i.test(pathname)) {
         continue
       }
+
       // Site-root links resolve against Astro's routes and are checked after the docs build.
       if (
         pathname.startsWith('/') &&
@@ -76,12 +90,16 @@ export function brokenRelativeLinks(root) {
       ) {
         continue
       }
+
       let valid = false
+
       try {
         const target = pathname.startsWith('/')
           ? path.resolve(root, decodeURIComponent(pathname.slice(1)))
           : path.resolve(path.dirname(file), decodeURIComponent(pathname))
+
         valid = inRepository(target) && inRepository(realpathSync(target))
+
         if (valid && pathname.endsWith('/')) {
           valid = statSync(target).isDirectory()
         }
@@ -95,11 +113,13 @@ export function brokenRelativeLinks(root) {
           throw error
         }
       }
+
       if (!valid) {
         failures.push(`${doc}:${line}: ${url}`)
       }
     }
   }
+
   return failures
 }
 
@@ -113,6 +133,7 @@ export default {
         return {
           Program(node) {
             const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)))
+
             for (const link of brokenRelativeLinks(root)) {
               context.report({ node, messageId: 'broken', data: { link } })
             }

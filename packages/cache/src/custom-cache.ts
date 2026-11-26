@@ -91,6 +91,7 @@ type KeyEvent = 'added' | 'used' | 'deleted'
  */
 export function customCache<K, V>(options: CustomCacheOptions<K, V>): Cache<K, V> {
   const createEvictionPolicy = options.policy
+
   // One flag for the whole cache, set while any policy callback runs. It lives
   // here rather than in the kernel so the built-in policies never check it.
   let insideCallback = false
@@ -103,18 +104,19 @@ export function customCache<K, V>(options: CustomCacheOptions<K, V>): Cache<K, V
 
   function adapt(store: SlotStore<K, V>, capacity: number): CachePolicy {
     const policy = createEvictionPolicy(capacity)
-
     /** The live slot holding the key, or 0. */
     const residentSlot = (key: K): number => {
       const slot = store.slotOf(key)
+
       return slot !== 0 && store.stateAt(slot) >= SLOT_LIVE ? slot : 0
     }
-
     // Called as `policy[event](...)`, never detached, so a policy written as a
     // class keeps its `this`.
     const report = (event: KeyEvent, slot: number): void => {
       const key = store.keyAt(slot)
+
       insideCallback = true
+
       try {
         policy[event](key)
       } finally {
@@ -131,12 +133,14 @@ export function customCache<K, V>(options: CustomCacheOptions<K, V>): Cache<K, V
           protectedKey: protect === 0 ? undefined : store.keyAt(protect),
           isExpired: (key) => {
             const slot = residentSlot(key)
+
             return slot !== 0 && store.isExpired(slot, now)
           },
         }
 
         let victim: K
         insideCallback = true
+
         try {
           victim = policy.chooseVictim(context)
         } finally {
@@ -144,6 +148,7 @@ export function customCache<K, V>(options: CustomCacheOptions<K, V>): Cache<K, V
         }
 
         const slot = assertVictimSlot(residentSlot(victim), protect)
+
         report('deleted', slot)
         return slot
       },
@@ -154,6 +159,7 @@ export function customCache<K, V>(options: CustomCacheOptions<K, V>): Cache<K, V
         }
 
         insideCallback = true
+
         try {
           policy.clear()
         } finally {

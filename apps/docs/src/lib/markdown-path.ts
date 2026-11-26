@@ -5,6 +5,7 @@ export function markdownPath(pathname: string): string {
   }
 
   const page = pathname.replace(/\/$/, '')
+
   return page.endsWith('.md') ? page : `${page}.md`
 }
 

@@ -61,6 +61,7 @@ describe('boruvka', () => {
 
   it('reports at most log2(n) phases and two comparisons per edge per phase', () => {
     const graph = randomGraph(4096, 16_384, splitmix32(7))
+
     let stats: BoruvkaStats | undefined
 
     boruvka(graph, { onStats: (reported) => (stats = reported) })

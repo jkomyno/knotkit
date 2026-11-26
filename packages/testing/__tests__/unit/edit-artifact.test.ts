@@ -25,7 +25,6 @@ describe('editArtifact', () => {
   it('changes a header field through the view and leaves the input untouched', () => {
     const bytes = artifact()
     const before = bytes.slice()
-
     const edited = editArtifact(bytes, { header: (header) => header.setUint32(4, 9, true) })
 
     expect(deserializeEnvelope(edited, magic, failures).packageHeader).toEqual(Uint8Array.of(1, 0, 0, 0, 9, 0, 0, 0))

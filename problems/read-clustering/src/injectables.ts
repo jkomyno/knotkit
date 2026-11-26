@@ -20,6 +20,7 @@ const FIRST_REBUILD = 64
 export const rebuiltInvertedIndexMinimizerIndex: MinimizerIndexFactory = (): MinimizerIndex => {
   const representativeKeys: (readonly number[])[] = []
   const pending = new Map<number, number[]>()
+
   let packed: InvertedIndex<number> | undefined
   let packedCount = 0
   let postingCount = 0
@@ -28,11 +29,13 @@ export const rebuiltInvertedIndexMinimizerIndex: MinimizerIndexFactory = (): Min
     kind: 'rebuilt-inverted-index',
     get size() {
       let pendingOnly = 0
+
       for (const key of pending.keys()) {
         if (packed === undefined || packed.postings(key).next().done === true) {
           pendingOnly += 1
         }
       }
+
       return (packed?.size ?? 0) + pendingOnly
     },
     get postingCount() {
@@ -40,9 +43,12 @@ export const rebuiltInvertedIndexMinimizerIndex: MinimizerIndexFactory = (): Min
     },
     add: (keys: readonly number[]) => {
       const id = representativeKeys.length
+
       representativeKeys.push(keys.slice())
+
       for (const key of keys) {
         const representatives = pending.get(key)
+
         if (representatives === undefined) {
           pending.set(key, [id])
           postingCount += 1
@@ -51,11 +57,13 @@ export const rebuiltInvertedIndexMinimizerIndex: MinimizerIndexFactory = (): Min
           postingCount += 1
         }
       }
+
       if (representativeKeys.length - packedCount >= Math.max(FIRST_REBUILD, packedCount)) {
         packed = invertedIndex(representativeKeys, (recordKeys) => recordKeys)
         packedCount = representativeKeys.length
         pending.clear()
       }
+
       return id
     },
     forEachPosting: (key: number, visit: (representative: number) => void) => {
@@ -64,7 +72,9 @@ export const rebuiltInvertedIndexMinimizerIndex: MinimizerIndexFactory = (): Min
           visit(representative)
         }
       }
+
       const representatives = pending.get(key)
+
       if (representatives !== undefined) {
         for (let i = 0; i < representatives.length; i += 1) {
           visit(representatives[i])

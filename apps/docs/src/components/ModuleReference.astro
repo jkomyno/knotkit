@@ -44,6 +44,7 @@ const errorGroups =
 const isModule = (target: string): boolean => /^knotkit\/[a-z-]+$/.test(target)
 const parseNamedLink = (target: string): { label: string; href: string } | null => {
   const match = /^(.+?)\s*\((https?:\/\/[^)]+)\)$/.exec(target)
+
   return match !== null && match[1] !== undefined && match[2] !== undefined
     ? { label: match[1].trim(), href: match[2] }
     : null

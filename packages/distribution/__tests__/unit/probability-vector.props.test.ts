@@ -15,6 +15,7 @@ function tableAccepts(probabilities: readonly number[]): boolean {
     if (error instanceof DistributionInvalidInputError) {
       return false
     }
+
     throw error
   }
 }
@@ -23,6 +24,7 @@ const normalized = fc
   .array(fc.double({ min: 0, max: 1, noNaN: true }), { minLength: 1, maxLength: 16 })
   .map((weights) => {
     const total = weights.reduce((sum, weight) => sum + weight, 0)
+
     return total > 0 ? weights.map((weight) => weight / total) : weights
   })
 

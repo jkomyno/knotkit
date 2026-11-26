@@ -13,6 +13,7 @@ function neighborsOf(words: WordDictionary, vertex: number): number[] {
 
 function doubledHexLetters(id: number): string {
   const letters = id.toString(16).padStart(4, '0')
+
   return Array.from(letters, (digit) => String.fromCharCode(97 + Number.parseInt(digit, 16)).repeat(2)).join('')
 }
 
@@ -41,6 +42,7 @@ describe('implicitWordGraph', () => {
   it('keeps distinct wildcard keys above 65,535', () => {
     const words = Array.from({ length: 8193 }, (_, id) => doubledHexLetters(id))
     const last = words.length
+
     words.push(words[last - 1].slice(0, -1) + 'z')
     const wide = parseWords(words.join('\n'))
 

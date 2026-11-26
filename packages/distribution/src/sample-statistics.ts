@@ -42,11 +42,14 @@ function welford(values: NumericSample): {
 } {
   let mean = 0
   let sumOfSquares = 0
+
   for (let index = 0; index < values.length; index += 1) {
     const delta = values[index]! - mean
+
     mean += delta / (index + 1)
     sumOfSquares += delta * (values[index]! - mean)
   }
+
   return { mean, sumOfSquares }
 }
 
@@ -64,15 +67,18 @@ function coMoment(
   let cross = 0
   let firstSquares = 0
   let secondSquares = 0
+
   for (let index = 0; index < first.length; index += 1) {
     const firstDelta = first[index]! - firstMean
     const secondDelta = second[index]! - secondMean
+
     firstMean += firstDelta / (index + 1)
     secondMean += secondDelta / (index + 1)
     cross += firstDelta * (second[index]! - secondMean)
     firstSquares += firstDelta * (first[index]! - firstMean)
     secondSquares += secondDelta * (second[index]! - secondMean)
   }
+
   return { cross, firstSquares, secondSquares }
 }
 
@@ -85,11 +91,14 @@ function interpolatedQuantile(sorted: Float64Array, probability: number): number
   const lowerIndex = Math.floor(position)
   const lower = sorted[lowerIndex]!
   const fraction = position - lowerIndex
+
   if (fraction === 0) {
     return lower
   }
+
   const upper = sorted[lowerIndex + 1]!
   const span = upper - lower
+
   return Number.isFinite(span) ? lower + fraction * span : lower * (1 - fraction) + upper * fraction
 }
 
@@ -113,6 +122,7 @@ export function sampleMean(values: NumericSample): number {
 export function sampleVariance(values: NumericSample, options?: SampleMomentOptions): number {
   assertSample('sampleVariance', 'values', values, 1)
   const correction = resolveCorrection('sampleVariance', options?.degreesOfFreedomCorrection, values.length)
+
   return welford(values).sumOfSquares / (values.length - correction)
 }
 
@@ -143,36 +153,48 @@ export function sampleQuantile(values: NumericSample, probability: number): numb
 function histogramEdges(operation: string, sorted: Float64Array, options: HistogramOptions): readonly number[] {
   if ('edges' in options) {
     const edges = Array.from(options.edges)
+
     let valid = edges.length >= 2
+
     for (let index = 0; index < edges.length; index += 1) {
       valid = valid && Number.isFinite(edges[index]) && (index === 0 || edges[index]! > edges[index - 1]!)
     }
+
     if (!valid) {
       throw new DistributionInvalidInputError(
         'INVALID_PARAMETER',
         `${operation}: edges must hold at least 2 finite, strictly increasing numbers, received ${safeString(options.edges)}`,
       )
     }
+
     return edges
   }
+
   const { bins } = options
+
   if (!Number.isSafeInteger(bins) || bins < 1) {
     throw new DistributionInvalidInputError(
       'INVALID_PARAMETER',
       `${operation}: bins must be a positive integer, received ${safeString(bins)}`,
     )
   }
+
   let low = sorted[0]!
   let high = sorted[sorted.length - 1]!
+
   if (low === high) {
     low -= 0.5
     high += 0.5
   }
+
   const edges: number[] = []
+
   for (let index = 0; index <= bins; index += 1) {
     const fraction = index / bins
+
     edges.push(index === 0 ? low : index === bins ? high : low * (1 - fraction) + high * fraction)
   }
+
   return edges
 }
 
@@ -191,23 +213,30 @@ export function histogram(values: NumericSample, options: HistogramOptions): His
   const counts = Array.from({ length: edges.length - 1 }, () => 0)
   const first = edges[0]!
   const last = edges[edges.length - 1]!
+
   for (let index = 0; index < values.length; index += 1) {
     const value = values[index]!
+
     if (value < first || value > last) {
       continue
     }
+
     let low = 0
     let high = counts.length
+
     while (high - low > 1) {
       const middle = (low + high) >>> 1
+
       if (edges[middle]! <= value) {
         low = middle
       } else {
         high = middle
       }
     }
+
     counts[low]! += 1
   }
+
   return { counts, edges }
 }
 
@@ -221,6 +250,7 @@ export function histogram(values: NumericSample, options: HistogramOptions): His
 export function covariance(first: NumericSample, second: NumericSample, options?: SampleMomentOptions): number {
   assertPairedSamples('covariance', first, second, 1)
   const correction = resolveCorrection('covariance', options?.degreesOfFreedomCorrection, first.length)
+
   return coMoment(first, second).cross / (first.length - correction)
 }
 
@@ -233,11 +263,13 @@ export function covariance(first: NumericSample, second: NumericSample, options?
 export function pearsonCorrelation(first: NumericSample, second: NumericSample): number {
   assertPairedSamples('pearsonCorrelation', first, second, 2)
   const { cross, firstSquares, secondSquares } = coMoment(first, second)
+
   if (firstSquares === 0 || secondSquares === 0) {
     throw new DistributionInvalidInputError(
       'ZERO_VARIANCE',
       `pearsonCorrelation: ${firstSquares === 0 ? 'first' : 'second'} sample has zero variance`,
     )
   }
+
   return Math.min(1, Math.max(-1, cross / (Math.sqrt(firstSquares) * Math.sqrt(secondSquares))))
 }

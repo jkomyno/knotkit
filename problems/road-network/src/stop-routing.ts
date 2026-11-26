@@ -36,29 +36,36 @@ export function stopDistanceTable(
   observe?: (result: DijkstraResult) => void,
 ): StopDistanceTable {
   const count = stops.length
+
   if (count < 2 || count > MAX_STOPS || new Set(stops).size !== count) {
     throw new RoadNetworkInvalidInputError('INVALID_STOPS', `A route needs between 2 and ${MAX_STOPS} distinct stops`)
   }
+
   for (const stop of stops) {
     assertNetworkVertex(stop, graph.vertexCount)
   }
 
   const distances = new Float64Array(count * count)
+
   for (const [row, source] of stops.entries()) {
     const sources = [source]
+
     if (mode === 'point-to-point') {
       for (const [column, target] of stops.entries()) {
         if (row !== column) {
           const result = dijkstra(graph, { sources, target })
+
           distances[row * count + column] = result.distance[target]
           observe?.(result)
         }
       }
     } else {
       const result = dijkstra(graph, mode === 'multi-target' ? { sources, targets: stops } : { sources })
+
       for (const [column, target] of stops.entries()) {
         distances[row * count + column] = result.distance[target]
       }
+
       observe?.(result)
     }
   }
@@ -78,22 +85,27 @@ export function shortestStopTour({ stops, distances }: StopDistanceTable): StopT
   const count = stops.length
   const visited = new Uint8Array(count)
   const route = [stops[0]]
+
   let best: StopTour | undefined
 
   function visit(from: number, cost: number): void {
     if (route.length === count) {
       const distance = cost + distances[from * count]
+
       if (distance < (best?.distance ?? Infinity)) {
         best = { route: [...route, stops[0]], distance }
       }
+
       return
     }
 
     for (let next = 1; next < count; next += 1) {
       const candidate = cost + distances[from * count + next]
+
       if (visited[next] !== 0 || candidate >= (best?.distance ?? Infinity)) {
         continue
       }
+
       visited[next] = 1
       route.push(stops[next])
       visit(next, candidate)

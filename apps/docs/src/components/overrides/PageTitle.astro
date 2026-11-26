@@ -138,6 +138,7 @@ const chatgptUrl = `https://chatgpt.com/?q=${ask}`
 
   document.addEventListener('click', (event) => {
     const target = event.target as HTMLElement | null
+
     for (const menu of document.querySelectorAll<HTMLDetailsElement>('details[data-copy-menu][open]')) {
       if (target === null || !menu.contains(target)) {
         menu.open = false
@@ -149,6 +150,7 @@ const chatgptUrl = `https://chatgpt.com/?q=${ask}`
     if (event.key !== 'Escape') {
       return
     }
+
     for (const menu of document.querySelectorAll<HTMLDetailsElement>('details[data-copy-menu][open]')) {
       menu.open = false
       menu.querySelector('summary')?.focus()

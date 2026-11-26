@@ -29,6 +29,7 @@ export function discreteMembers<K extends string, P extends object>(
 export function discreteMembers<K extends string, P extends object>(
   spec: DiscreteMembersSpec<K, P>,
 ): DiscreteDistribution<K, P>
+
 export function discreteMembers<K extends string, P extends object>(
   spec: DiscreteMembersSpec<K, P>,
 ): DiscreteDistribution<K, P> {
@@ -37,12 +38,10 @@ export function discreteMembers<K extends string, P extends object>(
   const massAt = 'linear' in mass ? mass.linear : (x: number): number => Math.exp(mass.log(x))
   const logMassAt = 'log' in mass ? mass.log : (x: number): number => Math.log(mass.linear(x))
   const insideSupport = (x: number): boolean => x >= lowerBound && x <= upperBound
-
   const cumulativeProbability = (x: number): Probability => {
     assertEvaluationPoint(kind, 'cumulativeProbability', x)
     return clampProbability(x < lowerBound ? 0 : x >= upperBound ? 1 : lowerTail(x))
   }
-
   const quantileSpec = spec.quantile
   const interiorQuantile =
     'inverse' in quantileSpec
@@ -58,9 +57,11 @@ export function discreteMembers<K extends string, P extends object>(
           )
   const quantile = (p: Probability): number => {
     assertQuantileProbability(kind, p)
+
     if (p === 0) {
       return lowerBound
     }
+
     return p === 1 ? upperBound : interiorQuantile(p)
   }
 

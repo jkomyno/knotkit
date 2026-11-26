@@ -31,21 +31,26 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
 
   test(`interface tax / graph build (${label})`, async ({ bench, task }) => {
     let expected = 0
+
     for (let vertex = 0; vertex < vertices; vertex++) {
       for (let slot = baselineRows.offsets[vertex]; slot < baselineRows.offsets[vertex + 1]; slot++) {
         expected += Math.imul(vertex + 1, baselineRows.targets[slot] + 31) ^ baselineRows.weights[slot]
       }
     }
+
     for (const [kind, graph] of graphs) {
       assert.strictEqual(graph.edgeCount, edges, kind)
       let checksum = 0
+
       for (let vertex = 0; vertex < vertices; vertex++) {
         graph.forEachNeighbor(vertex, (neighbor, weight) => {
           checksum += Math.imul(vertex + 1, neighbor + 31) ^ weight
         })
       }
+
       assert.strictEqual(checksum, expected, kind)
     }
+
     assert.strictEqual(baselineRows.offsets[vertices], edges)
     Object.assign(task.meta, {
       interfaceTax: {
@@ -66,6 +71,7 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
         buildBatch(() => buildRoadGraph(network, layout).edgeCount, emit),
       ),
     )
+
     await bench.compare(baseline, ...rows, options)
   })
 
@@ -77,19 +83,24 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
 
     test(`interface tax / dijkstra ${workload} (${label})`, async ({ bench, task }) => {
       const expected = baselineDijkstra(baselineRows, query)
+
       for (const [kind, graph] of graphs) {
         const actual = dijkstra(graph, query)
+
         if (query.target === undefined) {
           assert.deepEqual(actual.distance, expected.distance, kind)
         } else {
           assert.strictEqual(actual.distance[query.target], expected.distance[query.target], kind)
+
           for (const answer of [actual, expected]) {
             const route = path(answer, query.target)
+
             assert.strictEqual(route?.[0], source, kind)
             assert.strictEqual(route?.at(-1), query.target, kind)
           }
         }
       }
+
       Object.assign(task.meta, {
         interfaceTax: {
           ...metadata,
@@ -105,6 +116,7 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
 
       const baseline = bench('baseline', () => consume(baselineDijkstra(baselineRows, query)))
       const rows = graphs.map(([kind, graph]) => bench(kind, () => consume(dijkstra(graph, query))))
+
       await bench.compare(baseline, ...rows, options)
     })
     test(`interface tax / frontier control ${workload} (${label})`, async ({ bench, task }) => {
@@ -115,16 +127,20 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
         ['dense-trusted', () => frontierDijkstra(baselineRows, query, ROAD_FRONTIER_PRESETS['dense-integer'], false)],
       ] as const
       const expected = rows[0][1]()
+
       // The trusted arm uses only the vended, parsed networks with nonnegative weights.
       assert.isTrue(baselineRows.weights.every((weight) => weight >= 0 && Number.isFinite(weight)))
+
       for (const [name, run] of rows.slice(1)) {
         const result = run()
+
         if (query.target === undefined) {
           assert.deepEqual(result.distance, expected.distance, name)
         } else {
           assert.strictEqual(result.distance[query.target], expected.distance[query.target], name)
         }
       }
+
       Object.assign(task.meta, {
         interfaceTax: {
           ...metadata,

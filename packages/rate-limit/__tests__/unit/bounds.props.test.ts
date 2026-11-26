@@ -132,10 +132,12 @@ describe('__RATE_LIMITER_LAYOUTS', () => {
           assert.ok(denied.retryAfter >= 1, `${kind} reported ${denied.retryAfter}`)
 
           const onTime = replay(kind, arrivals)
+
           onTime.time.set(now + denied.retryAfter)
           assert.equal(onTime.meter.take(weight).outcome, 'allowed', `${kind} denies at now + ${denied.retryAfter}`)
 
           const early = replay(kind, arrivals)
+
           early.time.set(now + denied.retryAfter - 1)
           assert.deepEqual(
             early.meter.take(weight),

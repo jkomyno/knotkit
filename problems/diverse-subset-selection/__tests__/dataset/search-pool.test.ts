@@ -6,13 +6,16 @@ import { measureSearch } from '../support/search-study'
 describe.each(loadFixtures())('$name', ({ load }) => {
   it('replays the pinned candidate and topic inventory', () => {
     const pool = load()
+
     expect(pool.candidates).toHaveLength(384)
     expect(pool.topics).toHaveLength(384)
     expect(new Set(pool.topics).size).toBe(8)
     expect(pool.subsetSize).toBe(8)
+
     for (const candidate of pool.candidates) {
       expect(candidate.features).toHaveLength(16)
     }
+
     expect(createHash('sha256').update(JSON.stringify(pool)).digest('hex')).toBe(
       'e265a2a07702926f6ff980f136af0f61ebac748cff20dc2a6a885f66e7db8014',
     )

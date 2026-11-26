@@ -47,6 +47,7 @@ export function resolveHyperLogLogOptions(options: HyperLogLogOptions): Resolved
   }
 
   const precision = assertHyperLogLogPrecision(options.precision ?? DEFAULT_HYPERLOGLOG_PRECISION)
+
   checkedStateByteLength(2 ** precision, BYTES_PER_REGISTER, 'HyperLogLog')
 
   return { precision, seed: options.seed ?? DEFAULT_HASH_SEED }
@@ -64,6 +65,7 @@ export function buildHyperLogLog<Kind extends ScalarKind>(
   options: ResolvedHyperLogLogOptions,
   initialData?: HyperLogLogData,
 ): HyperLogLogByScalarKind[Kind]
+
 export function buildHyperLogLog(
   scalarKind: ScalarKind,
   { precision, seed }: ResolvedHyperLogLogOptions,
@@ -96,6 +98,7 @@ function createHyperLogLog<Value, Kind extends ScalarKind>(
   })
   const data: HyperLogLogData = initialData ?? { registers: new Uint8Array(registerCount) }
   const digest = new Uint32Array(2)
+
   // Repeated reads of unchanged state reuse the exact estimator result.
   // This derived value is private and never enters serialized state.
   let cachedEstimate: number | undefined
@@ -112,6 +115,7 @@ function createHyperLogLog<Value, Kind extends ScalarKind>(
 
     update(value): void {
       hash.hashInto(value, digest)
+
       if (updateDigest(data.registers, precision, digest[0], digest[1])) {
         cachedEstimate = undefined
       }
@@ -124,6 +128,7 @@ function createHyperLogLog<Value, Kind extends ScalarKind>(
 
     merge(other): void {
       const otherState = readInternalState<'hyperloglog', HyperLogLogData>(other, 'hyperloglog')
+
       assertSketchesCompatible(identity, otherState.identity)
 
       if (other === sketch) {
@@ -131,13 +136,16 @@ function createHyperLogLog<Value, Kind extends ScalarKind>(
       }
 
       let changed = false
+
       for (let index = 0; index < registerCount; index += 1) {
         const otherRank = otherState.data.registers[index]
+
         if (otherRank > data.registers[index]) {
           data.registers[index] = otherRank
           changed = true
         }
       }
+
       // `estimate()` is a pure function of the registers, so the cached value
       // stays exact whenever no register moved; the loop above cannot throw.
       if (changed) {
@@ -149,6 +157,7 @@ function createHyperLogLog<Value, Kind extends ScalarKind>(
       assertReductionTarget(targetPrecision, precision)
 
       const targetRegisters = reduceRegisters(data.registers, precision, targetPrecision)
+
       return createHyperLogLog(hash, targetPrecision, { registers: targetRegisters })
     },
   }
@@ -172,6 +181,7 @@ function updateDigest(registers: Uint8Array, precision: number, low: number, hig
     registers[index] = rank
     return true
   }
+
   return false
 }
 
@@ -186,6 +196,7 @@ function reduceRegisters(source: Uint8Array, sourcePrecision: number, targetPrec
 
   for (let sourceIndex = 0; sourceIndex < source.length; sourceIndex += 1) {
     const sourceRank = source[sourceIndex]
+
     if (sourceRank === 0) {
       continue
     }
@@ -194,6 +205,7 @@ function reduceRegisters(source: Uint8Array, sourcePrecision: number, targetPrec
     const candidate =
       discarded === 0 ? sourceRank + discardedBitCount : Math.clz32(discarded) - (32 - discardedBitCount) + 1
     const targetIndex = sourceIndex >>> discardedBitCount
+
     target[targetIndex] = Math.max(target[targetIndex], candidate)
   }
 
@@ -209,14 +221,17 @@ function estimateCardinality(registers: Uint8Array, precision: number): number {
   for (const register of registers) {
     multiplicities[register] += 1
   }
+
   if (multiplicities[0] === registerCount) {
     return 0
   }
 
   let denominator = registerCount * tau(1 - multiplicities[remainingBitCount + 1] / registerCount)
+
   for (let rank = remainingBitCount; rank >= 1; rank -= 1) {
     denominator = 0.5 * (denominator + multiplicities[rank])
   }
+
   denominator += registerCount * sigma(multiplicities[0] / registerCount)
 
   return (ALPHA_INFINITY * registerCount * registerCount) / denominator
@@ -230,11 +245,14 @@ function sigma(value: number): number {
   let power = value
   let multiplier = 1
   let sum = value
+
   while (true) {
     power *= power
     const previous = sum
+
     sum += power * multiplier
     multiplier *= 2
+
     if (sum === previous) {
       return sum
     }
@@ -249,11 +267,14 @@ function tau(value: number): number {
   let root = value
   let multiplier = 1
   let sum = 1 - value
+
   while (true) {
     root = Math.sqrt(root)
     const previous = sum
+
     multiplier *= 0.5
     sum -= (1 - root) ** 2 * multiplier
+
     if (sum === previous) {
       return sum / 3
     }

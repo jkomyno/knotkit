@@ -14,6 +14,7 @@ const iterations = IterationLimit.make(2000)
 const seeds = 20
 const rows = loadFixtures().flatMap((fixture) => {
   const instance = fixture.load()
+
   return budgets.map((budget) => {
     const greedy = greedyAllocation(instance, budget)
     const lazy = lazyGreedyAllocation(GAIN_HEAP_PRESETS.binary)(instance, budget)
@@ -22,6 +23,7 @@ const rows = loadFixtures().flatMap((fixture) => {
     )
     const ratios = stochastic.map((run) => run.value / greedy.value)
     const bound = relaxationBound(instance, budget, { iterations })
+
     return {
       instance: fixture.name,
       budget,
@@ -41,6 +43,7 @@ console.table(rows)
 function median(values: readonly number[]): number {
   const sorted = values.toSorted((a, b) => a - b)
   const middle = Math.floor(sorted.length / 2)
+
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
 }
 
@@ -50,6 +53,7 @@ console.table(
   exactBudgets.map((budget) => {
     const runs = exactInstances.map((instance) => {
       const exact = solve(instance, budget)
+
       return {
         exact,
         greedy: greedyAllocation(instance, budget).value,
@@ -58,6 +62,7 @@ console.table(
     })
     const nodes = runs.map((run) => run.exact.nodes)
     const tightness = runs.map((run) => run.exact.value / run.bound)
+
     return {
       budget,
       instances: runs.length,

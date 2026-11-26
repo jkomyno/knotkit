@@ -11,6 +11,7 @@ const unique = rows.filter((row) => {
   if (seen.has(row.id)) {
     return false
   }
+
   seen.add(row.id)
   return true
 })

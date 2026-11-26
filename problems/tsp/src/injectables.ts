@@ -78,6 +78,7 @@ export const sampledBestOfFourLocalSearch: LocalSearch = (instance, tour, random
 
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const [first, second] = samplePair(random, 1, current.length)
+
     let bestMove: TourMutation | undefined
     let bestDelta = 0
 
@@ -133,6 +134,7 @@ export function sampleTourOperatorPair(random: RandomSource, tourSize: number): 
 export function orderTourCrossover(random: RandomSource, first: Tour, second: Tour): readonly [Tour, Tour] {
   const [cutStart, cutEnd] = sampleTourOperatorPair(random, first.length)
   const [firstChild, secondChild] = orderCrossover(first, second, [cutStart, cutEnd])
+
   return Object.freeze([Object.freeze(firstChild), Object.freeze(secondChild)])
 }
 

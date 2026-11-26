@@ -159,6 +159,7 @@ export function summarizeAccuracy(evaluationCase: EvaluationCase, drawErrors: re
     : evaluationCase.family === 'count-min-sketch'
       ? evaluationCase.batchSize
       : 1
+
   return {
     observed,
     sampleSize: drawErrors.length * queriesPerDraw,
@@ -180,22 +181,26 @@ export function accuracyObservationsEqual(left: number, right: number): boolean 
   if (!Number.isFinite(left) || !Number.isFinite(right)) {
     return false
   }
+
   if (left === right) {
     return true
   }
 
   const scale = Math.max(1, Math.abs(left), Math.abs(right))
+
   return Math.abs(left - right) <= ACCURACY_COMPARISON_ULPS * Number.EPSILON * scale
 }
 
 export function median(values: readonly number[]): number {
   const sorted = values.toSorted((left, right) => left - right)
   const middle = Math.floor(sorted.length / 2)
+
   return sorted.length % 2 === 0 ? ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2 : (sorted[middle] ?? 0)
 }
 
 export function medianAbsoluteDeviation(values: readonly number[]): number {
   const center = median(values)
+
   return median(values.map((value) => Math.abs(value - center)))
 }
 

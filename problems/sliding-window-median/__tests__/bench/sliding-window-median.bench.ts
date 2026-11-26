@@ -21,11 +21,14 @@ function frequencyMedians(create: (capacity: number) => FrequencyTable, keyCount
     assertOrderedValues(values)
     const table = create(keyCount)
     const rank = Math.floor((width - 1) / 2)
+
     for (let index = 0; index < values.length; index++) {
       if (index >= width) {
         table.add(values[index - width], -1)
       }
+
       table.add(values[index])
+
       if (index >= width - 1) {
         emit(table.at(rank))
       }
@@ -56,22 +59,27 @@ for (const { name: fixture, load } of loadFixtures()) {
           sink[0] = checksum
         }),
       )
+
       await bench.compare(...rows, { iterations: 10, time: 0, warmupIterations: 3, warmupTime: 0 })
     })
 
     let oracle: number | undefined
     const firstWindowValues = values.slice(0, width)
+
     for (const phase of ['build', 'query'] as const) {
       const input = phase === 'build' ? firstWindowValues : values
+
       test(`interface tax / median ${phase} (input = ${fixture}, width = ${width})`, async ({ bench, task }) => {
         let firstWindow: number | undefined
         let checksum = 0
         const emit = (value: number): void => {
           checksum = (Math.imul(checksum, 31) + value) | 0
+
           if (phase === 'query') {
             firstWindow ??= performance.now()
           }
         }
+
         function scanChecksum(scan: MedianScan) {
           checksum = 0
           firstWindow = undefined
@@ -80,16 +88,20 @@ for (const { name: fixture, load } of loadFixtures()) {
         }
 
         const expected = scanChecksum(sortedArrayMedians)
+
         if (phase === 'query') {
           assert.isDefined(firstWindow, 'first-window timing boundary')
         }
+
         if (phase === 'query' && !wideWidths.includes(width)) {
           oracle ??= scanChecksum(sortWindowMedians)
           assert.strictEqual(expected, oracle, 'sort-each-window oracle')
         }
+
         for (const [kind, scan] of layouts) {
           assert.strictEqual(scanChecksum(scan), expected, kind)
         }
+
         Object.assign(task.meta, {
           interfaceTax: {
             fixture,
@@ -121,6 +133,7 @@ for (const { name: fixture, load } of loadFixtures()) {
                 },
           ),
         )
+
         await bench.compare(...rows, options)
       })
     }

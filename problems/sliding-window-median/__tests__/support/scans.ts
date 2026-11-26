@@ -20,6 +20,7 @@ export const scans: typeof maintainedScans = [['sortWindowMedians', sortWindowMe
 
 export function collect(scan: MedianScan, values: readonly number[], width: WindowWidth): number[] {
   const medians: number[] = []
+
   scan(values, width, (value) => medians.push(value))
   return medians
 }

@@ -49,6 +49,7 @@ export function fuseGeometry(size: number): FuseGeometry {
   if (size === 0) {
     return EMPTY_GEOMETRY
   }
+
   const exponent = Math.floor(Math.log(size) / Math.log(3.33) + 2.25)
   const segmentLength = Math.min(2 ** exponent, MAX_SEGMENT_LENGTH)
   const sizeFactor = size <= 1 ? 0 : Math.max(1.125, 0.875 + (0.25 * Math.log(1_000_000)) / Math.log(size))
@@ -56,6 +57,7 @@ export function fuseGeometry(size: number): FuseGeometry {
   const wholeSegments = Math.ceil(capacity / segmentLength)
   const segmentCount = wholeSegments <= 2 ? 1 : wholeSegments - 2
   const segmentCountLength = segmentCount * segmentLength
+
   return { segmentLength, segmentCountLength, arrayLength: segmentCountLength + 2 * segmentLength }
 }
 
@@ -70,6 +72,7 @@ function multiply32(left: number, right: number): void {
   const product10 = left1 * right0
   const product11 = left1 * right1
   const middle = (product00 >>> 16) + (product01 & 0xffff) + (product10 & 0xffff)
+
   resultLow = (((middle & 0xffff) << 16) | (product00 & 0xffff)) >>> 0
   resultHigh = (product11 + (product01 >>> 16) + (product10 >>> 16) + (middle >>> 16)) >>> 0
 }
@@ -86,6 +89,7 @@ function multiply64(leftHigh: number, leftLow: number, rightHigh: number, rightL
  */
 function mixSplit(keyHigh: number, keyLow: number, seedHigh: number, seedLow: number): void {
   const sumLow = keyLow + seedLow
+
   let low = sumLow >>> 0
   let high = (keyHigh + seedHigh + (sumLow > 0xffff_ffff ? 1 : 0)) >>> 0
   low = (low ^ (high >>> 1)) >>> 0
@@ -110,12 +114,14 @@ export function containsHash(
   fingerprintMask: number,
 ): boolean {
   const { segmentLength, segmentCountLength } = geometry
+
   mixSplit(keyHigh, keyLow, seedHigh, seedLow)
   const high = resultHigh
   const low = resultLow
   const first = firstSlot(high, low, segmentCountLength)
   const second = secondSlot(first, high, low, segmentLength)
   const third = thirdSlot(first, low, segmentLength)
+
   return (
     ((fingerprintOf(high, low) ^ fingerprints[first] ^ fingerprints[second] ^ fingerprints[third]) &
       fingerprintMask) ===
@@ -127,6 +133,7 @@ export function containsHash(
 function firstSlot(high: number, low: number, bound: number): number {
   multiply32(low, bound)
   const carryIn = resultHigh
+
   multiply32(high, bound)
   return resultHigh + (resultLow + carryIn > 0xffff_ffff ? 1 : 0)
 }
@@ -184,10 +191,10 @@ export function placeKeys(
   const { segmentLength, segmentCountLength, arrayLength } = geometry
   const seedHigh = Number(attemptSeed >> 32n)
   const seedLow = Number(attemptSeed & 0xffff_ffffn)
-
   const counts = allocate(Uint32Array, arrayLength)
   const hashHigh = allocate(Uint32Array, arrayLength)
   const hashLow = allocate(Uint32Array, arrayLength)
+
   for (let index = 0; index < size; index += 1) {
     mixSplit(keyHigh[index], keyLow[index], seedHigh, seedLow)
     const high = resultHigh
@@ -195,6 +202,7 @@ export function placeKeys(
     const first = firstSlot(high, low, segmentCountLength)
     const second = secondSlot(first, high, low, segmentLength)
     const third = thirdSlot(first, low, segmentLength)
+
     counts[first] += 4
     hashHigh[first] ^= high
     hashLow[first] ^= low
@@ -207,7 +215,9 @@ export function placeKeys(
   }
 
   const alone = allocate(Uint32Array, arrayLength)
+
   let queued = 0
+
   for (let slot = 0; slot < arrayLength; slot += 1) {
     alone[queued] = slot
     queued += counts[slot] >>> 2 === 1 ? 1 : 0
@@ -217,16 +227,21 @@ export function placeKeys(
   const peeledLow = allocate(Uint32Array, size)
   const peeledProbe = allocate(Uint8Array, size)
   const probes = allocate(Uint32Array, 5)
+
   let peeled = 0
+
   while (queued > 0) {
     queued -= 1
     const slot = alone[queued]
+
     if (counts[slot] >>> 2 !== 1) {
       continue
     }
+
     const high = hashHigh[slot]
     const low = hashLow[slot]
     const found = counts[slot] & 3
+
     probes[0] = firstSlot(high, low, segmentCountLength)
     probes[1] = secondSlot(probes[0], high, low, segmentLength)
     probes[2] = thirdSlot(probes[0], low, segmentLength)
@@ -236,8 +251,10 @@ export function placeKeys(
     peeledHigh[peeled] = high
     peeledLow[peeled] = low
     peeled += 1
+
     for (let step = 1; step <= 2; step += 1) {
       const other = probes[found + step]
+
       alone[queued] = other
       queued += counts[other] >>> 2 === 2 ? 1 : 0
       counts[other] = (counts[other] - 4) ^ ((found + step) % 3)
@@ -245,6 +262,7 @@ export function placeKeys(
       hashLow[other] ^= low
     }
   }
+
   if (peeled !== size) {
     return false
   }
@@ -253,6 +271,7 @@ export function placeKeys(
     const high = peeledHigh[index]
     const low = peeledLow[index]
     const found = peeledProbe[index]
+
     probes[0] = firstSlot(high, low, segmentCountLength)
     probes[1] = secondSlot(probes[0], high, low, segmentLength)
     probes[2] = thirdSlot(probes[0], low, segmentLength)
@@ -261,5 +280,6 @@ export function placeKeys(
     fingerprints[probes[found]] =
       fingerprintOf(high, low) ^ fingerprints[probes[found + 1]] ^ fingerprints[probes[found + 2]]
   }
+
   return true
 }

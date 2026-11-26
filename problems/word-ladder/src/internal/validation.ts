@@ -45,6 +45,7 @@ function indexWords(words: readonly unknown[], wordLength: number, ids: Map<stri
     if (typeof word !== 'string' || !LOWERCASE_WORD.test(word)) {
       return { reason: 'not-lowercase', index }
     }
+
     if (word.length !== wordLength) {
       return { reason: 'wrong-length', index }
     }
@@ -226,6 +227,7 @@ export function allocateWildcardKeys(count: number): Uint16Array | Uint32Array {
     if (!(cause instanceof RangeError)) {
       throw cause
     }
+
     throw new WordLadderInvalidInputError('MAX_CAPACITY_EXCEEDED', 'Cannot allocate the wildcard key table')
   }
 }

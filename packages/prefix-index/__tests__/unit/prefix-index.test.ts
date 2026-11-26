@@ -8,6 +8,7 @@ describe('prefixIndex', () => {
   it('snapshots distinct keys and returns the first matches in UTF-16 order', () => {
     const input = ['cat', '', 'bat', 'car', 'ca', 'car']
     const index = prefixIndex(input.values())
+
     input.push('cab')
 
     expect(index.size).toBe(5)
@@ -46,6 +47,7 @@ describe('prefixIndex', () => {
     (limit) => {
       const index = prefixIndex([])
       const error = captureError(() => index.keysWithPrefix('a', limit))
+
       expect(error).toBeInstanceOf(PrefixIndexInvalidInputError)
       expect(error).toMatchObject({ moduleName: 'knotkit/prefix-index', code: 'INVALID_LIMIT' })
     },

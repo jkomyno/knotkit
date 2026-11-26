@@ -19,6 +19,7 @@ describe('minimizerScan', () => {
 
   it('orders 15-mers numerically as their strings order lexicographically', () => {
     const { keys } = scan('T'.repeat(15) + 'A'.repeat(15), 15, 15)
+
     expect(decode(keys[0], 15)).toBe('T'.repeat(15))
     expect(decode(keys.at(-1)!, 15)).toBe('A'.repeat(15))
     expect(keys.every((key) => key >= 0 && key < 2 ** 30)).toBe(true)
@@ -28,6 +29,7 @@ describe('minimizerScan', () => {
     fc.assert(
       fc.property(dna(80), fc.integer({ min: 1, max: 6 }), fc.integer({ min: 0, max: 12 }), (sequence, k, extra) => {
         const { keys, positions } = scan(sequence, k, k + extra)
+
         expect(keys.map((key, i) => [decode(key, k), positions[i]])).toEqual(
           referenceMinimizers(sequence, k, k + extra),
         )
@@ -73,6 +75,7 @@ describe('compressHomopolymers', () => {
         ),
         ([sequence, quality]) => {
           const compressed = compressHomopolymers({ sequence, quality })
+
           expect([compressed.sequence, compressed.quality]).toEqual(referenceCompression({ sequence, quality }))
         },
       ),

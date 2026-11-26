@@ -56,6 +56,7 @@ export function tournamentSelection(
 
   for (let index = 0; index < selectionSize; index += 1) {
     const tournament = sampleIndices(random, scores.length, tournamentSize)
+
     selected.push(tournamentWinner(scores, tournament, objective))
   }
 
@@ -67,6 +68,7 @@ function competitionRanksForValidatedScores(scores: NonEmptyReadonlyArray<number
     .map((score, index) => ({ index, score }))
     .toSorted((left, right) => compareScores(left.score, right.score, objective) || left.index - right.index)
   const ranks = scores.map(() => 0)
+
   let previousScore: number | undefined
   let rank = 0
 

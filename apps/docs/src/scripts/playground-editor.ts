@@ -96,7 +96,6 @@ export function mountPlaygroundEditor(
   callbacks: { readonly onRun: () => void; readonly onChange: (value: string) => void },
 ): PlaygroundEditorHandle {
   const themeCompartment = new Compartment()
-
   const view = new EditorView({
     parent,
     state: EditorState.create({
@@ -130,12 +129,12 @@ export function mountPlaygroundEditor(
       ],
     }),
   })
-
   const observer = new MutationObserver(() => {
     view.dispatch({
       effects: themeCompartment.reconfigure(syntaxHighlighting(isLightTheme() ? lightTokens : darkTokens)),
     })
   })
+
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
 
   return {
@@ -173,18 +172,22 @@ export function compileEditedSnippet(tsSource: string): {
     .split('\n')
     .map((line) => {
       const at = line.lastIndexOf(' // ')
+
       if (at !== -1 && !nonExpressionStart.test(line)) {
         const code = line.slice(0, at)
         const trimmed = code.trim()
+
         if (trimmed !== '' && !opensExpression.test(code) && !trimmed.includes('=')) {
           const indent = /^\s*/.exec(code)?.[0] ?? ''
+
           return `${indent}console.log(${JSON.stringify(`${trimmed}  →`)}, (${trimmed}))`
         }
       }
+
       return line
     })
     .join('\n')
-
   const code = tsBlankSpace(instrumented)
+
   return { code, specifiers }
 }

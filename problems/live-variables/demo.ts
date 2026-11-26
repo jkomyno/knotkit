@@ -12,10 +12,12 @@ function build(): DemoResult {
     const flow = prepareControlFlow(prefixedLoop(length))
     const sweep = fullSweepLiveness(flow)
     const worklist = worklistLiveness(flow)
+
     for (let block = 0; block < flow.graph.vertexCount; block++) {
       assert(sweep.liveIn[block].equals(worklist.liveIn[block]), 'Entry sets differ at block ' + block)
       assert(sweep.liveOut[block].equals(worklist.liveOut[block]), 'Exit sets differ at block ' + block)
     }
+
     return {
       headerIn: [...worklist.liveIn[length + 1]],
       blocks: flow.graph.vertexCount,
@@ -28,6 +30,7 @@ function build(): DemoResult {
   const sweepPerBlock = rows.map((row) => row.sweep / row.blocks)
   const worklistPerBlock = rows.map((row) => row.worklist / row.blocks)
   const top = Math.ceil(Math.max(...sweepPerBlock, ...worklistPerBlock))
+
   return {
     summary: [
       `At ${last.blocks} blocks, full sweeps evaluate ${last.sweep} blocks and the predecessor worklist evaluates ${last.worklist}, saving ${last.sweep - last.worklist} evaluations.`,
@@ -75,6 +78,7 @@ function build(): DemoResult {
     ],
   }
 }
+
 export const demo: Demo = {
   title: 'Live variables before and after a loop',
   context:

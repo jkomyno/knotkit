@@ -51,6 +51,7 @@ export function parseTspInstance(text: string): TspInstance {
 
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/)
   const headers = new Map<RequiredHeader, string>()
+
   let coordinateSection = -1
 
   for (const [lineIndex, rawLine] of lines.entries()) {
@@ -120,6 +121,7 @@ export function parseTspInstance(text: string): TspInstance {
   }
 
   const points: Array<Point | undefined> = Array.from({ length: dimension })
+
   let sawEof = false
 
   for (let lineIndex = coordinateSection; lineIndex < lines.length; lineIndex += 1) {

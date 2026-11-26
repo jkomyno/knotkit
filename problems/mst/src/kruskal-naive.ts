@@ -50,6 +50,7 @@ export function kruskalNaive(graph: Graph): MstResult {
   const treeV = new Int32Array(treeSize)
   const visited = new Uint8Array(vertexCount)
   const stack = new Int32Array(vertexCount)
+
   let accepted = 0
   let weight = 0
 

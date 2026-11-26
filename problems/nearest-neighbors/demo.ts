@@ -15,6 +15,7 @@ import {
 
 const sift10k = sift10kRun.rows.map(({ heldOutRecall, p95Ms }) => {
   const sorted = p95Ms.toSorted((left, right) => left - right)
+
   return { recall: Number((100 * heldOutRecall).toFixed(1)), p95Ms: sorted[Math.floor(sorted.length / 2)] }
 })
 const [processor] = sift10kRun.machine.split(' · ')
@@ -43,7 +44,6 @@ export const demo: Demo = {
     const exact = exhaustiveFlat(vectors).search(query, k)
     const [narrow, hnswRow, ivfRow, exhaustive] = sift10k
     const speedup = (exhaustive.p95Ms / hnswRow.p95Ms).toFixed(1)
-
     const synthetic = await searchDataset(undefined)
     const graph = hnsw(synthetic.vectors, { degree: 16, buildWidth: 100, seed: 20_261_118 })
     const clustered = invertedFileFlatClustered(synthetic.vectors, {
@@ -54,11 +54,14 @@ export const demo: Demo = {
     const sweep = (search: (query: Vector) => SearchResult) => {
       let hits = 0
       let scored = 0
+
       for (const [index, held] of queries.entries()) {
         const result = search(held)
+
         hits += countHits(result.neighbors, truth[index])
         scored += result.candidates
       }
+
       return { recall: (100 * hits) / (K * queries.length), scored: scored / queries.length }
     }
     const graphSweep = SEARCH_WIDTHS.map((searchWidth) => sweep((held) => graph.search(held, { k: K, searchWidth })))

@@ -24,9 +24,11 @@ export function verifyCandidates(
 ): VerifiedCandidates {
   let candidateCount = 0
   const pairs: VerifiedPair[] = []
+
   candidates((left, right) => {
     candidateCount += 1
     const { intersection, union, similarity } = jaccardOverlap(windowIds[left], windowIds[right])
+
     if (similarity >= similarityThreshold) {
       pairs.push({ left, right, intersection, union })
     }

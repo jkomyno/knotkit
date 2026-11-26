@@ -13,6 +13,7 @@ export interface SplitBlockBloomFilterModel {
 
 export function modelBlockCount(expectedEntries: number, targetFalsePositiveProbability = 0.01): number {
   let blockCount = 1
+
   while (modelFalsePositiveProbability(BigInt(expectedEntries), blockCount) > targetFalsePositiveProbability) {
     blockCount *= 2
   }
@@ -34,6 +35,7 @@ export function modelUpdateDigest(model: SplitBlockBloomFilterModel, low: number
   for (let lane = 0; lane < WORDS_PER_BLOCK; lane += 1) {
     const product = BigInt(low) * BigInt(MODEL_SALTS[lane])
     const bitIndex = Number((product & 0xffff_ffffn) >> 27n)
+
     block[lane] = (block[lane] + 2 ** bitIndex - (block[lane] & (2 ** bitIndex))) >>> 0
   }
 
@@ -67,10 +69,13 @@ export function modelFalsePositiveProbability(updateAttempts: bigint, blockCount
   }
 
   const attempts = Number(updateAttempts)
+
   let estimate = 0
+
   for (let selectedLanes = 0; selectedLanes <= WORDS_PER_BLOCK; selectedLanes += 1) {
     const laneAvoidance = Math.pow((BITS_PER_LANE - 1) / BITS_PER_LANE, selectedLanes)
     const missesAllSelectedLanes = Math.pow(1 - (1 - laneAvoidance) / blockCount, attempts)
+
     estimate += (selectedLanes % 2 === 0 ? 1 : -1) * BINOMIAL_COEFFICIENTS[selectedLanes] * missesAllSelectedLanes
   }
 

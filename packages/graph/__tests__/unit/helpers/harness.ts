@@ -25,18 +25,22 @@ export function parseFailure(code: GraphParseErrorCode): unknown {
 
 export function refusingInt32Arrays<T>(refuse: (length: number, ordinal: number) => boolean, body: () => T): T {
   const Original = globalThis.Int32Array
+
   let ordinal = 0
   class Refusing extends Original {
     constructor(length: number) {
       ordinal += 1
+
       if (refuse(length, ordinal)) {
         throw new RangeError('Array buffer allocation failed')
       }
+
       super(length)
     }
   }
 
   vi.stubGlobal('Int32Array', Refusing)
+
   try {
     return body()
   } finally {
@@ -85,33 +89,40 @@ export function emptyModel(spec: GraphSpec): GraphModel {
 
 export function modelOf(spec: GraphSpec): GraphModel {
   const model = emptyModel(spec)
+
   for (const edge of spec.edges) {
     modelAddEdge(model, edge[0], edge[1], edge[2] ?? 1)
   }
+
   return model
 }
 
 function insertSorted(row: Arc[], arc: Arc): void {
   let position = row.length
+
   while (position > 0 && row[position - 1][0] > arc[0]) {
     position -= 1
   }
+
   row.splice(position, 0, arc)
 }
 
 export function modelAddEdge(model: GraphModel, from: number, to: number, weight: number): boolean | 'PARALLEL_EDGE' {
   const { directed, parallelEdges } = model.spec
   const existing = model.out[from].find(([vertex]) => vertex === to)
+
   if (!parallelEdges && existing !== undefined) {
     return existing[1] === weight ? false : 'PARALLEL_EDGE'
   }
 
   insertSorted(model.out[from], [to, weight])
+
   if (directed) {
     insertSorted(model.into[to], [from, weight])
   } else if (from !== to) {
     insertSorted(model.out[to], [from, weight])
   }
+
   model.edgeCount += 1
   return true
 }
@@ -127,16 +138,19 @@ function drop(row: Arc[], vertex: number): void {
 export function modelDeleteEdge(model: GraphModel, from: number, to: number): boolean {
   const { directed } = model.spec
   const copies = model.out[from].filter(([vertex]) => vertex === to).length
+
   if (copies === 0) {
     return false
   }
 
   drop(model.out[from], to)
+
   if (directed) {
     drop(model.into[to], from)
   } else if (from !== to) {
     drop(model.out[to], from)
   }
+
   model.edgeCount -= copies
   return true
 }
@@ -147,11 +161,13 @@ export function modelPredecessors(model: GraphModel, vertex: number): Arc[] {
 
 export function modelEdges(model: GraphModel): Array<[number, number, number]> {
   const edges: Array<[number, number, number]> = []
+
   for (let source = 0; source < model.vertexCount; source += 1) {
     for (const [target, weight] of model.out[source]) {
       if (!model.spec.directed && target < source) {
         continue
       }
+
       edges.push([source, target, weight])
     }
   }
@@ -161,6 +177,7 @@ export function modelEdges(model: GraphModel): Array<[number, number, number]> {
 
 export function edgeTuples(graph: Graph): Array<[number, number, number]> {
   const { sources, targets, weights } = graph.edges()
+
   return Array.from(sources, (source, index) => [source, targets[index], weights === undefined ? 1 : weights[index]])
 }
 
@@ -169,6 +186,7 @@ export function walked(
   vertex: number,
 ): Arc[] {
   const arcs: Arc[] = []
+
   walk(vertex, (neighbor, weight) => arcs.push([neighbor, weight]))
   return arcs
 }
@@ -229,14 +247,18 @@ function sanitize(
 ): GraphEdgeTuple[] {
   const firstWeight = new Map<string, number>()
   const edges: GraphEdgeTuple[] = []
+
   for (const [rawFrom, rawTo, rawWeight] of raw) {
     const from = rawFrom % flags.vertexCount
     const to = rawTo % flags.vertexCount
+
     if (from === to && !flags.selfLoops) {
       continue
     }
+
     const key = flags.directed ? `${from}>${to}` : `${Math.min(from, to)}-${Math.max(from, to)}`
     const weight = flags.parallelEdges ? rawWeight : (firstWeight.get(key) ?? rawWeight)
+
     firstWeight.set(key, weight)
     edges.push(flags.weighted ? [from, to, weight] : [from, to])
   }

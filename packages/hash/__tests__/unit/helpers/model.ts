@@ -12,6 +12,7 @@ export function wordsToUint128(words: Uint32Array): bigint {
 
 export function uint64ToWords(value: bigint): readonly [number, number] {
   const normalized = BigInt.asUintN(64, value)
+
   return [Number(normalized & UINT32_MASK), Number(normalized >> 32n)]
 }
 
@@ -33,6 +34,7 @@ export function shiftRightReference(value: bigint, distance: bigint): bigint {
 
 export function rotateLeftReference(value: bigint, distance: bigint): bigint {
   const normalized = BigInt.asUintN(64, value)
+
   return BigInt.asUintN(64, (normalized << distance) | (normalized >> (64n - distance)))
 }
 

@@ -13,11 +13,14 @@ describe('customContinuousDistribution', () => {
       density: exponential.density,
       survivalProbability: exponential.survivalProbability,
     })
+
     for (const p of [1e-20, 0.1, 0.5, 0.95, 1 - 2 ** -53].map(Probability.make)) {
       expect(law.quantile(p) / exponential.quantile(p)).toBeCloseTo(1, 12)
     }
+
     const first = splitmix32(163)
     const second = splitmix32(163)
+
     expect(law.draw(first)).toBeCloseTo(exponential.draw(second), 12)
     expect(law.density(-1)).toBe(0)
     expect(law.logDensity(-1)).toBe(-Infinity)
@@ -33,6 +36,7 @@ describe('customContinuousDistribution', () => {
       density: () => -1,
       quantile: () => 2,
     })
+
     expect(law.cumulativeProbability(-1)).toBe(0)
     expect(law.cumulativeProbability(Infinity)).toBe(1)
     expect(law.quantile(Probability.make(0))).toBe(0)
@@ -55,6 +59,7 @@ describe('customContinuousDistribution', () => {
       cumulativeProbability: () => 0.25,
       density: () => 0,
     })
+
     expect(() => law.quantile(Probability.make(0.5))).toThrowError(
       expect.objectContaining({
         code: 'QUANTILE_NOT_BRACKETED',
@@ -70,6 +75,7 @@ describe('customContinuousDistribution', () => {
       cumulativeProbability: (x) => (x < 1 ? 0.5 * x : x <= 2 ? 0.5 : 0.5 + 0.5 * (x - 2)),
       density: (x) => (x > 1 && x < 2 ? 0 : 0.5),
     })
+
     expect(law.quantile(Probability.make(0.5))).toBe(1)
   })
 
@@ -84,6 +90,7 @@ describe('customContinuousDistribution', () => {
       },
       density: () => 0,
     })
+
     expect(law.quantile(Probability.make(0.7))).toBe(1.25)
     expect(evaluations.length).toBeLessThan(64)
     expect(evaluations.every((x) => x >= 0 && x <= 4)).toBe(true)

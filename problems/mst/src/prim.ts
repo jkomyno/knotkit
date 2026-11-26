@@ -62,6 +62,7 @@ export function prim(graph: Graph, options: PrimOptions): MstResult {
   // the same thing: eager seeding puts every vertex in the queue up front, so
   // "not resident" and "already visited" describe the same set.
   const visited = new Uint8Array(vertexCount)
+
   let weight = 0
 
   while (queue.size > 0) {

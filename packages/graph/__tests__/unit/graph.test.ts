@@ -66,6 +66,7 @@ describe.each(factories)('%s construction', (kind, create) => {
         [1, 0, 4],
       ],
     })
+
     expect(same.edgeCount).toBe(1)
 
     expect(
@@ -90,6 +91,7 @@ describe.each(factories)('%s construction', (kind, create) => {
     expect(captureError(() => create({ vertexCount: 2, directed: true, weighted: false, edges: [[0, 1, 5]] }))).toEqual(
       invalidInput('UNEXPECTED_WEIGHT'),
     )
+
     for (const weight of [Number.NaN, Infinity, -Infinity]) {
       expect(
         captureError(() => create({ vertexCount: 2, directed: true, weighted: true, edges: [[0, 1, weight]] })),
@@ -103,6 +105,7 @@ describe.each(factories)('%s construction', (kind, create) => {
     )
 
     const looped = create({ vertexCount: 3, directed: false, weighted: false, selfLoops: true, edges: [[2, 2]] })
+
     expect([...looped.neighbors(2)]).toStrictEqual([2])
     expect(looped.outDegree(2)).toBe(1)
     expect(looped.edgeCount).toBe(1)
@@ -124,11 +127,13 @@ describe.each(factories)('%s construction', (kind, create) => {
 
   it('rejects a missing flag instead of reading it as false', () => {
     const options = { vertexCount: 2, weighted: false } as unknown as Parameters<typeof create>[0]
+
     expect(captureError(() => create(options))).toEqual(invalidInput('INVALID_FLAG'))
   })
 
   it.each(['parallelEdges', 'selfLoops'])('rejects %s: null instead of reading it as the default', (flag) => {
     const options = { vertexCount: 2, directed: true, weighted: false, [flag]: null } as unknown as GraphOptions
+
     expect(captureError(() => create(options))).toEqual(invalidInput('INVALID_FLAG'))
   })
 
@@ -138,6 +143,7 @@ describe.each(factories)('%s construction', (kind, create) => {
         yield [1, 0]
       },
     })
+
     expect(create({ vertexCount: 2, directed: true, weighted: false, edges }).hasEdge(1, 0)).toBe(true)
   })
 
@@ -147,8 +153,10 @@ describe.each(factories)('%s construction', (kind, create) => {
       [0, 2],
       [1, 2],
     ]
+
     for (const parallelEdges of supports(kind, { parallelEdges: true }) ? [false, true] : [false]) {
       const options = { vertexCount: 5, directed: true, weighted: false, parallelEdges, edges }
+
       expect(
         captureError(() =>
           refusingInt32Arrays(
@@ -168,11 +176,13 @@ describe.each(factories)('%s construction', (kind, create) => {
         throw failure
       },
     }
+
     expect(captureError(() => create({ vertexCount: 2, directed: true, weighted: false, edges }))).toBe(failure)
   })
 
   it('rejects a malformed edge tuple or unequal columns', () => {
     const tuple = [[0, 1, 2, 3]] as unknown as Array<[number, number]>
+
     expect(captureError(() => create({ vertexCount: 2, directed: true, weighted: false, edges: tuple }))).toEqual(
       invalidInput('INVALID_EDGE'),
     )
@@ -195,6 +205,7 @@ describe.each(factories)('%s construction', (kind, create) => {
       [0, 1, 2],
       [0, 9, 1],
     ]
+
     expect(captureError(() => create({ vertexCount: 3, directed: true, weighted: true, edges }))).toEqual(
       invalidInput('PARALLEL_EDGE'),
     )
@@ -202,8 +213,10 @@ describe.each(factories)('%s construction', (kind, create) => {
 
   it('answers hasEdge for any input without throwing', () => {
     const graph = create({ vertexCount: 2, directed: true, weighted: false, edges: [[0, 1]] })
+
     expect(graph.hasEdge(0, 1)).toBe(true)
     expect(graph.hasEdge(1, 0)).toBe(false)
+
     for (const probe of [-1, 2, 0.5, Number.NaN]) {
       expect(graph.hasEdge(probe, 1)).toBe(false)
       expect(graph.hasEdge(0, probe)).toBe(false)
@@ -212,6 +225,7 @@ describe.each(factories)('%s construction', (kind, create) => {
 
   it('validates the vertex every other read member takes', () => {
     const graph = create({ vertexCount: 2, directed: true, weighted: false })
+
     for (const read of [
       () => graph.neighbors(2),
       () => graph.outDegree(-1),
@@ -233,6 +247,7 @@ describe.each(factories)('%s construction', (kind, create) => {
         [0, 2],
       ],
     })
+
     graph.neighbors(0).fill(0)
     graph.edges().targets.fill(0)
     expect([...graph.neighbors(0)]).toStrictEqual([1, 2])
@@ -261,6 +276,7 @@ describe.each(factories)('%s construction', (kind, create) => {
       ],
     })
     const seen: Array<[number, number]> = []
+
     graph.forEachNeighbor(0, (neighbor, weight) => seen.push([neighbor, weight]))
 
     expect(seen).toStrictEqual([
@@ -283,10 +299,12 @@ describe('compressedSparseRowGraph', () => {
         [1, 2],
       ],
     })
+
     expect(graph.outDegree(0)).toBe(1)
     expect(graph.inDegree(2)).toBe(2)
     expect(graph.inDegree(2)).toBe(2)
     const seen: number[] = []
+
     graph.forEachPredecessor(2, (predecessor) => seen.push(predecessor))
     expect(seen).toStrictEqual([0, 1])
   })
@@ -304,6 +322,7 @@ describe('compressedSparseRowGraph', () => {
         )
 
         expect(inDegrees()).toStrictEqual(expected)
+
         for (let vertex = 0; vertex < model.vertexCount; vertex += 1) {
           expect(walked(graph.forEachPredecessor, vertex)).toStrictEqual(modelPredecessors(model, vertex))
         }

@@ -18,6 +18,7 @@ import {
   restoreKPriorityQueue,
 } from '../../src/priority-queue'
 import { drainEntries, expectInvalidInput } from './helpers/harness'
+
 const MINHEAP_ENTRIES: ReadonlyArray<readonly [number, string]> = [
   [5, 'm'],
   [4, 'i'],
@@ -173,7 +174,6 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
       [1, 'b'],
       [3, 'c'],
     ])
-
     const better = effective(-100, 100) < 0 ? -100 : 100
 
     pq.updateKey(better, 'a')
@@ -189,7 +189,6 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
       [1, 'b'],
       [3, 'c'],
     ])
-
     const worse = effective(-100, 100) < 0 ? 100 : -100
     const rootValue = pq.peek()
 
@@ -210,7 +209,6 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
       [1, 'b'],
       [3, 'c'],
     ])
-
     const before = [...getInternalState(pq).nodes]
     const sameKey = pq.keyOf('b')
 
@@ -282,9 +280,7 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
       [Number.NaN, 'b'],
       [1, 'c'],
     ])
-
     const drained = drainEntries(pq).map(([key]) => key)
-
     const expected = effective(1, 3) < 0 ? [1, 3, Number.NaN] : [Number.NaN, 3, 1]
 
     expect(drained.map(nanToSentinel)).toEqual(expected.map(nanToSentinel))
@@ -455,7 +451,6 @@ describe('comparator-equal updateKey is O(1)', () => {
 
       return self.priority < that.priority ? -1 : self.priority > that.priority ? 1 : 0
     })
-
     const pq = minPriorityQueue(countingOrder, [
       [{ priority: 1 }, 'a'],
       [{ priority: 2 }, 'b'],
@@ -482,7 +477,6 @@ describe('value identity', () => {
   it('distinguishes object values by reference, not structure', () => {
     const first = { id: 1 }
     const second = { id: 1 }
-
     const pq = minPriorityQueue<number, { readonly id: number }>(numberOrder, [
       [2, first],
       [1, second],
@@ -575,7 +569,6 @@ describe('internal state bridge and restore path', () => {
 
   it('restoreBinaryPriorityQueue adopts a validated layout without reheapifying', () => {
     const entries: PQEntry<number, string>[] = MIN_DRAIN.map(([key, value]) => ({ key, value }))
-
     const pq = restoreBinaryPriorityQueue('binary-priority-queue-min', numberOrder, entries)
 
     expect(pq.kind).toBe('binary-priority-queue-min')
@@ -588,7 +581,6 @@ describe('internal state bridge and restore path', () => {
 
   it('restoreKPriorityQueue adopts the layout, rebuilds the overlay, and validates arity', () => {
     const entries: PQEntry<number, string>[] = [...MIN_DRAIN].toReversed().map(([key, value]) => ({ key, value }))
-
     const pq = restoreKPriorityQueue('k-priority-queue-max', 3, numberOrder, entries)
 
     expect(pq.kind).toBe('k-priority-queue-max')

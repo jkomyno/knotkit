@@ -7,9 +7,11 @@ import { assertFiniteVectors, type NumericVector, scaledSumOfSquares } from './v
 export function manhattanDistance(first: NumericVector, second: NumericVector): number {
   assertFiniteVectors(first, second)
   let distance = 0
+
   for (let index = 0; index < first.length; index += 1) {
     distance += Math.abs(first[index] - second[index])
   }
+
   return distance
 }
 
@@ -25,10 +27,13 @@ export function uncheckedSquaredEuclideanDistance(
   secondOffset = 0,
 ): number {
   let total = 0
+
   for (let index = 0; index < first.length; index += 1) {
     const difference = first[index] - second[secondOffset + index]
+
     total += difference * difference
   }
+
   return total
 }
 
@@ -52,6 +57,7 @@ export function uncheckedSquaredEuclideanDistance2D(
 ): number {
   const differenceX = firstX - secondX
   const differenceY = firstY - secondY
+
   return differenceX * differenceX + differenceY * differenceY
 }
 
@@ -65,10 +71,13 @@ function squaredDifferences(first: NumericVector, second: NumericVector): readon
  */
 export function euclideanDistance(first: NumericVector, second: NumericVector): number {
   assertFiniteVectors(first, second)
+
   if (first.length === 2) {
     return uncheckedEuclideanDistance2D(first[0], first[1], second[0], second[1])
   }
+
   const [scale, squares] = squaredDifferences(first, second)
+
   return scale * Math.sqrt(squares)
 }
 
@@ -79,6 +88,7 @@ export function euclideanDistance(first: NumericVector, second: NumericVector): 
 export function squaredEuclideanDistance(first: NumericVector, second: NumericVector): number {
   assertFiniteVectors(first, second)
   const [scale, squares] = squaredDifferences(first, second)
+
   return scale * (scale * squares)
 }
 
@@ -89,5 +99,6 @@ export function squaredEuclideanDistance(first: NumericVector, second: NumericVe
 export function meanSquaredError(first: NumericVector, second: NumericVector): number {
   assertFiniteVectors(first, second)
   const [scale, squares] = squaredDifferences(first, second)
+
   return scale * (scale * (squares / first.length))
 }

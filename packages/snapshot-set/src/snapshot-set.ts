@@ -412,7 +412,6 @@ export function snapshotSet<T>(values?: Iterable<T>): SnapshotSet<T> {
     version: 0,
     size: 0,
   }
-
   const set = buildSnapshotSet(state)
 
   if (values !== undefined) {

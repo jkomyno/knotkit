@@ -60,6 +60,7 @@ export function artifactFields(bytes: Uint8Array, fingerprintBits: 8 | 16): Arti
   const view = new DataView(parameters.buffer, parameters.byteOffset, parameters.byteLength)
   const slotView = new DataView(slots.buffer, slots.byteOffset, slots.byteLength)
   const width = fingerprintBits / 8
+
   return {
     seed: view.getBigUint64(0, true),
     attemptSeed: view.getBigUint64(8, true),
@@ -92,6 +93,7 @@ export function referenceContains(fields: ArtifactFields, fingerprintBits: 8 | 1
   if (fields.size === 0) {
     return false
   }
+
   const mask = (1n << BigInt(fingerprintBits)) - 1n
   const segmentLength = BigInt(fields.segmentLength)
   const hash = murmur64((xxh64(fields.seed).bytes(key) + fields.attemptSeed) & UINT64_MASK)
@@ -100,6 +102,7 @@ export function referenceContains(fields: ArtifactFields, fingerprintBits: 8 | 1
   const third = (first + 2n * segmentLength) ^ (hash & (segmentLength - 1n))
   const slots = fields.fingerprints
   const fingerprint = (hash ^ (hash >> 32n)) & mask
+
   return (
     (fingerprint ^ BigInt(slots[Number(first)]) ^ BigInt(slots[Number(second)]) ^ BigInt(slots[Number(third)])) === 0n
   )

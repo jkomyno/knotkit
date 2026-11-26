@@ -31,9 +31,11 @@ for (const byteLength of [8, 1_024, 65_536]) {
     await bench.compare(
       bench('knotkit/hash bytes', () => {
         let digest = 0n
+
         for (let index = 0; index < hashesPerSample; index += 1) {
           digest ^= knotkit.bytes(input)
         }
+
         benchmarkDigestSink[0] = digest
       }),
       bench('knotkit/hash bytesInto', () => {
@@ -43,9 +45,11 @@ for (const byteLength of [8, 1_024, 65_536]) {
       }),
       bench('xxhash-wasm h64Raw', () => {
         let digest = 0n
+
         for (let index = 0; index < hashesPerSample; index += 1) {
           digest ^= reference.h64Raw(input, SEED)
         }
+
         benchmarkDigestSink[0] = digest
       }),
       benchOptions,
@@ -61,16 +65,20 @@ test(`incremental bytes (${TARGET_BYTES_PER_SAMPLE.toLocaleString()} bytes in ${
   await bench.compare(
     bench('knotkit/hash create/update/digest', () => {
       const state = knotkit.create()
+
       for (let offset = 0; offset < input.length; offset += CHUNK_SIZE) {
         state.update(input.subarray(offset, offset + CHUNK_SIZE))
       }
+
       benchmarkDigestSink[0] = state.digest()
     }),
     bench('xxhash-wasm create64/update/digest', () => {
       const state = reference.create64(SEED)
+
       for (let offset = 0; offset < input.length; offset += CHUNK_SIZE) {
         state.update(input.subarray(offset, offset + CHUNK_SIZE))
       }
+
       benchmarkDigestSink[0] = state.digest()
     }),
     benchOptions,

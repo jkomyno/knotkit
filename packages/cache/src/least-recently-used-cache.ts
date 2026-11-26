@@ -8,6 +8,7 @@ function leastRecentlyUsedPolicy<K, V>(store: SlotStore<K, V>): CachePolicy {
     if (order.head === slot) {
       return
     }
+
     order.remove(slot)
     order.pushHead(slot)
   }
@@ -18,6 +19,7 @@ function leastRecentlyUsedPolicy<K, V>(store: SlotStore<K, V>): CachePolicy {
     replace: touch,
     evict: (protect: number) => {
       const victim = order.tail === protect ? order.previous(protect) : order.tail
+
       order.remove(victim)
       return victim
     },

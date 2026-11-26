@@ -8,6 +8,7 @@ export default function example(): unknown[] {
     ['user:1', 'user:2', 'user:3', 'user:2'].map((key) => encoder.encode(key)),
     { seed: 42n },
   )
+
   return [
     filter.size,
     filter.fingerprintBits,

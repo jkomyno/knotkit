@@ -32,12 +32,14 @@ describe('notification replay fixtures', () => {
       for (const [index, fixture] of loadFixtures().entries()) {
         const scope = { snapshotId: fixture.name, topicCount, rangeCount: 100 }
         const { eventTopics, subscriptionTopics } = fixture.load()
+
         expect(eventTopics).toHaveLength(rowsPerSource)
         expect(subscriptionTopics).toHaveLength(rowsPerSource)
 
         const events = prepareReplaySource(scope, eventTopics, kind)
         const subscriptions = prepareReplaySource(scope, subscriptionTopics, kind)
         const { bound, exact, l2 } = expected[index]
+
         expect(planReplay(events.summary, subscriptions.summary, deliveryCap)).toMatchObject({
           upperBound: bound,
           l2Bound: l2,
@@ -46,15 +48,19 @@ describe('notification replay fixtures', () => {
         expect(countDeliveries(events, subscriptions)).toBe(exact)
 
         const result = replay(events, subscriptions, deliveryCap)
+
         expect(result.exactCount).toBe(bound <= deliveryCap ? undefined : exact)
         expect(result.deliveries !== undefined).toBe(exact <= deliveryCap)
         let deliveries = 0n
+
         for (const { eventId, subscriptionId } of result.deliveries ?? []) {
           if (eventTopics[eventId] !== subscriptionTopics[subscriptionId]) {
             throw new Error('A delivery connects different topics')
           }
+
           deliveries += 1n
         }
+
         expect(deliveries).toBe(exact <= deliveryCap ? exact : 0n)
       }
     })

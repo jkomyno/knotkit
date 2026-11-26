@@ -56,6 +56,7 @@ export function parseTsplib(text: string): MetricTspInstanceInput {
   const header = new Map<string, string>()
   const ids: number[] = []
   const coordinates: MetricTspPoint[] = []
+
   let inCoordinateSection = false
   let lineNumber = 0
 

@@ -14,6 +14,7 @@ export function referenceSnapshotSet<T>(values?: Iterable<T>): ReferenceSnapshot
   const registrationOrder: T[] = []
   const registered = new Set<T>()
   const snapshots = new Map<number, { present: Set<T>; registrationOrder: T[] }>()
+
   let nextSnapshotId = 0
 
   const add = (value: T): boolean => {
@@ -30,11 +31,9 @@ export function referenceSnapshotSet<T>(values?: Iterable<T>): ReferenceSnapshot
 
     return true
   }
-
   const deleteValue = (value: T): boolean => {
     return present.delete(value)
   }
-
   const getSnapshot = (id: number): { present: Set<T>; registrationOrder: T[] } => {
     const snapshot = snapshots.get(id)
 
@@ -69,6 +68,7 @@ export function referenceSnapshotSet<T>(values?: Iterable<T>): ReferenceSnapshot
 
     createSnapshot(): number {
       const id = nextSnapshotId
+
       nextSnapshotId += 1
       snapshots.set(id, { present: new Set(present), registrationOrder: [...registrationOrder] })
 

@@ -14,6 +14,7 @@ function make(value: number): Budget {
       `budget must be a nonnegative integer, received ${String(value)}`,
     )
   }
+
   return value as Budget
 }
 

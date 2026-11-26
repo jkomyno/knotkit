@@ -18,12 +18,13 @@ import { withCurrentProducerVersion } from './helpers/golden'
 describe('binary round trip', () => {
   it('preserves current and historical membership for every minted snapshot', () => {
     const set = snapshotSet<string>()
+
     set.add('a')
     set.add('b')
     const first = set.createSnapshot()
+
     set.delete('a')
     const second = set.createSnapshot()
-
     const restored = deserializeSnapshotSet(serializeSnapshotSet(set, stringCodec), { codec: stringCodec })
 
     expect([...restored.values()]).toEqual([...set.values()])
@@ -34,6 +35,7 @@ describe('binary round trip', () => {
 
   it('round-trips a set without snapshots', () => {
     const set = snapshotSet(['a', 'b'])
+
     set.delete('a')
 
     const restored = deserializeSnapshotSet(serializeSnapshotSet(set, stringCodec), { codec: stringCodec })
@@ -43,12 +45,14 @@ describe('binary round trip', () => {
 
   it('round-trips long histories and recomputes current size from parity', () => {
     const set = snapshotSet(['a', 'b', 'c'])
+
     for (let round = 0; round < 20; round += 1) {
       for (const value of ['a', 'b', 'c']) {
         if (!set.delete(value)) {
           set.add(value)
         }
       }
+
       set.createSnapshot()
     }
 
@@ -68,7 +72,6 @@ describe('binary round trip', () => {
       snapshots: [version],
       version,
     })
-
     const bytes = serializeSnapshotSet(set, stringCodec)
     const restored = deserializeSnapshotSet(bytes, { codec: stringCodec })
 
@@ -86,11 +89,10 @@ describe('binary round trip', () => {
       snapshots: [version],
       version,
     })
-
     const bytes = serializeSnapshotSet(set, stringCodec)
     const restored = deserializeSnapshotSet(bytes, { codec: stringCodec })
-
     const { packageHeader } = inspectEnvelope(bytes)
+
     expect({ historyWidth: packageHeader[1], lengthWidth: packageHeader[2] }).toEqual({
       historyWidth: 8,
       lengthWidth: 1,
@@ -101,13 +103,14 @@ describe('binary round trip', () => {
 
   it('serializes a single value with more than 1,000,000 toggles without overflowing the call stack', () => {
     const set = snapshotSet<string>()
+
     for (let round = 0; round < 600_000; round += 1) {
       set.add('a')
       set.delete('a')
     }
+
     set.add('a')
     const id = set.createSnapshot()
-
     const restored = deserializeSnapshotSet(serializeSnapshotSet(set, stringCodec), { codec: stringCodec })
 
     expect(restored.size).toBe(1)
@@ -137,6 +140,7 @@ describe('binary round trip', () => {
 
   it('rejects a repeated toggle version while expanding delta runs', () => {
     const set = snapshotSet<string>(['a'])
+
     set.add('b')
     set.delete('b')
     const bytes = editArtifact(serializeSnapshotSet(set, stringCodec), {
@@ -154,6 +158,7 @@ describe('binary round trip', () => {
       encode: uint32Codec.encode,
       decode: (input: Uint8Array) => {
         const decoded = uint32Codec.decode(input)
+
         return { value: decoded.value === 1 ? 0 : -0, bytesRead: decoded.bytesRead }
       },
     }
@@ -163,6 +168,7 @@ describe('binary round trip', () => {
 
   it('rejects a snapshot identity above the carried version', () => {
     const set = snapshotSet(['a'])
+
     set.createSnapshot()
     const bytes = editArtifact(serializeSnapshotSet(set, stringCodec), {
       sections: { 4: (snapshots) => snapshots.fill(3, 0, 1) },
@@ -262,6 +268,7 @@ describe('binary round trip', () => {
 
   it('matches the version-chain golden fixture', async () => {
     const set = snapshotSet(['alpha', 'beta', 'gamma'])
+
     set.createSnapshot()
     set.delete('beta')
     set.createSnapshot()

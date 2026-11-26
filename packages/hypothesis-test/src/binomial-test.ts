@@ -27,13 +27,17 @@ export interface BinomialTestResult extends AlternativeHypothesisTestResult {
  */
 export function binomialTest(successes: number, trials: number, options?: BinomialTestOptions): BinomialTestResult {
   const { successProbability = FAIR_PROBABILITY } = options ?? {}
+
   assertCount(successes, 'successes')
   assertCount(trials, 'trials')
+
   if (successes > trials) {
     throw new HypothesisTestInvalidInputError('SUCCESSES_EXCEED_TRIALS', 'successes must be at most trials')
   }
+
   const alternative = normalizeAlternative(options?.alternative)
   const distribution = binomialDistribution({ trials, successProbability })
+
   return {
     statistic: successes,
     pValue: exactCountPValue(distribution, successes, alternative),

@@ -133,11 +133,13 @@ describe('assertOutsidePolicyCallback', () => {
 describe.each(factories)('%s iteration', (_kind, create) => {
   it('fixes its cutoff when keys(), values(), or entries() is called, not on the first step', () => {
     const cache = create<string, number>({ capacity: 4 })
+
     cache.set('a', 1)
 
     const keys = cache.keys()
     const values = cache.values()
     const entries = cache.entries()
+
     cache.set('b', 2)
 
     expect([...keys]).toEqual(['a'])
@@ -149,6 +151,7 @@ describe.each(factories)('%s iteration', (_kind, create) => {
 describe.each(factories)('%s weighted replacement', (_kind, create) => {
   it('keeps the new weight when it is many orders of magnitude below the one it replaces', () => {
     const cache = create<string, number>({ capacity: 1e20, weigh: (_key, value) => value })
+
     cache.set('a', 1e20)
     cache.set('a', 1)
 
@@ -161,6 +164,7 @@ const numericFactories: readonly (readonly [string, CacheFactory])[] = [
   ...layoutRows(CUSTOM_CACHE_KINDS, __CUSTOM_CACHE_LAYOUTS).map(([kind, create]) => {
     const withPolicy: CacheFactory = <K, V>(options: CacheOptions<K, V>) =>
       create<K, V>({ ...options, policy: leastRecentlyUsedPolicy<K> })
+
     return [kind, withPolicy] as const
   }),
 ]
@@ -168,6 +172,7 @@ const numericFactories: readonly (readonly [string, CacheFactory])[] = [
 describe.each(numericFactories)('%s numeric bounds', (_kind, create) => {
   it('evicts before a small weight can be rounded out of a full capacity', () => {
     const cache = create<string, number>({ capacity: 1e16, weigh: weighValue })
+
     cache.set('large', 1e16)
 
     expect(cache.set('small', 1)).toEqual([{ key: 'large', value: 1e16 }])
@@ -177,6 +182,7 @@ describe.each(numericFactories)('%s numeric bounds', (_kind, create) => {
 
   it('preserves small weights when a much larger entry is deleted or replaced', () => {
     const cache = create<string, number>({ capacity: 1e20, weigh: weighValue })
+
     cache.set('large', 1e16)
     cache.set('small', 0.125)
     cache.set('large', 0.25)
@@ -193,6 +199,7 @@ describe.each(numericFactories)('%s numeric bounds', (_kind, create) => {
 
   it('preserves subnormal weights and compares proposed sums without overflowing', () => {
     const cache = create<string, number>({ capacity: Number.MAX_VALUE, weigh: weighValue })
+
     cache.set('small', Number.MIN_VALUE)
     cache.set('large', Number.MAX_VALUE / 2)
     cache.delete('large')
@@ -206,6 +213,7 @@ describe.each(numericFactories)('%s numeric bounds', (_kind, create) => {
 
   it('enforces the exact binary sum rather than applying a tolerance at capacity', () => {
     const cache = create<string, number>({ capacity: 0.3, weigh: weighValue })
+
     cache.set('a', 0.1)
     expect(cache.set('b', 0.2)).toEqual([{ key: 'a', value: 0.1 }])
     expect(cache.totalWeight).toBe(0.2)
@@ -213,6 +221,7 @@ describe.each(numericFactories)('%s numeric bounds', (_kind, create) => {
 
   it('rounds the reported sum once with ties to even while preserving each contribution', () => {
     const cache = create<string, number>({ capacity: 1e20, weigh: weighValue })
+
     cache.set('large', 1e16)
     cache.set('a', 1)
     expect(cache.totalWeight).toBe(1e16)
@@ -230,9 +239,11 @@ describe.each(numericFactories)('%s numeric bounds', (_kind, create) => {
         fc.array(fc.double({ min: Number.MIN_VALUE, max: 2 ** 900, noNaN: true }), { minLength: 2, maxLength: 16 }),
         (weights) => {
           const cache = create<number, number>({ capacity: Number.MAX_VALUE, weigh: weighValue })
+
           for (const [key, weight] of weights.entries()) {
             cache.set(key, weight)
           }
+
           for (let key = 0; key < weights.length - 1; key += 1) {
             cache.delete(key)
           }
@@ -247,6 +258,7 @@ describe.each(numericFactories)('%s numeric bounds', (_kind, create) => {
   it('measures age without rounding a positive TTL into an immediate expiry', () => {
     const { clock, setTime } = manualClock(1e16)
     const cache = create<string, number>({ capacity: 1, timeToLive: 1, clock })
+
     cache.set('a', 1)
 
     expect(cache.get('a')).toBe(1)
@@ -263,6 +275,7 @@ describe.each(numericFactories)('%s numeric bounds', (_kind, create) => {
   it('refreshes the insertion reading on replacement and silently drops expired victims', () => {
     const { clock, setTime } = manualClock(1e16)
     const cache = create<string, number>({ capacity: 1, timeToLive: 3, clock })
+
     cache.set('a', 1)
     setTime(1e16 + 2)
     cache.set('a', 2)

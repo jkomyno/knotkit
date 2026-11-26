@@ -16,6 +16,7 @@ const options = { time: 100, warmupTime: 50 }
 
 for (const kind of DISTANCE_KINDS) {
   const rule = DISTANCE_RULES[kind]
+
   test(`${kind} (input size = ${size})`, async ({ bench }) => {
     if (rule.inputDomain === 'set') {
       await bench(kind, () => {
@@ -24,6 +25,7 @@ for (const kind of DISTANCE_KINDS) {
     } else {
       const a = rule.inputDomain === 'probability-vector' ? firstMasses : first
       const b = rule.inputDomain === 'probability-vector' ? secondMasses : second
+
       await bench(kind, () => {
         sink[0] = rule.compare(a, b)
       }).run(options)

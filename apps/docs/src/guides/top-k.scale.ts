@@ -11,6 +11,7 @@ latencies.splice(uniformInt(random, latencies.length), 0, 1_500)
 latencies.indexOf(1_500) // 1710
 
 const largest = minBinaryHeap(numberOrder)
+
 for (const latency of latencies) {
   if (largest.size < k) {
     largest.push(latency)
@@ -20,6 +21,7 @@ for (const latency of latencies) {
 }
 
 const top: number[] = []
+
 while (largest.size > 0) {
   top.push(largest.pop())
 }

@@ -132,6 +132,7 @@ function parsePriorityQueueLayout(value: unknown): PriorityQueueLayout {
  */
 export function serializePriorityQueueJson(queue: DenseIntegerPriorityQueue): SerializedDenseIntegerPriorityQueue
 export function serializePriorityQueueJson<K, V>(queue: PriorityQueue<K, V>): SerializedPriorityQueue<K, V>
+
 export function serializePriorityQueueJson<K, V>(
   queue: PriorityQueue<K, V>,
 ): SerializedPriorityQueue<K, V> | SerializedDenseIntegerPriorityQueue {
@@ -143,6 +144,7 @@ export function serializePriorityQueueJson<K, V>(
       entries: captureDenseQueue(queue),
     }
   }
+
   const { kind, arity, entries } = capturePriorityQueueEntries<K, V>(queue, 'serializePriorityQueueJson')
 
   if (kind === 'binary-priority-queue-min' || kind === 'binary-priority-queue-max') {
@@ -205,13 +207,13 @@ export function deserializePriorityQueueJson(
   payload: unknown,
   keyOrder: Order<unknown>,
 ): PriorityQueue<unknown, unknown> | DenseIntegerPriorityQueue
+
 export function deserializePriorityQueueJson<K, V>(
   payload: unknown,
   keyOrder: Order<K>,
   options?: DeserializePriorityQueueJsonOptions<K, V>,
 ): PriorityQueue<K, V> | DenseIntegerPriorityQueue {
   const layout = parsePriorityQueueLayout(payload)
-
   // Pair shape is structural, so it is validated even on the guard-less
   // path: JSON transport can smuggle in a non-pair entry the static type
   // cannot see, and destructuring it would silently mint undefined keys
@@ -227,6 +229,7 @@ export function deserializePriorityQueueJson<K, V>(
     if (options !== undefined && !options.isKey(key)) {
       throw new HeapParseError('INVALID_KEY', `Serialized key at entry index ${index} failed validation`)
     }
+
     if (options !== undefined && !options.isValue(value)) {
       throw new HeapParseError('INVALID_VALUE', `Serialized value at entry index ${index} failed validation`)
     }

@@ -13,12 +13,14 @@ export function decodeStart(bytes: unknown, offset: unknown): number {
   if (offset === undefined) {
     return 0
   }
+
   if (typeof offset !== 'number' || !Number.isSafeInteger(offset) || offset < 0 || offset > bytes.byteLength) {
     throw new KeyEncodingInvalidInputError(
       'INVALID_OFFSET',
       `Offset must be an integer from 0 through ${bytes.byteLength}, the encoded key's byte length`,
     )
   }
+
   return offset
 }
 

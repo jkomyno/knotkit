@@ -5,10 +5,13 @@ import { assertCount, assertSupportedCount } from './internal/validation'
 function exactBinomial(n: number, k: number): bigint {
   const start = BigInt(n - k)
   const limit = BigInt(k)
+
   let choices = 1n
+
   for (let index = 1n; index <= limit; index += 1n) {
     choices = (choices * (start + index)) / index
   }
+
   return choices
 }
 
@@ -38,11 +41,13 @@ export function binomialCoefficient(n: number, k: number): bigint {
 export function logBinomialCoefficient(n: number, k: number): number {
   assertCount(n, 'n')
   assertCount(k, 'k')
+
   if (k > n) {
     return Number.NEGATIVE_INFINITY
   }
 
   const chosen = Math.min(k, n - k)
+
   if (chosen < STIRLING_SERIES_MIN_ARGUMENT) {
     return logBigInt(exactBinomial(n, chosen))
   }
@@ -51,5 +56,6 @@ export function logBinomialCoefficient(n: number, k: number): number {
   const logRemainingFraction = Math.log1p(-chosen / n)
   const entropy = chosen * Math.log(n / chosen) - remaining * logRemainingFraction
   const normalization = HALF_LOG_TWO_PI + (Math.log(chosen) + logRemainingFraction) / 2
+
   return entropy - normalization + stirlingCorrection(n) - stirlingCorrection(chosen) - stirlingCorrection(remaining)
 }

@@ -12,6 +12,7 @@ function zeroBasedTicks(max: number): number[] {
   const magnitude = 10 ** (Math.floor(Math.log10(max)) - 1)
   const step =
     [1, 2, 5, 10].map((multiple) => multiple * magnitude).find((candidate) => max / candidate <= 5) ?? 10 * magnitude
+
   return Array.from({ length: Math.ceil(max / step) + 1 }, (_, index) => index * step)
 }
 
@@ -25,6 +26,7 @@ function singleGoal(network: RoadNetwork, packed: Graph): DemoResult {
   const list = buildRoadGraph(network, ROAD_NETWORK_PRESETS['adjacency-list'])
   const searches = [packed, list].map((graph) => dijkstra(graph, { sources: [source], target }))
   const route = path(searches[0], target)
+
   if (route === undefined) {
     throw new Error('The pinned Rome query must have a route.')
   }
@@ -33,10 +35,13 @@ function singleGoal(network: RoadNetwork, packed: Graph): DemoResult {
   const roads = reached.slice(1).map((distance, index) => distance - reached[index])
   const total = reached[reached.length - 1]
   const descending = roads.toSorted((left, right) => right - left)
+
   let half = 0
+
   for (let covered = 0; covered < total / 2; half += 1) {
     covered += descending[half]
   }
+
   return {
     summary: [
       `Rome vertex ${source} to ${target} takes ${route.length - 1} roads.`,
@@ -86,17 +91,20 @@ function multiGoal(graph: Graph, stops: readonly number[], city: string, unit: s
     let count = 0
     const table = stopDistanceTable(graph, stops, mode, ({ distance }) => {
       count += 1
+
       for (const cost of distance) {
         if (Number.isFinite(cost)) {
           total += 1
         }
       }
     })
+
     settled.push(total)
     searches.push(count)
     return table
   })
   const [pairwise, full, bounded] = tables
+
   if (
     pairwise.distances.some(
       (distance, index) => distance !== full.distances[index] || distance !== bounded.distances[index],
@@ -104,27 +112,33 @@ function multiGoal(graph: Graph, stops: readonly number[], city: string, unit: s
   ) {
     throw new Error('The three searches must agree on every ordered leg.')
   }
+
   const methods = ['Point-to-point, per pair', 'Full search, per stop', 'Multi-target, per stop']
   const tour = shortestStopTour(bounded)
+
   if (tour === undefined) {
     throw new Error('The pinned stops must have a round trip.')
   }
 
   const cumulative = [0]
   const stopMarkers = [0]
+
   for (let index = 1; index < tour.route.length; index += 1) {
     const source = tour.route[index - 1]
     const target = tour.route[index]
     const result = dijkstra(graph, { sources: [source], target })
     const leg = path(result, target)
+
     if (leg === undefined) {
       throw new Error('Every leg of the tour must have a path.')
     }
 
     const start = cumulative[cumulative.length - 1]
+
     for (const vertex of leg.subarray(1)) {
       cumulative.push(start + result.distance[vertex])
     }
+
     stopMarkers.push(cumulative.length - 1)
   }
 
@@ -171,6 +185,7 @@ export const demo: Demo = {
     const network = rome()
     const graph = buildRoadGraph(network, packedRows)
     const tour = multiGoal(graph, ROME_STOPS, 'Rome', 'm')
+
     return { summary: tour.summary, figures: [...tour.figures, ...singleGoal(network, graph).figures] }
   },
   choices: [
@@ -179,6 +194,7 @@ export const demo: Demo = {
       build: () => {
         const bytes = readFileSync(new URL('./fixtures/USA-road-d.NY.gr.gz', import.meta.url))
         const network = parseRoadNetwork(gunzipSync(bytes).toString('utf8'))
+
         return multiGoal(buildRoadGraph(network, packedRows), NEW_YORK_STOPS, 'New York', 'file units')
       },
     },
@@ -186,6 +202,7 @@ export const demo: Demo = {
       label: 'Compare layouts on a single route',
       build: () => {
         const network = rome()
+
         return singleGoal(network, buildRoadGraph(network, packedRows))
       },
     },

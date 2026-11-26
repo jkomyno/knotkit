@@ -34,7 +34,9 @@ function bigRatio(numerator: bigint, denominator: bigint): number {
   if (numerator === 0n) {
     return 0
   }
+
   const shift = Math.max(0, bitLength(denominator) - bitLength(numerator) + 64)
+
   return Number((numerator << BigInt(shift)) / denominator) / 2 ** shift
 }
 
@@ -45,29 +47,38 @@ function bigRatio(numerator: bigint, denominator: bigint): number {
 function nullCounts(m: number, n: number): bigint[] {
   const top = m * n
   const counts = Array<bigint>(top + 1).fill(0n)
+
   counts[0] = 1n
+
   for (let k = 1; k <= m; k += 1) {
     const shift = n + k
+
     for (let u = top; u >= shift; u -= 1) {
       counts[u] -= counts[u - shift]
     }
+
     for (let u = k; u <= top; u += 1) {
       counts[u] += counts[u - k]
     }
   }
+
   return counts
 }
 
 /** `P(U >= floor(u))` under the null, rounding a fractional tied statistic down as SciPy does. */
 function exactSurvival(counts: readonly bigint[], u: number): number {
   let total = 0n
+
   for (const count of counts) {
     total += count
   }
+
   let tail = 0n
+
   for (let k = Math.max(0, Math.floor(u)); k < counts.length; k += 1) {
     tail += counts[k]
   }
+
   return bigRatio(tail, total)
 }
 
@@ -96,26 +107,30 @@ export function mannWhitneyUTest(
   const alternative = normalizeAlternative(options?.alternative)
   const requested = normalizeMethod(options?.method)
   const continuity = normalizeContinuityCorrection(options?.continuityCorrection, true)
-
   const n1 = first.length
   const n2 = second.length
   const pooled = new Float64Array(n1 + n2)
+
   for (let i = 0; i < n1; i += 1) {
     pooled[i] = first[i]
   }
+
   for (let i = 0; i < n2; i += 1) {
     pooled[n1 + i] = second[i]
   }
+
   const { ranks, tieTerm } = averageRanks(pooled)
+
   let rankSum = 0
+
   for (let i = 0; i < n1; i += 1) {
     rankSum += ranks[i]
   }
+
   const u1 = rankSum - (n1 * (n1 + 1)) / 2
   const u2 = n1 * n2 - u1
   const u = alternative === 'greater' ? u1 : alternative === 'less' ? u2 : Math.max(u1, u2)
   const factor = alternative === 'two-sided' ? 2 : 1
-
   const small = Math.min(n1, n2)
   const large = Math.max(n1, n2)
   const affordable = small * small * large <= EXACT_WORK_LIMIT
@@ -127,6 +142,7 @@ export function mannWhitneyUTest(
       : requested
 
   let probability: number
+
   if (method === 'exact') {
     if (!affordable) {
       throw new HypothesisTestInvalidInputError(
@@ -134,16 +150,21 @@ export function mannWhitneyUTest(
         `the exact method supports min(n1, n2)² · max(n1, n2) up to ${EXACT_WORK_LIMIT}, received ${n1} and ${n2} values`,
       )
     }
+
     probability = exactSurvival(nullCounts(small, large), u)
   } else {
     const total = n1 + n2
     const variance = ((n1 * n2) / 12) * (total + 1 - tieTerm / (total * (total - 1)))
+
     if (!(variance > 0)) {
       throw zeroVarianceError('mannWhitneyUTest')
     }
+
     const z = (u - (n1 * n2) / 2 - (continuity ? 0.5 : 0)) / Math.sqrt(variance)
+
     probability = normalDistribution({ mean: 0, standardDeviation: 1 }).survivalProbability(z)
   }
+
   return {
     statistic: u1,
     secondStatistic: u2,

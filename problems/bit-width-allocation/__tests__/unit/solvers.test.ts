@@ -18,6 +18,7 @@ it('returns feasible witnesses and matches exhaustive loss and cost on small tab
       { minLength: 1, maxLength: 4, selector: (o) => o.width },
     ),
   })
+
   fc.assert(
     fc.property(fc.array(layer, { maxLength: 6 }), fc.nat(12), fc.nat(100), (layers, overhead, limit) => {
       const problem = allocationProblem(layers, BitCount.make(overhead))
@@ -27,15 +28,21 @@ it('returns feasible witnesses and matches exhaustive loss and cost on small tab
         (cost, l) => cost + l.parameters * Math.min(...l.options.map((o) => o.width)),
         overhead,
       )
+
       expect(exact === undefined).toBe(cheapest > budget)
       const optimal = dynamicAllocation(problem, budget)
+
       expect([optimal?.loss, optimal?.bits]).toEqual([exact?.loss, exact?.bits])
+
       for (const solve of Object.values(ALLOCATORS)) {
         const result = solve(problem, budget)
+
         expect(result === undefined).toBe(cheapest > budget)
+
         if (!exact || !result) {
           continue
         }
+
         expect(result.widths).toHaveLength(layers.length)
         expect(result.bits).toBe(layers.reduce((cost, l, i) => cost + l.parameters * result.widths[i], overhead))
         expect(result.loss).toBe(
@@ -58,6 +65,7 @@ it('rejects invalid storage counts and malformed width choices', () => {
   for (const value of [-1, 0.5, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
     expect(() => BitCount.make(value)).toThrowError(expect.objectContaining({ code: 'INVALID_BIT_COUNT' }))
   }
+
   for (const [parameters, widths, loss] of [
     [0, [2], 1],
     [2, [], 0],

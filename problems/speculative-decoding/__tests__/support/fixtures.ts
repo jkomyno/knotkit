@@ -25,9 +25,11 @@ export function sequenceKey(tokens: readonly number[]): string {
 
 function row<A>(rows: ReadonlyMap<string, A>, prefix: readonly number[]): A {
   const value = rows.get(sequenceKey(prefix))
+
   if (value === undefined) {
     throw new Error(`No fixture row for prefix [${prefix.join(', ')}]`)
   }
+
   return value
 }
 
@@ -47,6 +49,7 @@ function load(): PrefixFixture {
       },
     ]),
   )
+
   return {
     vocabulary: spec.vocabulary,
     continuationLimit: spec.continuationLimit,

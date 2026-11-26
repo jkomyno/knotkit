@@ -17,6 +17,7 @@ export type SchemaParseResult<Output> = ReturnType<z.ZodMiniType<Output>['safePa
 function jsonObjectOf() {
   return z.custom<SerializedSnapshotSetShape>().check((ctx) => {
     const value = ctx.value
+
     if (typeof value === 'function') {
       ctx.issues.push({ code: 'custom', message: 'must be a JSON object (was function)', input: value })
     } else if (typeof value !== 'object' || value === null) {

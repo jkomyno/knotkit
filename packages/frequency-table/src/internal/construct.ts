@@ -16,6 +16,7 @@ export function constructFrequencyTable(
 ): FrequencyTable {
   assertCapacity(capacity)
   const storage = allocate(capacity)
+
   let size = 0
 
   return {

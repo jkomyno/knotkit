@@ -12,6 +12,7 @@ export function assertSample(operation: string, name: string, values: NumericSam
       `${operation}: ${name} must hold at least ${minimumLength} value${minimumLength === 1 ? '' : 's'}, received ${safeString(values.length)}`,
     )
   }
+
   for (let index = 0; index < values.length; index += 1) {
     if (!Number.isFinite(values[index])) {
       throw new DistributionInvalidInputError(
@@ -35,6 +36,7 @@ export function assertPairedSamples(
       `${operation}: samples must have equal lengths, received ${safeString(first.length)} and ${safeString(second.length)}`,
     )
   }
+
   assertSample(operation, 'first', first, minimumLength)
   assertSample(operation, 'second', second, minimumLength)
 }
@@ -42,18 +44,21 @@ export function assertPairedSamples(
 /** Resolve a degrees-of-freedom correction and require more observations than it. */
 export function resolveCorrection(operation: string, correction: number | undefined, length: number): number {
   const resolved = correction ?? 1
+
   if (!Number.isSafeInteger(resolved) || resolved < 0) {
     throw new DistributionInvalidInputError(
       'INVALID_PARAMETER',
       `${operation}: degreesOfFreedomCorrection must be a nonnegative integer, received ${safeString(resolved)}`,
     )
   }
+
   if (length <= resolved) {
     throw new DistributionInvalidInputError(
       'INVALID_SAMPLE',
       `${operation}: sample length must exceed degreesOfFreedomCorrection ${resolved}, received ${length}`,
     )
   }
+
   return resolved
 }
 

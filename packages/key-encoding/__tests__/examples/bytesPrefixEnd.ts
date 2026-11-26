@@ -11,5 +11,6 @@ export default function example(): { inRange: boolean[]; end: number[] | undefin
     ]),
   )
   const inRange = keys.map((key) => compareBytes(prefix, key) <= 0 && (end === undefined || compareBytes(key, end) < 0))
+
   return { inRange, end: end === undefined ? undefined : [...end] }
 }

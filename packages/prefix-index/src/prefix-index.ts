@@ -37,8 +37,10 @@ export function prefixIndex(input: Iterable<string>): PrefixIndex {
 
     let start = 0
     let end = sorted.length
+
     while (start < end) {
       const middle = start + Math.floor((end - start) / 2)
+
       if (sorted[middle] < prefix) {
         start = middle + 1
       } else {
@@ -47,11 +49,14 @@ export function prefixIndex(input: Iterable<string>): PrefixIndex {
     }
 
     const stop = Math.min(sorted.length, start + limit)
+
     for (let i = start; i < stop; i += 1) {
       const key = sorted[i]
+
       if (!key.startsWith(prefix)) {
         break
       }
+
       yield key
     }
   }
@@ -60,6 +65,7 @@ export function prefixIndex(input: Iterable<string>): PrefixIndex {
     if (!Number.isSafeInteger(limit) || limit < 0) {
       throw new PrefixIndexInvalidInputError('INVALID_LIMIT', 'The result limit must be a nonnegative safe integer.')
     }
+
     return matchingKeys(prefix, limit)
   }
 

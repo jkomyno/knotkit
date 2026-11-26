@@ -9,6 +9,7 @@ function assertPositiveInteger(value: number, name: string): void {
 
 export function assertDetectionOptions({ wordWindowLength, similarityThreshold }: DetectionOptions): void {
   assertPositiveInteger(wordWindowLength, 'wordWindowLength')
+
   if (!Number.isFinite(similarityThreshold) || similarityThreshold < 0 || similarityThreshold > 1) {
     throw new NearDuplicateDetectionInvalidInputError('INVALID_OPTIONS', 'similarityThreshold must be in [0, 1]')
   }
@@ -26,6 +27,7 @@ export function assertDocumentLength(wordCount: number, wordWindowLength: number
 export function assertBanding({ bandCount, rowsPerBand }: BandingOptions, signatureSize: number): void {
   assertPositiveInteger(bandCount, 'bandCount')
   assertPositiveInteger(rowsPerBand, 'rowsPerBand')
+
   if (bandCount * rowsPerBand > signatureSize) {
     throw new NearDuplicateDetectionInvalidInputError(
       'BANDING_EXCEEDS_SIGNATURE',

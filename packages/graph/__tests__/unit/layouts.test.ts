@@ -45,6 +45,7 @@ describe('__GRAPH_LAYOUTS', () => {
     expectTypeOf(__GRAPH_LAYOUTS['compressed-sparse-row']).returns.not.toHaveProperty('addVertex')
 
     const graph = __GRAPH_LAYOUTS['adjacency-list']({ vertexCount: 1, directed: false, weighted: false })
+
     expect(graph.addVertex()).toBe(1)
   })
 

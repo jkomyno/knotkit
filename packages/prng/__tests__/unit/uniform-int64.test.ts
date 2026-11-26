@@ -47,9 +47,11 @@ describe('uniformInt64', () => {
 
   it('rejects the incomplete high end before taking the remainder', () => {
     const values = [UINT64_RANGE - 1n, 2n]
+
     let calls = 0
     const random = (): bigint => {
       const value = values[calls]
+
       calls += 1
       return value
     }
@@ -95,6 +97,7 @@ describe('uniformInt64', () => {
 
   it('validates every consumed source value', () => {
     const values = [UINT64_RANGE - 1n, UINT64_RANGE]
+
     let calls = 0
 
     expect(() => uniformInt64(() => values[calls++] ?? 0n, 3n)).toThrowError(

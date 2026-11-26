@@ -58,6 +58,7 @@ export function euclideanDistance(from: MetricTspPoint, to: MetricTspPoint): num
   const squared = uncheckedSquaredEuclideanDistance2D(firstX, firstY, secondX, secondY)
   const distance =
     squared === Number.POSITIVE_INFINITY ? vectorDistance([firstX, firstY], [secondX, secondY]) : Math.sqrt(squared)
+
   return Math.round(distance)
 }
 
@@ -76,11 +77,9 @@ export function geographicDistance(from: MetricTspPoint, to: MetricTspPoint): nu
   const longitudeFrom = toRadians(from.y)
   const latitudeTo = toRadians(to.x)
   const longitudeTo = toRadians(to.y)
-
   const q1 = Math.cos(longitudeFrom - longitudeTo)
   const q2 = Math.cos(latitudeFrom - latitudeTo)
   const q3 = Math.cos(latitudeFrom + latitudeTo)
-
   const cosine = Math.max(-1, Math.min(1, 0.5 * ((1 + q1) * q2 - (1 - q1) * q3)))
 
   return Math.trunc(EARTH_RADIUS_KILOMETERS * Math.acos(cosine) + 1)

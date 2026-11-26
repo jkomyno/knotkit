@@ -100,6 +100,7 @@ const setCommand = (key: number, value: number): Command =>
 const getCommand = (key: number): Command =>
   command(`get(${key})`, ({ reference }, real) => {
     const held = real.has(key)
+
     reference.has(key)
     const value = real.get(key)
 
@@ -160,6 +161,7 @@ const rewriteDuringWalkCommand = (offset: number): Command =>
       yielded.push(key)
       assert.equal(real.delete(key), reference.delete(key))
       const replacement = (key + offset) % KEY_COUNT
+
       assert.deepEqual(real.set(replacement, 1), reference.set(replacement, 1))
     }
 
@@ -200,6 +202,7 @@ describe.each(rows)('%s (%s)', (kind, _label, create, configuration) => {
           const capacity = configuration.weighted ? WEIGHTED_CAPACITY : UNWEIGHTED_CAPACITY
           const options = optionsFor(configuration, capacity, clock)
           const model: Model = { reference: REFERENCE_MODELS[kind](options), clock, configuration, capacity }
+
           return { model, real: create<number, number>(options) }
         }, sequence)
       }),

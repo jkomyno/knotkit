@@ -49,6 +49,7 @@ interface NaiveSnapshotSet<T> {
 function naiveSnapshotSet<T>(values?: Iterable<T>): NaiveSnapshotSet<T> {
   const live = new Set<T>(values)
   const snapshots = new Map<number, Set<T>>()
+
   let version = 0
 
   function requireSnapshot(id: number): Set<T> {
@@ -155,6 +156,7 @@ for (const { size, options } of CONFIGS) {
     await bench.compare(
       bench('snapshotSet', () => {
         const structure = snapshotSet(elements)
+
         let opCount = 0
         let lastSnapshot = 0
 
@@ -178,6 +180,7 @@ for (const { size, options } of CONFIGS) {
       }),
       bench('naive Set/Map', () => {
         const structure = naiveSnapshotSet(elements)
+
         let opCount = 0
         let lastSnapshot = 0
 

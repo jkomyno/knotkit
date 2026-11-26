@@ -11,6 +11,7 @@ export function kahanSum(): KahanSum {
     add: (value) => {
       const term = value - correction
       const next = sum + term
+
       correction = next - sum - term
       sum = next
     },

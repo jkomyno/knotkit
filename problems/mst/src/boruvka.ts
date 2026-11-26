@@ -37,6 +37,7 @@ export function boruvka(graph: Graph, options: BoruvkaOptions = {}): MstResult {
 
   const order = edgeOrder(graph.edgeW)
   const forest: number[] = []
+
   let remaining = withoutSelfLoops(graphEdgeList(graph))
   let phases = 0
 

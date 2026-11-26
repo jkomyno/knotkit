@@ -5,10 +5,13 @@ import { manualClock } from './helpers/harness'
 function churn(create: CacheFactory, trace?: CacheTraceEvent<number>[]): unknown[] {
   const cache = create<number, number>(trace === undefined ? { capacity: 3 } : { capacity: 3, trace })
   const out: unknown[] = []
+
   for (let step = 0; step < 60; step += 1) {
     const key = (step * 7) % 5
+
     out.push(cache.get(key), step % 3 === 0 ? cache.delete(key) : cache.set(key, step), [...cache.keys()])
   }
+
   return out
 }
 
@@ -18,6 +21,7 @@ describe.each(CACHE_KINDS)('%s trace', (kind) => {
   it('reports hits, misses, inserts, updates, evictions, and deletes in order', () => {
     const trace: CacheTraceEvent<string>[] = []
     const cache = create<string, number>({ capacity: 2, trace })
+
     cache.set('a', 1)
     cache.set('b', 2)
     cache.get('a')
@@ -45,6 +49,7 @@ describe.each(CACHE_KINDS)('%s trace', (kind) => {
     const { clock, setTime } = manualClock()
     const trace: CacheTraceEvent<string>[] = []
     const cache = create<string, number>({ capacity: 4, timeToLive: 10, clock, trace })
+
     cache.set('a', 1)
     cache.set('b', 2)
     cache.set('c', 3)
@@ -78,6 +83,7 @@ describe.each(CACHE_KINDS)('%s trace', (kind) => {
   it('reports nothing for clear', () => {
     const trace: CacheTraceEvent<string>[] = []
     const cache = create<string, number>({ capacity: 2, trace })
+
     cache.set('a', 1)
     trace.length = 0
     cache.clear()
@@ -100,6 +106,7 @@ describe('customCache trace', () => {
         chooseVictim: () => order[0],
       }),
     })
+
     cache.set('a', 1)
     cache.set('b', 2)
 

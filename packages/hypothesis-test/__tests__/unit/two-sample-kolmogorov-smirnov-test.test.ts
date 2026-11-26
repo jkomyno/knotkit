@@ -12,6 +12,7 @@ describe('twoSampleKolmogorovSmirnovTest', () => {
     const alternative = row.alternative as HypothesisTestAlternative
     const result = twoSampleKolmogorovSmirnovTest(row.first, row.second, { alternative })
     const expected = Number(row.pValue)
+
     expect(result).toMatchObject({ method: row.method, alternative })
     expect(result.statistic).toBeCloseTo(Number(row.statistic), 15)
     expect(Math.abs(result.pValue - expected)).toBeLessThanOrEqual(
@@ -26,6 +27,7 @@ describe('twoSampleKolmogorovSmirnovTest', () => {
   ] as const)('computes the exact %s tail for disjoint samples', (alternative, statistic, pValue) => {
     const first = new Float64Array([1, 0])
     const result = twoSampleKolmogorovSmirnovTest(first, [3, 2], { alternative })
+
     expect(result).toMatchObject({ statistic, alternative, method: 'exact' })
     expect(result.pValue).toBeCloseTo(pValue, 14)
     expect(Array.from(first)).toEqual([1, 0])
@@ -33,11 +35,13 @@ describe('twoSampleKolmogorovSmirnovTest', () => {
 
   it('advances both empirical CDFs before comparing a pooled tie', () => {
     const result = twoSampleKolmogorovSmirnovTest([0, 1], [0, 1])
+
     expect(result).toEqual({ statistic: 0, pValue: 1, alternative: 'two-sided', method: 'asymptotic' })
   })
 
   it('selects asymptotic evaluation for a tie inside one sample', () => {
     const result = twoSampleKolmogorovSmirnovTest([0, 0], [1, 2])
+
     expect(result).toMatchObject({ statistic: 1, method: 'asymptotic' })
   })
 
@@ -48,6 +52,7 @@ describe('twoSampleKolmogorovSmirnovTest', () => {
     [[Infinity], [0], 'NON_FINITE_SAMPLE'],
   ] as const)('validates samples %j and %j', (first, second, code) => {
     const error = captureError(() => twoSampleKolmogorovSmirnovTest(first, second))
+
     expect(error).toBeInstanceOf(HypothesisTestInvalidInputError)
     expect(error).toMatchObject({ code })
   })

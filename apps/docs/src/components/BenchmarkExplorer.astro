@@ -120,11 +120,11 @@ const initial = Astro.props.initial ?? benchmarks.comparisons[0]?.id ?? 'heap'
     const rowCount = root.querySelector<HTMLElement>('[data-benchmark-row-count]')
     const fastest = root.querySelector<HTMLElement>('[data-benchmark-fastest]')
     const baselineCell = root.querySelector<HTMLElement>('[data-benchmark-baseline]')
-
     const data = (await fetch('/data/benchmarks.json').then((response) => response.json())) as BenchmarkData
 
     for (const comparison of data.comparisons) {
       const option = document.createElement('option')
+
       option.value = comparison.id
       option.textContent = comparison.title
       comparisonSelect?.append(option)
@@ -133,11 +133,9 @@ const initial = Astro.props.initial ?? benchmarks.comparisons[0]?.id ?? 'heap'
     const workloadIndex = (): number => {
       return Math.max(0, Number(workloadSelect?.value ?? '0'))
     }
-
     const currentComparison = (): Comparison | undefined => {
       return data.comparisons.find((comparison) => comparison.id === comparisonSelect?.value)
     }
-
     const renderWorkloads = (): void => {
       const comparison = currentComparison()
 
@@ -149,12 +147,12 @@ const initial = Astro.props.initial ?? benchmarks.comparisons[0]?.id ?? 'heap'
 
       comparison?.workloads.forEach((workload, index) => {
         const option = document.createElement('option')
+
         option.value = String(index)
         option.textContent = workload.detail === '' ? workload.title : `${workload.title} · ${workload.detail}`
         workloadSelect.append(option)
       })
     }
-
     const render = (): void => {
       const workload = currentComparison()?.workloads.at(workloadIndex())
 
@@ -204,10 +202,13 @@ const initial = Astro.props.initial ?? benchmarks.comparisons[0]?.id ?? 'heap'
           ...workload.rows.map((row) => {
             const tr = document.createElement('tr')
             const label = document.createElement('td')
+
             label.textContent = row.label
             const median = document.createElement('td')
+
             median.textContent = formatNumber(row.median, 'milliseconds')
             const range = document.createElement('td')
+
             range.textContent = `${formatNumber(row.min, 'milliseconds')} – ${formatNumber(row.max, 'milliseconds')}`
             tr.append(label, median, range)
 
@@ -231,15 +232,18 @@ const initial = Astro.props.initial ?? benchmarks.comparisons[0]?.id ?? 'heap'
     // A deep link (`/benchmarks/#heap`, which module pages use) wins over the
     // page's own default, so a link from a module page lands on that panel.
     const requested = window.location.hash.slice(1) || root.dataset['initialComparison'] || ''
+
     if (data.comparisons.some((comparison) => comparison.id === requested)) {
       comparisonSelect!.value = requested
     }
 
     renderWorkloads()
     const workload = new URL(location.href).searchParams.get('workload')
+
     if (workload !== null && workloadSelect !== null && [...workloadSelect.options].some(({ value }) => value === workload)) {
       workloadSelect.value = workload
     }
+
     render()
   }
 </script>

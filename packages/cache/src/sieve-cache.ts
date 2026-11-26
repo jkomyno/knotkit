@@ -9,6 +9,7 @@ function sievePolicy<K, V>(store: SlotStore<K, V>): CachePolicy {
   // New entries enter at the head. The hand walks from the tail toward the
   // head and wraps back to the tail; 0 means it starts at the tail next time.
   const order = store.createList()
+
   let hand = 0
 
   const visit = (slot: number): void => store.setHits(slot, VISITED)
@@ -28,6 +29,7 @@ function sievePolicy<K, V>(store: SlotStore<K, V>): CachePolicy {
         if (victim !== protect) {
           store.setHits(victim, 0)
         }
+
         victim = step(victim)
       }
 
@@ -39,6 +41,7 @@ function sievePolicy<K, V>(store: SlotStore<K, V>): CachePolicy {
       if (hand === slot) {
         hand = order.previous(slot)
       }
+
       order.remove(slot)
     },
     clear: () => {

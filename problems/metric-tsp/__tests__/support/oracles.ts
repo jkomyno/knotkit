@@ -17,6 +17,7 @@ export function bruteForceOptimal(instance: MetricTspInstance): TourResult {
   const vertexCount = instance.vertexCount
   const tour: number[] = [0]
   const used = new Uint8Array(vertexCount)
+
   let bestLength = Infinity
   let bestTour: readonly number[] = [0]
 
@@ -65,7 +66,6 @@ export function minimumSpanningTreeWeight(instance: MetricTspInstance): number {
   edges.sort((left, right) => left[0] - right[0])
 
   const parents = Int32Array.from({ length: vertexCount }, (_unused, vertex) => vertex)
-
   const find = (vertex: number): number => {
     let root = vertex
 

@@ -93,31 +93,39 @@ export function createBitset(kernel: BitsetKernel): Bitset {
     delete: (id: number) => kernel.delete(assertId(id, 'delete')),
     addRange: (start: number, end: number) => {
       const range = assertRange(start, end, 'addRange')
+
       return kernel.addRange(range.start, range.end)
     },
     deleteRange: (start: number, end: number) => {
       const range = assertRange(start, end, 'deleteRange')
+
       return kernel.deleteRange(range.start, range.end)
     },
     countRange: (start: number, end: number) => {
       const range = assertRange(start, end, 'countRange')
+
       return kernel.countRange(range.start, range.end)
     },
     clear: () => kernel.clear(),
     addAll: (ids: Iterable<number>) => {
       const other = fieldKernel(ids)
+
       if (other === kernel) {
         return 0
       }
+
       if (other === undefined) {
         return kernel.addIds(stageIds(ids, 'addAll'))
       }
+
       return foldChunks(other.source(), kernel.applyChunkUnion)
     },
     deleteAll: (ids: Iterable<number>) => {
       const other = fieldKernel(ids)
+
       if (other === kernel) {
         const removed = kernel.size()
+
         kernel.clear()
         return removed
       }
@@ -125,68 +133,86 @@ export function createBitset(kernel: BitsetKernel): Bitset {
       if (other === undefined) {
         return kernel.deleteIds(stageIds(ids, 'deleteAll'))
       }
+
       return foldChunks(other.source(), kernel.applyChunkDelete)
     },
     retainAll: (ids: Iterable<number>) => {
       const other = fieldKernel(ids)
+
       if (other === kernel) {
         return 0
       }
+
       return retainSource(kernel, other === undefined ? idRunSource(stageIds(ids, 'retainAll')) : other.source())
     },
     equals: (other: BitsetOperand) => {
       const operand = fieldKernel(other)
+
       if (operand === kernel) {
         return true
       }
+
       if (operand === undefined) {
         const set = setLikeOperand(other, 'equals')
+
         return set.size === kernel.size() && everyIdIn(kernel, set)
       }
 
       if (operand.size() !== kernel.size()) {
         return false
       }
+
       return sourcesEqual(kernel.source(), operand.source())
     },
     isSubsetOf: (other: BitsetOperand) => {
       const operand = fieldKernel(other)
+
       if (operand === kernel) {
         return true
       }
+
       if (operand === undefined) {
         const set = setLikeOperand(other, 'isSubsetOf')
+
         return kernel.size() <= set.size && everyIdIn(kernel, set)
       }
 
       if (kernel.size() > operand.size()) {
         return false
       }
+
       return sourceIsSubsetOf(kernel.source(), operand.source())
     },
     isDisjointFrom: (other: BitsetOperand) => {
       const operand = fieldKernel(other)
+
       if (operand === kernel) {
         return kernel.size() === 0
       }
+
       if (operand === undefined) {
         return sharedWith(kernel, setLikeOperand(other, 'isDisjointFrom'), true) === 0
       }
+
       return sourcesAreDisjoint(kernel.source(), operand.source())
     },
     intersectionSize: (other: BitsetOperand) => {
       const operand = fieldKernel(other)
+
       if (operand === kernel) {
         return kernel.size()
       }
+
       if (operand === undefined) {
         return sharedWith(kernel, setLikeOperand(other, 'intersectionSize'), false)
       }
+
       return sourcesIntersectionSize(kernel.source(), operand.source())
     },
     at: (position: number) => {
       const size = kernel.size()
       const index = resolvePosition(position, size, 'at')
+
       // Walk from whichever end is nearer, so `at(-1)` reads the largest id
       // without scanning past every smaller one.
       return index < size / 2 ? kernel.at(index) : kernel.atFromEnd(size - 1 - index)
@@ -223,6 +249,7 @@ export function stageIds(ids: Iterable<number>, operation: string): Uint32Array 
   for (const value of ids) {
     if (length === buffer.length) {
       const grown = new Uint32Array(buffer.length * 2)
+
       grown.set(buffer)
       buffer = grown
     }
@@ -248,6 +275,7 @@ function retainSource(kernel: BitsetKernel, source: ChunkSource): number {
 function setLikeOperand(value: unknown, operation: string): BitsetOperand {
   if (typeof value === 'object' && value !== null) {
     const candidate = value as Partial<Record<keyof BitsetOperand, unknown>>
+
     if (
       typeof candidate.size === 'number' &&
       !Number.isNaN(candidate.size) &&
@@ -279,12 +307,15 @@ function everyIdIn(kernel: BitsetKernel, set: BitsetOperand): boolean {
  */
 function sharedWith(kernel: BitsetKernel, set: BitsetOperand, stopAtFirst: boolean): number {
   let shared = 0
+
   if (kernel.size() <= set.size) {
     for (const id of kernel.ids(kernel.version())) {
       if (!set.has(id)) {
         continue
       }
+
       shared += 1
+
       if (stopAtFirst) {
         return shared
       }
@@ -295,13 +326,17 @@ function sharedWith(kernel: BitsetKernel, set: BitsetOperand, stopAtFirst: boole
 
   const seen = new Set<number>()
   const iterator = set.keys()
+
   for (let step = iterator.next(); step.done !== true; step = iterator.next()) {
     const value: unknown = step.value
+
     if (!isId(value) || seen.has(value) || !kernel.has(value)) {
       continue
     }
+
     seen.add(value)
     shared += 1
+
     if (stopAtFirst) {
       return shared
     }

@@ -30,11 +30,12 @@ export function simulateCorpus(spec: CorpusSpec): string {
   const integer = (min: number, max: number): number => min + Math.floor(random() * (max - min + 1))
   const base = (): string => BASES[Math.floor(random() * 4)]
   const otherBase = (current: string): string => BASES[(BASES.indexOf(current) + 1 + Math.floor(random() * 3)) % 4]
-
   const genes: string[][] = []
+
   for (let gene = 0; gene < spec.geneCount; gene += 1) {
     if (gene > 0 && random() < spec.paralogFraction) {
       const source = genes[Math.floor(random() * gene)]
+
       genes.push(
         source.map((exon) =>
           Array.from(exon, (letter) => (random() < spec.paralogDivergence ? otherBase(letter) : letter)).join(''),
@@ -52,31 +53,39 @@ export function simulateCorpus(spec: CorpusSpec): string {
   const isoforms = genes.map((exons) => {
     const transcripts = [exons.join('')]
     const extra = Math.floor(random() * spec.maxIsoforms)
+
     for (let i = 0; i < extra; i += 1) {
       transcripts.push(
         exons.filter((_, e) => e === 0 || e === exons.length - 1 || random() < spec.exonRetention).join(''),
       )
     }
+
     return transcripts
   })
-
   const weights = genes.map((_, gene) => 1 / (gene + 1) ** spec.abundanceExponent)
   const records: string[] = []
+
   for (let read = 0; read < spec.readCount; read += 1) {
     const gene = weightedChoice(random, weights)
     const isoform = Math.floor(random() * isoforms[gene].length)
+
     let template = isoforms[gene][isoform]
+
     if (random() < spec.truncationProbability) {
       template = template.slice(Math.floor(random() * spec.maxTruncation * template.length))
     }
+
     const errorRate = spec.errorRate.min + random() * (spec.errorRate.max - spec.errorRate.min)
     const nominal = -10 * Math.log10(errorRate)
     const substitution = errorRate * spec.substitutionShare
     const insertion = substitution + errorRate * spec.insertionShare
+
     let sequence = ''
     let quality = ''
+
     for (const letter of template) {
       const draw = random()
+
       if (draw < substitution) {
         sequence += otherBase(letter)
         quality += phred(nominal - 6 + (random() - 0.5) * 6)
@@ -88,12 +97,15 @@ export function simulateCorpus(spec: CorpusSpec): string {
         quality += phred(nominal + (random() - 0.5) * 8)
       }
     }
+
     records.push(`@read_${read}_from_gene${gene}_isoform${isoform}\n${sequence}\n+\n${quality}\n`)
   }
+
   return records.join('')
 }
 
 export function geneOf(name: string): number {
   const match = /_from_gene(\d+)_/.exec(name)
+
   return match === null ? -1 : Number(match[1])
 }

@@ -81,14 +81,17 @@ describe('publication evaluation contract', () => {
     const inventory = new Set((await sourceConfigFiles()).map((file) => file.slice(repositoryRoot.length + 1)))
 
     expect(inventory).toContain('packages/package.json')
+
     for (const packageName of ['hash', 'errors', 'wire']) {
       const packageRoot = `${repositoryRoot}/packages/${packageName}`
       const sourceFiles: string[] = []
+
       for (const name of await readdir(`${packageRoot}/src`, { recursive: true })) {
         if (name.endsWith('.ts')) {
           sourceFiles.push(`packages/${packageName}/src/${name}`)
         }
       }
+
       for (const sourceFile of sourceFiles) {
         expect(inventory).toContain(sourceFile)
       }
@@ -98,6 +101,7 @@ describe('publication evaluation contract', () => {
   it('names all 16 family and scalar cells with pinned admission metadata', () => {
     expect(EVALUATION_CASES).toHaveLength(16)
     expect(new Set(EVALUATION_CASES.map(({ id }) => id)).size).toBe(16)
+
     for (const testCase of EVALUATION_CASES) {
       expect(testCase.runtimeCoverage).toEqual(['bun', 'webview'])
       expect(testCase.accuracy.targetMaximum).toBeGreaterThan(0)
@@ -147,6 +151,7 @@ describe('publication evaluation contract', () => {
   it('checks runner measurement declarations against independent family admission policy', () => {
     for (const family of ['split-block-bloom-filter', 'hyperloglog', 'count-min-sketch', 'minhash'] as const) {
       const measurement = evaluationMeasurementMetadata(family, 'query')
+
       expect(measurement).toEqual({
         hashCost: expectedHashCost(family, 'query'),
         timedBoundary: expectedTimedBoundary(family, 'query'),
@@ -158,6 +163,7 @@ describe('publication evaluation contract', () => {
     }
 
     const hllQuery = evaluationMeasurementMetadata('hyperloglog', 'query')
+
     expect(
       admitEvaluationRecord(
         rawRecord({ family: 'hyperloglog', operation: 'query', ...hllQuery, hashCost: 'included' }),
@@ -283,10 +289,12 @@ describe('publication evaluation contract', () => {
       {
         uint32HyperLogLog: () => {
           const values: number[] = []
+
           return {
             update: (value: number) => values.push(value),
             estimate: () => {
               const first = Math.min(...values)
+
               expect(values).toEqual(Array.from({ length: 256 }, (_, index) => first + index))
               offsets.push(first)
               return first === 31 * 256 ? 320 : values.length
@@ -296,6 +304,7 @@ describe('publication evaluation contract', () => {
       },
       evaluationCase('hyperloglog', 'uint32'),
     )
+
     expect(offsets).toEqual(Array.from({ length: 32 }, (_, index) => index * 256))
     expect(accuracy).toMatchObject({
       observed: 0.25,
@@ -316,6 +325,7 @@ describe('publication evaluation contract', () => {
           reduce: (size: number) => {
             expect(size).toBe(128)
             const values = new Set<number>()
+
             return {
               values,
               update: (value: number) => values.add(value),
@@ -323,6 +333,7 @@ describe('publication evaluation contract', () => {
                 const union = new Set([...values, ...other.values])
                 const offset = Math.min(...union)
                 const jaccard = (values.size + other.values.size - union.size) / union.size
+
                 expect([...union].toSorted((left, right) => left - right)).toEqual(
                   Array.from({ length: 256 }, (_, index) => offset + index),
                 )
@@ -335,6 +346,7 @@ describe('publication evaluation contract', () => {
       },
       evaluationCase('minhash', 'uint32'),
     )
+
     expect(draws).toEqual(
       Array.from({ length: 32 }, (_, index) => [0.25, 0.5, 0.75].map((ratio) => [index * 256, ratio])).flat(),
     )
@@ -387,6 +399,7 @@ describe('publication evaluation contract', () => {
 
   it('generates claims and reports deterministically', () => {
     const records = [rawRecord()]
+
     expect(generateClaims(records, records)).toEqual(generateClaims(structuredClone(records), structuredClone(records)))
     expect(renderEvaluationReport(records, { accuracy: [], timing: generateClaims(records, records) })).toBe(
       renderEvaluationReport(structuredClone(records), {

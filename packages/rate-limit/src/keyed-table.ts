@@ -170,13 +170,11 @@ export interface KeyedRateLimitTable<in K> {
 export function keyedRateLimitTable<K>(options: KeyedRateLimitTableOptions): KeyedRateLimitTable<K> {
   const maxKeyCount = assertMaxKeyCount(options.maxKeyCount)
   const whenFull = assertWhenFull(options.whenFull)
-
   const read: ClampedClock = clampClock(options.clock)
   const build = options.meter
   const meters = new Map<K, RateMeter>()
   const residentsByFreshLowerBound = minPriorityQueue<number, Resident<K>>(numberOrder)
   const absentKeyMeter = build(read)
-
   /** Forget the first held key whose meter reports it fresh, correcting each stale lower bound it passes. */
   const makeRoom = (now: number): void => {
     while (residentsByFreshLowerBound.size > 0) {
@@ -198,7 +196,6 @@ export function keyedRateLimitTable<K>(options: KeyedRateLimitTableOptions): Key
       residentsByFreshLowerBound.push(freshAt, resident)
     }
   }
-
   const takeAbsent = (key: K, weight: number): KeyedTableDecision => {
     const now = read()
 

@@ -112,11 +112,14 @@ export function assertEdge(
 ): number {
   const from = assertVertex(rawFrom, shape.vertexCount, operation)
   const to = assertVertex(rawTo, shape.vertexCount, operation)
+
   let weight = 1
+
   if (shape.weighted) {
     if (!hasWeight) {
       failMissingWeight(from, to, operation)
     }
+
     weight = assertWeight(rawWeight, operation)
   } else if (hasWeight) {
     failUnexpectedWeight(from, to, operation)
@@ -125,6 +128,7 @@ export function assertEdge(
   if (from === to && !shape.selfLoops) {
     failSelfLoop(from, operation)
   }
+
   return weight
 }
 
@@ -289,6 +293,7 @@ export function allocate<T>(create: () => T, operation: string): T {
     if (error instanceof RangeError) {
       failCapacity(operation, error.message)
     }
+
     throw error
   }
 }
@@ -302,6 +307,7 @@ export function describe(value: unknown): string {
   if (typeof value === 'string') {
     return JSON.stringify(value)
   }
+
   if (typeof value === 'bigint') {
     return `${value}n`
   }

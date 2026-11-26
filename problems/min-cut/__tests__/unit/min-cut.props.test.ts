@@ -29,6 +29,7 @@ const connectedMultigraphArbitrary = fc.integer({ min: 2, max: 6 }).chain((verte
 
 function bruteForceMinCut(graph: Graph): number {
   const partitionCount = 2 ** (graph.vertexCount - 1)
+
   let minimum = Number.POSITIVE_INFINITY
 
   for (let mask = 1; mask < partitionCount; mask += 1) {
@@ -63,6 +64,7 @@ function isValidCut(graph: Graph, result: MinCutResult): boolean {
   }
 
   const rightVertices = new Set(right)
+
   let crossingEdges = 0
 
   for (let edge = 0; edge < graph.edgeCount; edge += 1) {
@@ -83,6 +85,7 @@ describe('minimum-cut solvers against a brute-force oracle', () => {
 
         return Object.values(DISJOINT_SET_PRESETS).every((disjointSet) => {
           const result = karger(graph, { trials, random: splitmix32(seed), disjointSet })
+
           return result.cutSize === expected && isValidCut(graph, result)
         })
       }),
@@ -97,6 +100,7 @@ describe('minimum-cut solvers against a brute-force oracle', () => {
 
         return Object.values(DISJOINT_SET_PRESETS).every((disjointSet) => {
           const result = kargerStein(graph, { trials: TrialCount.make(1), random: splitmix32(seed), disjointSet })
+
           return result.cutSize === expected && isValidCut(graph, result)
         })
       }),

@@ -9,6 +9,7 @@ describe('sieveCache', () => {
   describe('eviction', () => {
     it('lets a visited entry survive one hand pass, then evicts it once the hand wraps from head to tail', () => {
       const cache = sieveCache<string, number>({ capacity: 2 })
+
       cache.set('a', 1)
       cache.set('b', 2)
       cache.get('a')
@@ -20,6 +21,7 @@ describe('sieveCache', () => {
 
     it('keeps the hand where it stopped instead of restarting at the tail', () => {
       const cache = sieveCache<string, number>({ capacity: 3 })
+
       cache.set('a', 1)
       cache.set('b', 2)
       cache.set('c', 3)
@@ -33,6 +35,7 @@ describe('sieveCache', () => {
 
     it('does not count peek or has as a use', () => {
       const cache = sieveCache<string, number>({ capacity: 2 })
+
       cache.set('a', 1)
       cache.set('b', 2)
       cache.peek('a')
@@ -43,9 +46,11 @@ describe('sieveCache', () => {
 
     it('evicts the tail after the hand wraps when every resident entry is visited, and keeps the new key', () => {
       const cache = sieveCache<string, number>({ capacity: 3 })
+
       cache.set('a', 1)
       cache.set('b', 2)
       cache.set('c', 3)
+
       for (const key of ['a', 'b', 'c']) {
         cache.get(key)
       }
@@ -58,9 +63,11 @@ describe('sieveCache', () => {
 
     it('moves the hand to the next entry toward the head when the entry under it is deleted', () => {
       const cache = sieveCache<string, number>({ capacity: 4 })
+
       for (const key of ['a', 'b', 'c', 'd']) {
         cache.set(key, 0)
       }
+
       cache.get('a')
       cache.get('c')
 
@@ -74,6 +81,7 @@ describe('sieveCache', () => {
 
     it('wraps to the tail when the entry under the hand was the head and is deleted', () => {
       const cache = sieveCache<string, number>({ capacity: 3 })
+
       cache.set('a', 1)
       cache.set('b', 2)
       cache.set('c', 3)
@@ -90,6 +98,7 @@ describe('sieveCache', () => {
 
     it('never evicts the key being set, even when the hand rests on it', () => {
       const cache = sieveCache<string, number>({ capacity: 10, weigh: (_key, value) => value })
+
       cache.set('a', 3)
       cache.set('b', 3)
       cache.set('c', 3)
@@ -104,6 +113,7 @@ describe('sieveCache', () => {
 
     it('counts a replacement as a use', () => {
       const cache = sieveCache<string, number>({ capacity: 2 })
+
       cache.set('a', 1)
       cache.set('b', 2)
       cache.set('a', 10)
@@ -115,9 +125,11 @@ describe('sieveCache', () => {
     it('loses a hot set that fills most of capacity and is not read again during a one-pass scan', () => {
       const cache = sieveCache<string, number>({ capacity: 4 })
       const hot = ['hot-1', 'hot-2', 'hot-3']
+
       for (const key of hot) {
         cache.set(key, 0)
       }
+
       for (const key of hot) {
         cache.get(key)
       }
@@ -133,6 +145,7 @@ describe('sieveCache', () => {
   it('drops an expired entry under the hand without reporting it', () => {
     const { clock, setTime } = manualClock(0)
     const cache = sieveCache<string, number>({ capacity: 2, timeToLive: 100, clock })
+
     cache.set('a', 1)
     setTime(50)
     cache.set('b', 2)
@@ -146,6 +159,7 @@ describe('sieveCache', () => {
   it('drops an expired entry the hand reaches before a live one, even when it was visited', () => {
     const { clock, setTime } = manualClock(0)
     const cache = sieveCache<string, number>({ capacity: 2, timeToLive: 100, clock })
+
     cache.set('a', 1)
     cache.get('a')
     setTime(50)
@@ -159,6 +173,7 @@ describe('sieveCache', () => {
 
   it('forgets the hand on clear', () => {
     const cache = sieveCache<string, number>({ capacity: 2 })
+
     cache.set('a', 1)
     cache.set('b', 2)
     cache.get('a')

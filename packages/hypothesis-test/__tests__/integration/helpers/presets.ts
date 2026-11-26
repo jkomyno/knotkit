@@ -174,6 +174,7 @@ const continuousPresets: FitPresets<ContinuousDistributionParametersByKind> = {
 
 function geometricCallbacks(successProbability: number): CustomDistributionParametersByKind['custom-discrete'] {
   const logFailure = Math.log1p(-successProbability)
+
   return {
     lowerBound: 0,
     upperBound: Infinity,

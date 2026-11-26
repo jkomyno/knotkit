@@ -23,16 +23,19 @@ describe('encodeStringTable', () => {
 
   it('rejects non-monotone offsets and malformed UTF-8', () => {
     const offsets = encodeStringTable(['a', 'b'])
+
     new DataView(offsets.buffer).setUint32(12, 3, true)
     expect(() => decodeStringTable(offsets, failureFactories)).toThrow(/offset/i)
 
     const malformed = encodeStringTable(['a'])
+
     malformed[malformed.length - 1] = 0xff
     expect(() => decodeStringTable(malformed, failureFactories)).toThrow(/UTF-8/i)
   })
 
   it('rejects an ASCII flag over non-ASCII UTF-8', () => {
     const table = encodeStringTable(['é'])
+
     table[0] = 1
 
     expect(() => decodeStringTable(table, failureFactories)).toThrow(/ASCII flag/i)
@@ -40,6 +43,7 @@ describe('encodeStringTable', () => {
 
   it('rejects a count that disagrees with the package header before allocating offsets', () => {
     const table = encodeStringTable(['a'])
+
     new DataView(table.buffer).setUint32(4, 0xffff_ffff, true)
 
     expect(() => decodeStringTable(table, failureFactories, 1)).toThrow(/package header/i)

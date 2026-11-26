@@ -69,6 +69,7 @@ export function baselineGraph(network: RoadNetwork): BaselineGraph {
 
   for (let edge = 0; edge < edgeCount; edge += 1) {
     const slot = cursor[sources[edge]]
+
     rows[slot] = targets[edge]
     rowWeights[slot] = weights[edge]
     cursor[sources[edge]] = slot + 1
@@ -112,6 +113,7 @@ export function baselineGraph(network: RoadNetwork): BaselineGraph {
  */
 export function baselineDijkstra(graph: BaselineGraph, options: BaselineDijkstraOptions): BaselineDijkstraResult {
   const { vertexCount, offsets, targets, weights } = graph
+
   // Validate the caller's target before standing in `-1` for an omitted one,
   // so an explicit `-1` is rejected rather than read as "no target".
   if (options.target !== undefined) {
@@ -119,16 +121,15 @@ export function baselineDijkstra(graph: BaselineGraph, options: BaselineDijkstra
   }
 
   const target = options.target ?? -1
-
   const distance = new Float64Array(vertexCount).fill(Infinity)
   const parent = new Int32Array(vertexCount).fill(-1)
   const settled = new Uint8Array(vertexCount)
-
   // A binary min-heap of vertices ordered by distance, with `heapPosition`
   // holding each queued vertex's index so a shorter route moves it up instead
   // of pushing a second copy.
   const heap = new Int32Array(vertexCount)
   const heapPosition = new Int32Array(vertexCount).fill(-1)
+
   let heapSize = 0
 
   function siftUp(start: number): void {
@@ -189,6 +190,7 @@ export function baselineDijkstra(graph: BaselineGraph, options: BaselineDijkstra
 
   function pop(): number {
     const vertex = heap[0]
+
     heapSize -= 1
     heapPosition[vertex] = -1
 
@@ -203,16 +205,20 @@ export function baselineDijkstra(graph: BaselineGraph, options: BaselineDijkstra
 
   for (const source of options.sources) {
     assertNetworkVertex(source, vertexCount)
+
     if (distance[source] === 0) {
       continue
     }
+
     distance[source] = 0
     push(source)
   }
 
   while (heapSize > 0) {
     const vertex = pop()
+
     settled[vertex] = 1
+
     if (vertex === target) {
       break
     }
@@ -222,16 +228,22 @@ export function baselineDijkstra(graph: BaselineGraph, options: BaselineDijkstra
 
     for (let slot = offsets[vertex]; slot < end; slot += 1) {
       const neighbor = targets[slot]
+
       if (settled[neighbor] === 1) {
         continue
       }
+
       const candidate = base + weights[slot]
+
       if (candidate >= distance[neighbor]) {
         continue
       }
+
       const queued = heapPosition[neighbor] !== -1
+
       distance[neighbor] = candidate
       parent[neighbor] = vertex
+
       if (queued) {
         siftUp(heapPosition[neighbor])
       } else {
@@ -245,6 +257,7 @@ export function baselineDijkstra(graph: BaselineGraph, options: BaselineDijkstra
       if (settled[vertex] === 1) {
         continue
       }
+
       distance[vertex] = Infinity
       parent[vertex] = -1
     }

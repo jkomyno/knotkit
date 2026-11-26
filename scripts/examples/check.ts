@@ -35,6 +35,7 @@ const directories = [...new Bun.Glob('*/README.md').scanSync({ cwd: packagesRoot
 
 for (const module of directories.toSorted()) {
   let readme: string
+
   try {
     readme = readFileSync(join(packagesRoot, module, 'README.md'), 'utf8')
   } catch {
@@ -42,6 +43,7 @@ for (const module of directories.toSorted()) {
   }
 
   const fences = parseUseExamples(readme).filter((snippet) => !snippet.continued)
+
   snippets += fences.length
 
   for (const [index, { code: snippet }] of fences.entries()) {
@@ -51,12 +53,14 @@ for (const module of directories.toSorted()) {
 
     standalone += 1
     const file = join(scratchRoot, `${module}-${index}.ts`)
+
     writeFileSync(file, `${snippet}\n`)
 
     try {
       await import(`${pathToFileURL(file).href}?v=${String(index)}`)
     } catch (error) {
       const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+
       failures.push(`${module} README.md ## Use snippet #${String(index + 1)}: ${message}`)
     }
   }
@@ -66,9 +70,11 @@ rmSync(scratchRoot, { recursive: true, force: true })
 
 if (failures.length > 0) {
   console.error(`${failures.length} README example(s) failed to run:\n`)
+
   for (const failure of failures) {
     console.error(`  - ${failure}`)
   }
+
   process.exit(1)
 }
 

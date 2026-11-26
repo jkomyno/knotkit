@@ -50,6 +50,7 @@ export function distanceViolations(
 
   function chainTotal(start: number): number | string {
     const path: number[] = []
+
     let vertex = start
 
     while (state[vertex] !== 1 && parent[vertex] !== -1) {

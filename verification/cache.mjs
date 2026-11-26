@@ -43,15 +43,19 @@ export const policies = Object.entries({ ...__CACHE_LAYOUTS, ...__CUSTOM_CACHE_L
         if (op <= 3) {
           assert.deepEqual(cache.set(op, op), reference.set(op, op))
         }
+
         if (op === 4) {
           assert.equal(cache.get(1), reference.get(1))
         }
+
         if (op === 5) {
           assert.equal(cache.delete(2), reference.delete(2))
         }
+
         if (op === 6) {
           time++
         }
+
         if (op === 7) {
           assert.equal(cache.deleteExpired(), reference.deleteExpired())
         }
@@ -59,6 +63,7 @@ export const policies = Object.entries({ ...__CACHE_LAYOUTS, ...__CUSTOM_CACHE_L
 
       assert.equal(cache.size, reference.size)
       assert.equal(cache.totalWeight, reference.totalWeight)
+
       for (const key of [1, 2, 3]) {
         assert.equal(cache.peek(key), reference.peek(key))
       }
@@ -82,15 +87,18 @@ policies.push({
       capacity: 1,
       policy(capacity) {
         const policy = leastRecentlyUsedPolicy(capacity)
+
         return {
           ...policy,
           chooseVictim(context) {
             if (mode === 4) {
               return 0
             }
+
             if (mode === 5) {
               cache.peek(1)
             }
+
             return policy.chooseVictim(context)
           },
         }
@@ -108,6 +116,7 @@ policies.push({
     }
 
     const keys = [...cache.keys()]
+
     assert.equal(keys.length, cache.size)
     assert.ok(keys.length <= 1)
     return keys[0] ?? 0

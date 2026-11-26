@@ -40,6 +40,7 @@ import {
 export function adjacencyMatrixGraph(options: GraphOptions): AdjacencyMatrixGraph {
   const operation = 'adjacencyMatrixGraph'
   const shape = readShape(options, operation)
+
   if (shape.parallelEdges) {
     failParallelEdgesUnsupported(operation)
   }
@@ -73,7 +74,6 @@ export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, op
   const matrix: Matrix = { bits, cells, wordsPerRow }
   const outDegrees = new Int32Array(vertexCount)
   const inDegrees = directed ? new Int32Array(vertexCount) : outDegrees
-
   const set = (from: number, to: number, weight: number): void => {
     if (cells !== undefined) {
       cells[from * vertexCount + to] = weight
@@ -81,14 +81,16 @@ export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, op
       bits[from * wordsPerRow + (to >>> 5)] |= 1 << (to & 31)
     }
   }
-
   const { sources, targets, weights, count } = columns
+
   for (let index = 0; index < count; index += 1) {
     const source = sources[index]
     const target = targets[index]
     const weight = weights === undefined ? 1 : weights[index]
+
     set(source, target, weight)
     outDegrees[source] += 1
+
     if (directed) {
       inDegrees[target] += 1
     } else if (source !== target) {
@@ -101,7 +103,6 @@ export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, op
     cells !== undefined
       ? cells[from * vertexCount + to] !== Infinity
       : ((bits![from * wordsPerRow + (to >>> 5)] >>> (to & 31)) & 1) === 1
-
   const walkColumn = (vertex: number, visit: (vertex: number, weight: number) => void): void => {
     for (let source = 0; source < vertexCount; source += 1) {
       if (has(source, vertex)) {
@@ -109,7 +110,6 @@ export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, op
       }
     }
   }
-
   const graph: AdjacencyMatrixGraph = {
     kind: 'adjacency-matrix',
     vertexCount,
@@ -127,6 +127,7 @@ export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, op
     },
     forEachPredecessor: (vertex, visit) => {
       assertVertex(vertex, vertexCount, 'forEachPredecessor')
+
       if (directed) {
         walkColumn(vertex, visit)
       } else {
@@ -136,6 +137,7 @@ export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, op
     neighbors: (vertex) => {
       assertVertex(vertex, vertexCount, 'neighbors')
       const row = new Int32Array(outDegrees[vertex])
+
       let index = 0
       scanRow(matrix, vertexCount, vertex, (neighbor) => {
         row[index] = neighbor
@@ -149,20 +151,24 @@ export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, op
   graphState.attach(graph, {
     reader: () => {
       let maximum = 0
+
       for (let vertex = 0; vertex < vertexCount; vertex += 1) {
         maximum = Math.max(maximum, outDegrees[vertex])
       }
+
       const scratchTargets = new Int32Array(maximum)
       const scratchWeights = cells === undefined ? undefined : new Float64Array(maximum)
+
       let filled = 0
       const visit = (neighbor: number, weight: number): void => {
         scratchTargets[filled] = neighbor
+
         if (scratchWeights !== undefined) {
           scratchWeights[filled] = weight
         }
+
         filled += 1
       }
-
       const reader: RowReader = {
         targets: scratchTargets,
         weights: scratchWeights,
@@ -174,6 +180,7 @@ export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, op
           reader.end = filled
         },
       }
+
       return reader
     },
   })
@@ -189,10 +196,13 @@ function scanRow(
   visit: (vertex: number, weight: number) => void,
 ): void {
   const { bits, cells, wordsPerRow } = matrix
+
   if (cells !== undefined) {
     const base = vertex * vertexCount
+
     for (let column = 0; column < vertexCount; column += 1) {
       const weight = cells[base + column]
+
       if (weight !== Infinity) {
         visit(column, weight)
       }
@@ -202,10 +212,13 @@ function scanRow(
   }
 
   const base = vertex * wordsPerRow
+
   for (let word = 0; word < wordsPerRow; word += 1) {
     let remaining = bits![base + word]
+
     while (remaining !== 0) {
       const lowest = remaining & -remaining
+
       visit(word * 32 + 31 - Math.clz32(lowest), 1)
       remaining ^= lowest
     }
@@ -216,17 +229,22 @@ function matrixEdges(matrix: Matrix, vertexCount: number, directed: boolean, edg
   const sources = new Int32Array(edgeCount)
   const targets = new Int32Array(edgeCount)
   const weights = matrix.cells === undefined ? undefined : new Float64Array(edgeCount)
+
   let edge = 0
+
   for (let source = 0; source < vertexCount; source += 1) {
     scanRow(matrix, vertexCount, source, (target, weight) => {
       if (!directed && target < source) {
         return
       }
+
       sources[edge] = source
       targets[edge] = target
+
       if (weights !== undefined) {
         weights[edge] = weight
       }
+
       edge += 1
     })
   }

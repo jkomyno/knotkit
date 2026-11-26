@@ -18,6 +18,7 @@ describe('graphFromEdges', () => {
       [1, 2],
     ]
     const graph = graphFromEdges(3, edges)
+
     edges[0] = [1, 2]
 
     expect(graph.vertexCount).toBe(3)

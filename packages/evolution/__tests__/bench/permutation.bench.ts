@@ -20,6 +20,7 @@ for (const { length, options } of LENGTHS) {
       await bench.compare(
         bench('orderCrossover', () => {
           const [left, right] = orderCrossover(parent, otherParent, cut)
+
           sink[0] = left.length + right.length
         }),
         bench('swapMutation', () => {

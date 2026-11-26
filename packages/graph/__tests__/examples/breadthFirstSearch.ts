@@ -13,5 +13,6 @@ export default function example(): { distance: number[]; visitOrder: number[] } 
     ],
   })
   const { distance, visitOrder } = breadthFirstSearch(graph, { sources: [0] })
+
   return { distance: Array.from(distance), visitOrder: Array.from(visitOrder) }
 }

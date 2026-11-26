@@ -48,6 +48,7 @@ function parsedFixture(fileName: string): ParsedFixture {
     network: parseRoadNetwork(utf8.decode(decompressed)),
     decompressedBytes: decompressed.length,
   })
+
   parsed.set(fileName, entry)
   return entry
 }

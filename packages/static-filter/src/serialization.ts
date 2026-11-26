@@ -69,11 +69,14 @@ function fingerprintBytes(fingerprints: Fingerprints): Uint8Array {
   if (fingerprints instanceof Uint8Array) {
     return fingerprints
   }
+
   const bytes = new Uint8Array(fingerprints.byteLength)
   const view = new DataView(bytes.buffer)
+
   for (let slot = 0; slot < fingerprints.length; slot += 1) {
     view.setUint16(slot * 2, fingerprints[slot], true)
   }
+
   return bytes
 }
 
@@ -89,6 +92,7 @@ function fingerprintBytes(fingerprints: Fingerprints): Uint8Array {
  */
 export function serializeStaticFilter(filter: StaticFilter, options?: SerializeStaticFilterOptions): Uint8Array {
   const state = staticFilterState.stateOf(filter)
+
   if (state === undefined) {
     throw new StaticFilterInvalidInputError(
       'FOREIGN_STATIC_FILTER',
@@ -98,10 +102,12 @@ export function serializeStaticFilter(filter: StaticFilter, options?: SerializeS
 
   return FORMAT.serialize(() => {
     const header = new Uint8Array(HEADER_BYTES)
+
     header[0] = FORMAT.kindTag(filter.kind)
     writeSemver(new DataView(header.buffer), 2, KNOTKIT_PACKAGE_VERSION)
     const parameters = new Uint8Array(PARAMETERS_BYTES)
     const view = new DataView(parameters.buffer)
+
     view.setBigUint64(0, state.seed, true)
     view.setBigUint64(8, state.attemptSeed, true)
     view.setUint32(16, filter.size, true)
@@ -131,12 +137,15 @@ function parseGeometry(size: number, segmentLength: number, segmentCountLength: 
   if (size > MAX_KEYS) {
     corrupt(`Static filter declares ${size} keys, past the ${MAX_KEYS} one filter holds`)
   }
+
   if (size === 0) {
     if (segmentLength !== 0 || segmentCountLength !== 0) {
       corrupt('An empty static filter has segment length 0 and no slots')
     }
+
     return { segmentLength: 0, segmentCountLength: 0, arrayLength: 0 }
   }
+
   if (
     segmentLength < MIN_SEGMENT_LENGTH ||
     segmentLength > MAX_SEGMENT_LENGTH ||
@@ -144,35 +153,45 @@ function parseGeometry(size: number, segmentLength: number, segmentCountLength: 
   ) {
     corrupt(`Segment length ${segmentLength} is not a power of two in [${MIN_SEGMENT_LENGTH}, ${MAX_SEGMENT_LENGTH}]`)
   }
+
   if (segmentCountLength === 0 || segmentCountLength % segmentLength !== 0) {
     corrupt(`Segment count length ${segmentCountLength} is not a positive multiple of segment length ${segmentLength}`)
   }
+
   const arrayLength = segmentCountLength + 2 * segmentLength
+
   if (arrayLength > 0x7fff_ffff) {
     corrupt(`Static filter declares ${arrayLength} slots, past the 2^31 - 1 a probe addresses`)
   }
+
   if (size > arrayLength) {
     corrupt(`${size} keys cannot each own a slot of ${arrayLength}`)
   }
+
   return { segmentLength, segmentCountLength, arrayLength }
 }
 
 function parseFingerprints(kind: StaticFilterKind, bytes: Uint8Array, arrayLength: number): Fingerprints {
   const width = FINGERPRINT_BITS[kind] / 8
+
   if (bytes.byteLength !== arrayLength * width) {
     corrupt(
       `Fingerprint section holds ${bytes.byteLength} bytes, and ${arrayLength} ${kind} slots need ${arrayLength * width}`,
     )
   }
+
   const fingerprints = allocateFingerprints(kind, arrayLength)
+
   if (fingerprints instanceof Uint8Array) {
     fingerprints.set(bytes)
   } else {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+
     for (let slot = 0; slot < arrayLength; slot += 1) {
       fingerprints[slot] = view.getUint16(slot * 2, true)
     }
   }
+
   return fingerprints
 }
 
@@ -192,12 +211,14 @@ function parseFingerprints(kind: StaticFilterKind, bytes: Uint8Array, arrayLengt
  */
 export function deserializeStaticFilter(bytes: Uint8Array): StaticFilter {
   const { packageHeader, sections } = FORMAT.deserialize(bytes)
+
   if (packageHeader.byteLength !== HEADER_BYTES || packageHeader[1] !== 0) {
     throw new StaticFilterParseError(
       'INVALID_PACKAGE_HEADER',
       'Static-filter artifact header is not eight bytes with zero reserved',
     )
   }
+
   const kind = FORMAT.kindOf(packageHeader[0])
   const parameters = requireSection(
     sections,
@@ -211,6 +232,7 @@ export function deserializeStaticFilter(bytes: Uint8Array): StaticFilter {
     FORMAT.failures,
     'Static-filter artifact needs one fingerprints section',
   )
+
   if (parameters.byteLength !== PARAMETERS_BYTES) {
     corrupt(`Parameters section holds ${parameters.byteLength} bytes, not ${PARAMETERS_BYTES}`)
   }
@@ -220,9 +242,12 @@ export function deserializeStaticFilter(bytes: Uint8Array): StaticFilter {
   const attemptSeed = view.getBigUint64(8, true)
   const size = view.getUint32(16, true)
   const geometry = parseGeometry(size, view.getUint32(20, true), view.getUint32(24, true))
+
   if (!Array.from({ length: MAX_ATTEMPTS }, (_, attempt) => attemptSeedOf(seed, attempt)).includes(attemptSeed)) {
     corrupt(`Attempt seed ${attemptSeed} is not drawn by any of the first ${MAX_ATTEMPTS} attempts under seed ${seed}`)
   }
+
   const fingerprints = parseFingerprints(kind, fingerprintSection, geometry.arrayLength)
+
   return constructStaticFilter(kind, size, { seed, attemptSeed, geometry, fingerprints })
 }

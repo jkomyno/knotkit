@@ -33,6 +33,7 @@ export function customDiscreteDistribution(
   parameters: CustomDiscreteDistributionParameters,
 ): CustomDiscreteDistribution {
   const { lowerBound, upperBound, probability: massAt, cumulativeProbability: cumulativeAt } = parameters
+
   assertParameter(
     'customDiscreteDistribution',
     'lowerBound',
@@ -59,14 +60,18 @@ export function customDiscreteDistribution(
   const mass = (k: number): number => callbackProbability('custom-discrete', 'probability', k, massAt(k))
   const rangeMass = (from: number, to: number): number => {
     const add = compensatedSum()
+
     let total = 0
+
     for (let k = from; k <= to; k += 1) {
       total = add(mass(k))
     }
+
     return total
   }
   const lowerTail = (x: number): number => {
     const k = Math.floor(x)
+
     return cumulativeAt === undefined
       ? rangeMass(lowerBound, k)
       : callbackProbability('custom-discrete', 'cumulativeProbability', k, cumulativeAt(k))

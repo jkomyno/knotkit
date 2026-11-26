@@ -33,6 +33,7 @@ export interface StudentTDistribution
  */
 export function studentTDistribution(parameters: StudentTDistributionParameters): StudentTDistribution {
   const { degreesOfFreedom } = parameters
+
   assertFiniteRange(
     'studentTDistribution',
     'degreesOfFreedom',
@@ -44,15 +45,14 @@ export function studentTDistribution(parameters: StudentTDistributionParameters)
   const half = v / 2
   const root = Math.sqrt(v)
   const logNormalizer = -logGammaRatio(half, 0.5) - 0.5 * Math.log(v * Math.PI)
-
   // The probability above a nonnegative magnitude, from whichever beta argument keeps its own small side exact.
   const tailBeyond = (magnitude: number): number => {
     const squared = magnitude * magnitude
+
     return squared > v
       ? 0.5 * regularizedBetaLower(half, 0.5, v / (v + squared))
       : 0.5 * regularizedBetaUpper(0.5, half, squared / (v + squared))
   }
-
   const mean = v > 1 ? 0 : NaN
   const variance = v > 2 ? v / (v - 2) : v > 1 ? Infinity : NaN
 
@@ -62,6 +62,7 @@ export function studentTDistribution(parameters: StudentTDistributionParameters)
     support: REAL_SUPPORT,
     logDensity: (x) => {
       const ratio = x / root
+
       return logNormalizer - (half + 0.5) * Math.log1p(ratio * ratio)
     },
     lowerTail: (x) => (x < 0 ? tailBeyond(-x) : 1 - tailBeyond(x)),
@@ -71,8 +72,10 @@ export function studentTDistribution(parameters: StudentTDistributionParameters)
         estimate: (p) => {
           if (v >= 3) {
             const z = inverseNormal(p)
+
             return z + (z * z * z + z) / (4 * v)
           }
+
           return p < 0.5 ? -1 / Math.tan(Math.PI * p) : 1 / Math.tan(Math.PI * (1 - p))
         },
         logDensityDerivative: (x) => (-(v + 1) * x) / (v + x * x),
@@ -81,6 +84,7 @@ export function studentTDistribution(parameters: StudentTDistributionParameters)
     draw: (random) => {
       const normal = inverseNormal(openUnitUniform(random))
       const chiSquared = drawGamma(half, 0.5, random)
+
       return Math.max(-Number.MAX_VALUE, Math.min(Number.MAX_VALUE, normal / Math.sqrt(chiSquared / v)))
     },
     moments: {
@@ -90,13 +94,17 @@ export function studentTDistribution(parameters: StudentTDistributionParameters)
         if (order % 2 === 1) {
           return order < v ? 0 : NaN
         }
+
         if (order >= v) {
           return Infinity
         }
+
         let moment = 1
+
         for (let i = 1; i <= order / 2; i += 1) {
           moment *= (v * (2 * i - 1)) / (v - 2 * i)
         }
+
         return moment
       },
     },

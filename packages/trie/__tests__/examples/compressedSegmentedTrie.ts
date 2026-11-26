@@ -7,5 +7,6 @@ export default function example(): unknown[] {
     { segments: ['api', 'v1', 'orders', 'list'], value: 'listOrders' },
     { segments: [], value: 'fallback' },
   ])
+
   return [routes.kind, routes.longestPrefix(['api', 'v1', 'users', 'list', 'page']), routes.has(['api'])]
 }

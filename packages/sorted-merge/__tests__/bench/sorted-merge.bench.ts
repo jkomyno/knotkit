@@ -22,17 +22,21 @@ test('mergeSorted (source = posting lists, sources = 8, prefix = 32)', async ({ 
     bench('lazy merge', () => {
       let sum = 0
       let count = 0
+
       for (const id of mergeSorted(numberOrder, keys.map(index.postings))) {
         sum += id
         count += 1
+
         if (count === 32) {
           break
         }
       }
+
       sink[0] = sum
     }),
     bench('materialize and sort', () => {
       const ids = keys.flatMap((key) => Array.from(index.postings(key)))
+
       // oxlint-disable-next-line unicorn/no-array-sort -- This array is the baseline sorting buffer.
       ids.sort(numberOrder)
       sink[0] = ids.slice(0, 32).reduce((sum, id) => sum + id, 0)
@@ -46,20 +50,25 @@ test('mergeSortedAsync (source = async posting lists, sources = 8, prefix = 32)'
     bench('lazy async merge', async () => {
       let sum = 0
       let count = 0
+
       for await (const id of mergeSortedAsync(numberOrder, keys.map(asyncPostings))) {
         sum += id
         count += 1
+
         if (count === 32) {
           break
         }
       }
+
       sink[0] = sum
     }),
     bench('drain async and sort', async () => {
       const ids: number[] = []
+
       for (const key of keys) {
         ids.push(...(await Array.fromAsync(asyncPostings(key))))
       }
+
       // oxlint-disable-next-line unicorn/no-array-sort -- This array is the baseline sorting buffer.
       ids.sort(numberOrder)
       sink[0] = ids.slice(0, 32).reduce((sum, id) => sum + id, 0)

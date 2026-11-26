@@ -25,10 +25,13 @@ const runs = Array.from({ length: PROCESSES }, (_, run) => {
     ],
     { stdout: 'inherit', stderr: 'inherit' },
   )
+
   if (exitCode !== 0) {
     throw new Error(`The HNSW benchmark process exited with code ${exitCode}`)
   }
+
   const recorded: HnswRun = JSON.parse(readFileSync(out, 'utf8'))
+
   return recorded
 })
 

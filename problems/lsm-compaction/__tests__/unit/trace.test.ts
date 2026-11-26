@@ -22,6 +22,7 @@ describe('replayTrace', () => {
         ranges: [[1, 3]],
       },
     ])
+
     expect(result.stats).toEqual({
       inputBytes: 32,
       flushedBytes: 23,

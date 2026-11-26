@@ -48,6 +48,7 @@ export function graphFromEdges(vertexCount: number, edges: Iterable<readonly [nu
 
   const endpointsU: number[] = []
   const endpointsV: number[] = []
+
   let edgeIndex = 0
 
   for (const edge of edges) {
@@ -153,6 +154,7 @@ export function parseGraph(text: string): Graph {
       }
 
       const normalized = neighbour - 1
+
       neighbours.set(normalized, (neighbours.get(normalized) ?? 0) + 1)
     }
 

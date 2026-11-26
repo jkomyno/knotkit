@@ -58,6 +58,7 @@ import type { RateLimitDecision, RateLimiterOptions, RateMeter } from './rate-li
 export function fixedWindowRateLimiter(options: RateLimiterOptions): RateMeter {
   const capacity = assertCapacity(options.capacity)
   const windowDuration = assertWindowDuration(options.windowDuration)
+
   assertExactProducts(capacity, windowDuration)
 
   const read = clampClock(options.clock)
@@ -74,11 +75,11 @@ export function fixedWindowRateLimiter(options: RateLimiterOptions): RateMeter {
       used = 0
     }
   }
-
   /** Answer for `weight` in the current window, spending it only when `spend` is set. */
   const decide = (weight: number, spend: boolean): RateLimitDecision => {
     const validated = assertWeight(weight)
     const now = read()
+
     refresh(now)
 
     if (validated > capacity) {
@@ -103,6 +104,7 @@ export function fixedWindowRateLimiter(options: RateLimiterOptions): RateMeter {
     peek: (weight: number): RateLimitDecision => decide(weight, false),
     freshAt: (): number => {
       const now = read()
+
       refresh(now)
 
       if (used === 0) {

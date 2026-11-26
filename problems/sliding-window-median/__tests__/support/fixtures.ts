@@ -20,6 +20,7 @@ function randomFixture(name: string, keyCount: number): BoundedFixture {
     keyCount,
     load: () => {
       const random = splitmix32(spec.seed)
+
       return Array.from({ length: spec.length }, () => Math.floor(random() * keyCount))
     },
   }
@@ -31,5 +32,6 @@ export function boundedFixtures(): readonly BoundedFixture[] {
 
 export function loadFixtures(): readonly Fixture[] {
   const [random, duplicateHeavy] = boundedFixtures()
+
   return [random, { name: 'increasing', load: () => Array.from({ length: spec.length }, (_, i) => i) }, duplicateHeavy]
 }

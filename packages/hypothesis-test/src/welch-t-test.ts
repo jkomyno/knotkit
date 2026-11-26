@@ -33,11 +33,14 @@ export function welchTTest(
   const firstTerm = sampleVariance(first) / m
   const secondTerm = sampleVariance(second) / n
   const variance = firstTerm + secondTerm
+
   if (!(variance > 0)) {
     throw zeroVarianceError('welchTTest')
   }
+
   const statistic = (sampleMean(first) - sampleMean(second)) / Math.sqrt(variance)
   const degreesOfFreedom = variance ** 2 / (firstTerm ** 2 / (m - 1) + secondTerm ** 2 / (n - 1))
+
   return {
     statistic,
     degreesOfFreedom,

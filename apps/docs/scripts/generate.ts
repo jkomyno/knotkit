@@ -43,6 +43,7 @@ const written: string[] = []
 
 function emit(relativePath: string, contents: string | Uint8Array): void {
   const status = emitGeneratedFile(path.join(docsRoot, relativePath), contents, check)
+
   if (status === 'drifted') {
     drifted.push(relativePath)
   } else if (status === 'written') {
@@ -56,6 +57,7 @@ const generatedBanner = (source: string): string =>
 function fence(code: string, typecheck = true): string {
   const longest = Math.max(2, ...[...code.matchAll(/`+/g)].map((match) => match[0].length))
   const ticks = '`'.repeat(longest + 1)
+
   // `twoslash` makes Expressive Code type-check the snippet and show its types on hover.
   // A continuation has no program of its own, so it is rendered without the check
   // rather than shipped with an invented setup.
@@ -75,8 +77,10 @@ function modulePage(module: CatalogModule): string {
   if (module.examples.length > 0) {
     const snippets = module.examples.map((snippet, index) => {
       const block = fence(snippet.code, !snippet.continued)
+
       return index === module.runnableExampleIndex ? `${block}\n\n<GuideRunner slug="modules/${module.name}" />` : block
     })
+
     sections.push(`## Use\n\n${snippets.join('\n\n')}`)
   }
 
@@ -88,6 +92,7 @@ function modulePage(module: CatalogModule): string {
 
   if (module.demo) {
     const demoHeading = module.demoInteractive ? 'Try it' : 'Worked example'
+
     sections.push(`## ${demoHeading}\n\n<DemoFigures module="${module.name}" />`)
   }
 
@@ -156,8 +161,10 @@ function problemPage(problem: CatalogProblem, modules: readonly CatalogModule[])
 
   const used = problem.modules.map((name) => {
     const record = modules.find((module) => module.name === name)
+
     return `- [\`knotkit/${name}\`](/modules/${name}/)${record === undefined ? '' : `: ${record.oneLiner}`}`
   })
+
   sections.push(`## Modules
 
 ${used.join('\n')}`)
@@ -290,6 +297,7 @@ See how the same modules work together on larger workloads, from [road routing](
 
 function writeGuides(): void {
   emit('src/content/docs/guides/index.mdx', guidesIndex())
+
   for (const guide of guides) {
     emit(`src/content/docs/guides/${guide.slug}.mdx`, guidePage(guide))
   }
@@ -306,6 +314,7 @@ function writeTypeDocEntries(aliases: Readonly<Record<string, string>>): void {
     .toSorted(([left], [right]) => left.localeCompare(right))
     .map(([name, source]) => {
       const stub = `.typedoc/entries/${name.slice('knotkit/'.length).replace('/', '.')}.ts`
+
       emit(stub, `/**\n * @module ${name}\n */\nexport * from ${JSON.stringify(source.replaceAll(path.sep, '/'))}\n`)
       return { name, stub }
     })
@@ -360,6 +369,7 @@ function writeModulesData(catalog: Catalog): void {
     markdown: markdownPath(module.pageUrl),
     liveDemo: module.demo,
   }))
+
   emit('public/data/modules.json', `${JSON.stringify(modules, null, 2)}\n`)
 }
 
@@ -401,6 +411,7 @@ async function main(): Promise<void> {
   if (check) {
     if (drifted.length > 0) {
       console.error(`Documentation is out of date. Run \`bun run generate\` in apps/docs, then commit:\n`)
+
       for (const file of drifted) {
         console.error(`  ${file}`)
       }
@@ -418,6 +429,7 @@ async function main(): Promise<void> {
     console.log('Documentation already up to date.')
   } else {
     console.log(`Wrote ${written.length} file(s):`)
+
     for (const file of written) {
       console.log(`  ${file}`)
     }

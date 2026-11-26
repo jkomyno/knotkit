@@ -29,6 +29,7 @@ export interface LogNormalDistribution
  */
 export function logNormalDistribution(parameters: LogNormalDistributionParameters): LogNormalDistribution {
   const { logMean, logStandardDeviation } = parameters
+
   assertFiniteRange(
     'logNormalDistribution',
     'logMean',
@@ -55,9 +56,11 @@ export function logNormalDistribution(parameters: LogNormalDistributionParameter
     const centered = logX - logMean
     const z = centered / logStandardDeviation
     const probability = upper ? standardNormalUpper(z) : standardNormalLower(z)
+
     if (probability === 0 || probability === 1) {
       return probability
     }
+
     // Recover the rounding of the logarithm from its inverse and the rounding
     // of the centering with a two-sum residual. A first-order correction to
     // the normal tail avoids amplifying either error far from the center.
@@ -67,6 +70,7 @@ export function logNormalDistribution(parameters: LogNormalDistributionParameter
     const logResidual = Math.log1p((x - reconstructed) / reconstructed)
     const standardResidual = (logResidual + centeringResidual) / logStandardDeviation
     const correction = Math.exp(standardNormalLogDensity(z)) * standardResidual
+
     return upper ? probability - correction : probability + correction
   }
 

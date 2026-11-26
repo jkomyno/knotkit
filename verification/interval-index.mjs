@@ -39,11 +39,14 @@ for (const [kind, factory] of Object.entries(__INTERVAL_INDEX_LAYOUTS)) {
     depth: 5,
     replay(history) {
       const index = factory(numberOrder)
+
       let last = -1
       let returned = -2
+
       for (const op of history) {
         if (op <= 4) {
           const id = index.add(...adds[op - 1], op)
+
           assert.ok(id > last, `add returned ${id} after ${last}`)
           last = id
           returned = id
@@ -60,12 +63,14 @@ for (const [kind, factory] of Object.entries(__INTERVAL_INDEX_LAYOUTS)) {
       assert.equal(index.kind, kind)
       assert.throws(() => index.overlapping(3, 1), { code: 'INVALID_INTERVAL' })
       const all = [...index.entries()].map(row)
+
       assert.deepEqual([...index].map(row), all)
       return [
         index.size,
         returned,
         ids.map((id) => {
           const entry = index.get(id)
+
           return [index.has(id), entry === undefined ? [] : [row(entry)]]
         }),
         all,

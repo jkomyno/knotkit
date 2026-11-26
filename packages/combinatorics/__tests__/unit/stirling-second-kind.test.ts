@@ -39,6 +39,7 @@ describe('logStirlingSecondKind', () => {
 
   it('remains finite even when the exact count exceeds the double range', () => {
     const { n, k, log } = fixtures.secondKindOverflow
+
     expect(Number(stirlingSecondKind(n, k))).toBe(Number.POSITIVE_INFINITY)
     assertRelative(logStirlingSecondKind(n, k), Number(log))
   })

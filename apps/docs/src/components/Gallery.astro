@@ -37,13 +37,16 @@ const usedModules = [...new Set(problems.flatMap((problem) => problem.modules))]
   function apply(): void {
     const terms = (search?.value ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean)
     const module = select?.value ?? 'all'
+
     let shown = 0
 
     for (const card of cards) {
       const modules = (card.dataset['modules'] ?? '').split(' ')
       const haystack = card.dataset['search'] ?? ''
       const visible = (module === 'all' || modules.includes(module)) && terms.every((term) => haystack.includes(term))
+
       card.hidden = !visible
+
       if (visible) {
         shown += 1
       }

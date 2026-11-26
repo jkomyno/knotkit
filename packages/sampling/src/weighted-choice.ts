@@ -16,6 +16,7 @@ import { assertPositiveWeightDomain, UINT32_RANGE, validateWeights } from './int
  */
 export function weightedChoice(random: RandomSource, weights: readonly number[]): number {
   const summary = validateWeights(weights)
+
   assertPositiveWeightDomain(weights, summary)
 
   let normalizedTotal = 0
@@ -32,6 +33,7 @@ export function weightedChoice(random: RandomSource, weights: readonly number[])
 
   const draw = uniformInt(random, UINT32_RANGE)
   const target = (draw / UINT32_RANGE) * normalizedTotal
+
   let cumulative = 0
 
   for (let index = 0; index < weights.length; index += 1) {

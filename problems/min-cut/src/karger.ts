@@ -42,6 +42,7 @@ export function karger(graph: Graph, options: KargerOptions): MinCutResult {
 
   const disjointSet = options.disjointSet ?? indexedDisjointSetFactory
   const initial = initialContractedGraph(graph)
+
   let best = remainingCut(contractTo(initial, 2, options.random, disjointSet))
   let discoveryTrial = 1
 

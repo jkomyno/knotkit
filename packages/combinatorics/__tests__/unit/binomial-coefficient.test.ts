@@ -22,6 +22,7 @@ describe('logBinomialCoefficient', () => {
 
   it.each(fixtures.binomialLogs)('matches the high-precision reference at ($n, $k)', ({ n, k, log }) => {
     const tolerance = n <= COMBINATORICS_MAX_COUNT ? 1e-15 : 1e-14
+
     assertRelative(logBinomialCoefficient(n, k), Number(log), tolerance)
     assertRelative(logBinomialCoefficient(n, n - k), Number(log), tolerance)
   })

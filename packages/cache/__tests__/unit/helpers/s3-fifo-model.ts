@@ -39,6 +39,7 @@ function removeKey<K>(queue: K[], key: K): boolean {
 export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): ReferenceS3FifoCache<K, V> {
   const { capacity, weigh, timeToLive, clock } = options
   const byKey = new Map<K, ModelEntry<V>>()
+
   let small: K[] = []
   let main: K[] = []
   let ghost: K[] = []
@@ -47,9 +48,11 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
   const isExpired = (entry: ModelEntry<V>, at: number): boolean => timeToLive !== undefined && at >= entry.expiresAt
   const weightOf = (queue: readonly K[]): number => {
     let total = 0
+
     for (const key of queue) {
       total += byKey.get(key)!.weight
     }
+
     return total
   }
   const trimGhosts = (): void => {
@@ -57,7 +60,6 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
       ghost.shift()
     }
   }
-
   const unlink = (key: K, entry: ModelEntry<V>): void => {
     byKey.delete(key)
 
@@ -68,7 +70,6 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
       trimGhosts()
     }
   }
-
   const live = (key: K): ModelEntry<V> | undefined => {
     const entry = byKey.get(key)
 
@@ -79,7 +80,6 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
 
     return entry
   }
-
   const evictSmall = (protect: K, at: number): K | undefined => {
     for (;;) {
       const key = small.find((candidate) => !sameValueZero(candidate, protect))
@@ -100,7 +100,6 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
       main.push(key)
     }
   }
-
   const evictMain = (protect: K, at: number): K => {
     for (;;) {
       const key = main.shift()!
@@ -112,12 +111,12 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
       }
 
       main.push(key)
+
       if (!sameValueZero(key, protect)) {
         entry.hits -= 1
       }
     }
   }
-
   const evict = (protect: K, at: number): K => {
     const mainHasOther = main.some((key) => !sameValueZero(key, protect))
 
@@ -156,11 +155,13 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
       const at = now()
       const previous = live(key)
       const evicted: CacheEntry<K, V>[] = []
+
       let total = weightOf(small) + weightOf(main)
 
       while (byKey.size > (previous === undefined ? 0 : 1) && total - (previous?.weight ?? 0) + weight > capacity) {
         const victimKey = evict(key, at)
         const victim = byKey.get(victimKey)!
+
         byKey.delete(victimKey)
         total -= victim.weight
 
@@ -211,6 +212,7 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
     },
     deleteExpired: () => {
       const at = now()
+
       let removed = 0
 
       for (const [key, entry] of byKey) {
@@ -224,6 +226,7 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
     },
     entries: () => {
       const at = now()
+
       return [...byKey]
         .filter(([, entry]) => !isExpired(entry, at))
         .map(([key, entry]) => ({ key, value: entry.value }))

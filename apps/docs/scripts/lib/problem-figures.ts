@@ -36,6 +36,7 @@ export async function problemFigureAssets(
       summary: result.summary,
       figures: renderFigures(style, problem.name, result.figures),
     }
+
     assets.push({
       path: `${problemFiguresDirectory}/${problem.name}.json`,
       contents: `${JSON.stringify(rendered, null, 2)}\n`,

@@ -44,10 +44,10 @@ interface ReplayRun {
 
 for (const kind of kinds) {
   const preset = CLIENT_DECIDER_PRESETS[kind]
-
   const run = (): ReplayRun => {
     const time = scriptedClock()
     const decider = preset(parameters, time.clock)
+
     return { decider, summary: replayTrace(trace, decider, time, parameters) }
   }
 
@@ -56,7 +56,6 @@ for (const kind of kinds) {
   const before = heapUsed()
   const runs = Array.from({ length: COPIES }, run)
   const after = heapUsed()
-
   const { clients, outcomes, peakAdmittedWeight } = runs[0].summary
 
   console.log(

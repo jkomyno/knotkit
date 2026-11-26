@@ -10,6 +10,7 @@ describe('termIndex', () => {
       selected.push(id)
       return terms
     })
+
     buffers[0].push('red')
 
     expect(selected).toEqual([0, 1, 2])
@@ -29,9 +30,11 @@ describe('termIndex', () => {
   it('ranks with corpus statistics, filters before the limit, and breaks ties by input ID', () => {
     const index = termIndex([['red', 'red'], ['red', 'blue'], ['red', 'blue'], ['blue']], (tokens) => tokens)
     const ranked = index.search(['red'])
+
     expect(ranked.map(({ id }) => id)).toEqual([0, 1, 2])
     const weight = Math.log1p(1.5 / 3.5)
     const normalization = 1.2 * (0.25 + (0.75 * 2) / 1.75)
+
     expect(ranked[0].score).toBeCloseTo((weight * 4.4) / (2 + normalization), 14)
     expect(index.search(['red', 'red', 'missing'])).toEqual(ranked)
     expect(index.search(['red'], { limit: 1, eligibleIds: new Set([2]) })).toEqual([ranked[2]])
@@ -44,6 +47,7 @@ describe('termIndex', () => {
       Array.from({ length: 12 }, () => ['red']),
       (tokens) => tokens,
     )
+
     expect(index.search(['red']).map(({ id }) => id)).toEqual(Array.from({ length: 10 }, (_, id) => id))
     expect(index.search(['red'], { limit: 12 })).toHaveLength(12)
   })
@@ -52,6 +56,7 @@ describe('termIndex', () => {
     const empty = termIndex([], () => [])
     const blank = termIndex([[]], (tokens) => tokens)
     const index = termIndex([['red']], (tokens) => tokens)
+
     expect(empty.averageDocumentLength).toBe(0)
     expect(blank.averageDocumentLength).toBe(0)
     expect(blank.documentCount).toBe(1)
@@ -68,6 +73,7 @@ describe('termIndex', () => {
     (limit) => {
       const index = termIndex([['red']], (tokens) => tokens)
       const error = captureError(() => index.search(['red'], { limit }))
+
       expect(error).toBeInstanceOf(TermIndexInvalidInputError)
       expect(error).toMatchObject({ code: 'INVALID_LIMIT', moduleName: 'knotkit/term-index' })
     },
@@ -77,10 +83,13 @@ describe('termIndex', () => {
     const index = termIndex([['red']], (tokens) => tokens)
     const raw = 'red' as unknown as readonly string[]
     const sparse: string[] = []
+
     sparse.length = 1
+
     for (const terms of [raw, sparse]) {
       const searchError = captureError(() => index.search(terms))
       const buildError = captureError(() => termIndex([terms], (tokens) => tokens))
+
       for (const error of [searchError, buildError]) {
         expect(error).toBeInstanceOf(TermIndexInvalidInputError)
         expect(error).toMatchObject({ code: 'INVALID_TERMS', moduleName: 'knotkit/term-index' })

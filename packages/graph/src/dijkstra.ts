@@ -93,19 +93,25 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
   const operation = 'dijkstra'
   const { vertexCount, reader } = viewOf(adjacency, operation)
   const target = options.target === undefined ? -1 : assertVertex(options.target, vertexCount, operation)
+
   let pendingTargets: Set<number> | undefined
+
   if (options.targets !== undefined) {
     const pending = new Set<number>()
+
     for (const vertex of options.targets) {
       pending.add(assertVertex(vertex, vertexCount, operation))
     }
+
     if (pending.size > 0) {
       if (target !== -1) {
         pending.add(target)
       }
+
       pendingTargets = pending
     }
   }
+
   const cost = options.cost
   const trace = options.trace
   const distance = new Float64Array(vertexCount).fill(Infinity)
@@ -115,19 +121,23 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
 
   for (const source of options.sources) {
     assertVertex(source, vertexCount, operation)
+
     if (distance[source] === 0) {
       continue
     }
+
     distance[source] = 0
     frontier.push(0, source)
   }
 
   while (frontier.size > 0) {
     const vertex = frontier.pop()
+
     settled[vertex] = 1
     trace?.push({ kind: 'settle', vertex, distance: distance[vertex] })
     const reachedLastTarget =
       pendingTargets === undefined ? vertex === target : pendingTargets.delete(vertex) && pendingTargets.size === 0
+
     if (reachedLastTarget) {
       break
     }
@@ -135,10 +145,13 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
     reader.load(vertex)
     const { targets, weights, end } = reader
     const base = distance[vertex]
+
     for (let index = reader.start; index < end; index += 1) {
       const neighbor = targets[index]
       const weight = weights === undefined ? 1 : weights[index]
+
       let raw: unknown = weight
+
       if (cost !== undefined) {
         raw = cost(vertex, neighbor, weight)
         // The callback may have changed the graph; the row this loop holds is stale from here on.
@@ -147,18 +160,25 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
 
       // Checked before the settled test: a negative edge into a settled vertex is still a negative edge.
       const step = assertCost(raw, vertex, neighbor, operation)
+
       if (settled[neighbor] === 1) {
         continue
       }
+
       const candidate = base + step
       const improved = candidate < distance[neighbor]
+
       trace?.push({ kind: 'relax', from: vertex, to: neighbor, weight: step, distance: candidate, improved })
+
       if (!improved) {
         continue
       }
+
       const queued = distance[neighbor] !== Infinity
+
       distance[neighbor] = candidate
       parent[neighbor] = vertex
+
       if (queued) {
         frontier.updateKey(candidate, neighbor)
       } else {
@@ -172,6 +192,7 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
       if (settled[vertex] === 1) {
         continue
       }
+
       distance[vertex] = Infinity
       parent[vertex] = -1
     }

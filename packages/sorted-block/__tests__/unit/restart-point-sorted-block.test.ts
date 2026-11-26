@@ -17,6 +17,7 @@ function keys(entries: Iterable<readonly [Uint8Array, Uint8Array]>): (string | u
 /** Entries 0 through 39, every key yielded in one reused buffer. */
 function* reusedKeyBuffer(): Generator<readonly [Uint8Array, Uint8Array]> {
   const key = new Uint8Array(1)
+
   for (let byte = 0; byte < 40; byte += 1) {
     key[0] = byte
     yield [key, Uint8Array.of(byte)]
@@ -45,10 +46,12 @@ describe('restartPointSortedBlock', () => {
     expect(block.size).toBe(5)
     expect(text(block.firstKey)).toBe('apple')
     expect(text(block.lastKey)).toBe('cherry')
+
     for (const [key, value] of fruit) {
       expect(text(block.get(key))).toBe(text(value))
       expect(block.has(key)).toBe(true)
     }
+
     expect(block.get(utf8('apples'))).toBeUndefined()
     expect(block.has(utf8('appl'))).toBe(false)
     expect(block.has(utf8('a'))).toBe(false)
@@ -133,6 +136,7 @@ describe('restartPointSortedBlock', () => {
     const key = utf8('key')
     const value = utf8('value')
     const block = restartPointSortedBlock([[key, value]])
+
     key.fill(0)
     value.fill(0)
 
@@ -141,12 +145,15 @@ describe('restartPointSortedBlock', () => {
 
   it('returns copies, so writes to what a read returns change nothing', () => {
     const block = restartPointSortedBlock(fruit, { restartInterval: 2 })
+
     block.get(utf8('banana'))!.fill(0)
     block.firstKey!.fill(0)
     block.lastKey!.fill(0)
     const [ceilingKey, ceilingValue] = block.ceiling(utf8('b'))!
+
     ceilingKey.fill(0)
     ceilingValue.fill(0)
+
     for (const [entryKey, entryValue] of block) {
       entryKey.fill(0)
       entryValue.fill(0)

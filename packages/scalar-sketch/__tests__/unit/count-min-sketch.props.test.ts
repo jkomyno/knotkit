@@ -39,6 +39,7 @@ describe('Count-Min sketch properties', () => {
 
         const reduced = source.reduce(16, 3)
         const reducedModel = modelReduceCountMin(model, 16, 3)
+
         return (
           data(source).counters.every((counter, index) => counter === model.counters[index]) &&
           data(reduced).counters.every((counter, index) => counter === reducedModel.counters[index]) &&
@@ -68,6 +69,7 @@ describe('Count-Min sketch properties', () => {
 
         const sourceBefore = data(source).counters.slice()
         const reduced = source.reduce(fresh.width, fresh.depth)
+
         return (
           data(source).counters.every((counter, index) => counter === sourceBefore[index]) &&
           data(reduced).counters.every((counter, index) => counter === data(fresh).counters[index]) &&
@@ -92,6 +94,7 @@ describe('Count-Min sketch properties', () => {
           fresh.update(value, weight)
           modelUpdateUint32(leftModel, value, weight, seed)
         }
+
         for (const { value, weight } of rightTrace) {
           right.update(value, weight)
           fresh.update(value, weight)
@@ -99,6 +102,7 @@ describe('Count-Min sketch properties', () => {
         }
 
         const rightBefore = data(right).counters.slice()
+
         modelMergeCountMin(leftModel, rightModel)
         left.merge(right)
 

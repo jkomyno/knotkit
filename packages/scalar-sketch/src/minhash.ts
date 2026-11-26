@@ -101,6 +101,7 @@ export interface Uint64MinHash extends MinHashMetadata, MinHashOperations<bigint
  */
 export function stringMinHash(options: MinHashOptions = {}): StringMinHash {
   const resolved = resolveMinHashOptions(options)
+
   return buildMinHash((seed) => bindScalarHash('string', seed), resolved)
 }
 
@@ -113,6 +114,7 @@ export function stringMinHash(options: MinHashOptions = {}): StringMinHash {
  */
 export function bytesMinHash(options: MinHashOptions = {}): BytesMinHash {
   const resolved = resolveMinHashOptions(options)
+
   return buildMinHash((seed) => bindScalarHash('bytes', seed), resolved)
 }
 
@@ -125,6 +127,7 @@ export function bytesMinHash(options: MinHashOptions = {}): BytesMinHash {
  */
 export function uint32MinHash(options: MinHashOptions = {}): Uint32MinHash {
   const resolved = resolveMinHashOptions(options)
+
   return buildMinHash((seed) => bindScalarHash('uint32', seed), resolved)
 }
 
@@ -137,5 +140,6 @@ export function uint32MinHash(options: MinHashOptions = {}): Uint32MinHash {
  */
 export function uint64MinHash(options: MinHashOptions = {}): Uint64MinHash {
   const resolved = resolveMinHashOptions(options)
+
   return buildMinHash((seed) => bindScalarHash('uint64', seed), resolved)
 }

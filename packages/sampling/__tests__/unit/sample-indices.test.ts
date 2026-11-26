@@ -81,6 +81,7 @@ describe('sampleIndices', () => {
     for (let first = 0; first < 3; first += 1) {
       for (let second = 0; second < 4; second += 1) {
         const sample = sampleIndices(sourceFromDraws([first, second]), 4, 2).join(',')
+
         observed.set(sample, (observed.get(sample) ?? 0) + 1)
       }
     }

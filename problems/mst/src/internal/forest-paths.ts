@@ -41,6 +41,7 @@ export function forestPathMaxima(
   const mergedNode = new Int32Array(vertexCount).fill(-1)
   const touched = new Int32Array(vertexCount)
   const pending = Int32Array.from(forest)
+
   let pendingCount = pending.length
   let nodeCount = vertexCount
 
@@ -57,7 +58,6 @@ export function forestPathMaxima(
 
     return vertex
   }
-
   const groupRoot = (component: number): number => {
     while (group[component] !== component) {
       group[component] = group[group[component]]
@@ -81,6 +81,7 @@ export function forestPathMaxima(
 
     for (let index = 0; index < pendingCount; index += 1) {
       const edge = pending[index]
+
       offer(find(edgeU[edge]), edge)
       offer(find(edgeV[edge]), edge)
     }
@@ -115,6 +116,7 @@ export function forestPathMaxima(
     for (let index = 0; index < touchedCount; index += 1) {
       const component = touched[index]
       const root = groupRoot(component)
+
       union[component] = root
       nodeOf[root] = mergedNode[root]
       lightest[component] = -1
@@ -239,12 +241,14 @@ export function forestPathMaxima(
   while (stack.length > 0) {
     const node = stack.pop()!
     const level = depth[node]
+
     heaviest[level] ??= new Int32Array(levels)
 
     if (level > 0) {
       const above = heaviest[level - 1]
       const current = heaviest[level]
       const edge = parentEdge[node]
+
       bits.length = 0
 
       for (let ancestor = 0; ancestor < level - 1; ancestor += 1) {
@@ -275,6 +279,7 @@ export function forestPathMaxima(
       if (node < vertexCount) {
         for (let slot = queriesStart[node]; slot < queriesStart[node + 1]; slot += 1) {
           const half = queriesAt[slot]
+
           halfAnswer[half] = current[lcaDepth[half >> 1]]
         }
       }

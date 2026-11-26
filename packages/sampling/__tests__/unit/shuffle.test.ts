@@ -40,6 +40,7 @@ describe('shuffled', () => {
     for (let firstDraw = 0; firstDraw < 3; firstDraw += 1) {
       for (let secondDraw = 0; secondDraw < 2; secondDraw += 1) {
         const key = shuffled(sourceFromDraws([firstDraw, secondDraw]), values).join('')
+
         produced.set(key, (produced.get(key) ?? 0) + 1)
       }
     }

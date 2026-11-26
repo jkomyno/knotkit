@@ -33,11 +33,13 @@ describe.each(factories)('%s against the reference model', (kind, create) => {
         for (let vertex = 0; vertex < model.vertexCount; vertex += 1) {
           const row = model.out[vertex]
           const predecessors = modelPredecessors(model, vertex)
+
           expect(walked(graph.forEachNeighbor, vertex)).toStrictEqual(row)
           expect(walked(graph.forEachPredecessor, vertex)).toStrictEqual(predecessors)
           expect([...graph.neighbors(vertex)]).toStrictEqual(row.map(([neighbor]) => neighbor))
           expect(graph.outDegree(vertex)).toBe(row.length)
           expect(graph.inDegree(vertex)).toBe(predecessors.length)
+
           for (let other = 0; other < model.vertexCount; other += 1) {
             expect(graph.hasEdge(vertex, other)).toBe(row.some(([neighbor]) => neighbor === other))
           }
@@ -55,12 +57,16 @@ describe('__GRAPH_LAYOUTS', () => {
           if (!supports(from, spec)) {
             continue
           }
+
           const original = build(create, spec)
+
           for (const [to, rebuild] of factories) {
             if (!supports(to, spec)) {
               continue
             }
+
             const copy = rebuild({ ...spec, edges: original.edges() })
+
             expect(copy.kind).toBe(to)
             expect(copy.edges()).toStrictEqual(original.edges())
             expect(__GRAPH_LAYOUTS[to]).toBe(rebuild)

@@ -36,6 +36,7 @@ describe('encodeKeyTuple', () => {
 
   it('sorts (userKey ascending, sequence descending) with the newest version of each key first', () => {
     const versionArbitrary = fc.tuple(fc.oneof(fc.constantFrom('a', 'ab', 'b'), keyString), uint64)
+
     fc.assert(
       fc.property(fc.array(versionArbitrary, { maxLength: 24 }), (versions) => {
         const byBytes = versions
@@ -52,6 +53,7 @@ describe('encodeKeyTuple', () => {
           ([leftKey, leftSequence], [rightKey, rightSequence]) =>
             codePointCompare(leftKey, rightKey) || naturalCompare(rightSequence, leftSequence),
         )
+
         expect(byBytes).toEqual(byModel)
       }),
       options,
@@ -73,6 +75,7 @@ describe('decodeKeyTuple', () => {
     fc.assert(
       fc.property(fc.uint8Array({ maxLength: 24 }), (bytes) => {
         const outcome = attempt(() => decodeKeyTuple(bytes))
+
         expect(rejectsOrAccepts(outcome, (parts) => compareBytes(encodeKeyTuple(parts), bytes) === 0)).toBe(true)
       }),
       options,
@@ -86,16 +89,21 @@ describe('decodeKeyTuple', () => {
       .map(([parts, position, byte, truncate]) => {
         const bytes = encodeKeyTuple(parts)
         const index = position % bytes.byteLength
+
         if (truncate) {
           return bytes.slice(0, index)
         }
+
         const copy = bytes.slice()
+
         copy[index] = byte
         return copy
       })
+
     fc.assert(
       fc.property(corrupted, (bytes) => {
         const outcome = attempt(() => decodeKeyTuple(bytes))
+
         expect(rejectsOrAccepts(outcome, (parts) => compareBytes(encodeKeyTuple(parts), bytes) === 0)).toBe(true)
       }),
       options,

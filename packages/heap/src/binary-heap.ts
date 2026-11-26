@@ -195,6 +195,7 @@ export function assembleHeap<A>(
   order: Order<A>,
   state: InternalState<A>,
 ): KHeap<A>
+
 export function assembleHeap<A>(
   layout: { readonly kind: BinaryHeapKind } | { readonly kind: KHeapKind; readonly arity: number },
   order: Order<A>,
@@ -228,6 +229,7 @@ export function assembleHeap<A>(
     // the size guard decides whether the last element needs sifting.
     if (nodes.length > 1) {
       const last = nodes[nodes.length - 1]
+
       nodes.pop()
       nodes[0] = last
       settleRoot(nodes, order, direction, branching)
@@ -242,7 +244,9 @@ export function assembleHeap<A>(
     if (nodes.length === 0) {
       throw new HeapInvalidInputError('EMPTY', 'Cannot replace the root of an empty heap')
     }
+
     const root = nodes[0]
+
     nodes[0] = value
     settleRoot(nodes, order, direction, branching)
     return root
@@ -269,7 +273,6 @@ export function assembleHeap<A>(
           nodes.push(value)
           siftUpK(nodes, order, direction, arity, nodes.length - 1)
         }
-
   // Explicit literal shapes let repeated factory calls share a layout while
   // preserving each variant's fields and their enumeration order.
   const heap: Heap<A> =
