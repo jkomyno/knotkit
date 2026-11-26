@@ -60,8 +60,8 @@ export function overlapDemo(): DemoResult {
         id: 'overlap-rewrites',
         title: 'Compaction bytes for 4,096 overwrites',
         metrics: [
-          { title: 'Clustered', unit: 'KiB', ticks: [0, 100, 200, 300, 400] },
-          { title: 'Spread', unit: 'KiB', ticks: [0, 100, 200, 300, 400] },
+          { title: 'Clustered updates', unit: 'KiB', ticks: [0, 100, 200, 300, 400] },
+          { title: 'Spread updates', unit: 'KiB', ticks: [0, 100, 200, 300, 400] },
         ],
         rows: rows.map(({ method, clustered, spread }) => ({
           method,
