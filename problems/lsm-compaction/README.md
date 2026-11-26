@@ -53,6 +53,28 @@ level. The model uses in-memory runs and synchronous compaction. It measures pol
 searches. Disk traffic, indexes and filters on disk blocks, and concurrent compaction outside the foreground write path
 require a different experiment.
 
+## Point lookup demo
+
+Run the point lookup comparison, including filter construction time on your machine:
+
+```sh
+bun run --filter @knotkit/problem-lsm-compaction demo:reads
+```
+
+The demo stores each size-tiered run in one [prefix-compressed sorted block](../../packages/sorted-block). A point
+lookup checks run key ranges newest first. Within each candidate range it either searches the block directly or asks a
+[split-block Bloom filter](../../packages/scalar-sketch) or [Binary Fuse 8 filter](../../packages/static-filter) whether
+the block could contain the key. Both filters include tombstones. Finding one stops the lookup before an older value can
+reappear. This models the [SSTable read path](https://lsmtrees.fyi/#read) in memory.
+
+On the skewed trace at fanout 4, key 1405 falls within two candidate ranges. Both filters rule it out in both runs. All
+617 successful queries hit the first candidate block. The 935 unsuccessful queries include deleted keys, so some block
+lookups correctly find a tombstone. The Bloom filter targets the same 1/256 false-positive probability as Binary Fuse 8.
+Final bytes count only live filter state. The local timing sums filter construction, including key collection, on every
+flush and compaction. It excludes the common work of encoding and building each block.
+
+![Of 3,568 candidate block lookups for missing keys, Bloom searches 167 blocks and Binary Fuse 8 searches 169. Their final filter states occupy 2,176 and 2,048 bytes.](./figures/point-lookups.png)
+
 ## Correctness
 
 Vitest checks generated histories and compares every query in both demo traces with a separate `Map` oracle across

@@ -1,4 +1,5 @@
 import type { Demo, DemoResult, Note } from '../../scripts/demos/types'
+import { pointLookupDemo } from './read-demo'
 import { COMPACTION_KINDS, COMPACTION_PRESETS } from './src'
 import { FANOUTS, FLUSH_ENTRIES, TRACE_SEED, type TraceShape, compactionTrace, replayTrace } from './src/trace'
 
@@ -206,6 +207,14 @@ export const demo: Demo = {
   title: 'LSM compaction',
   context:
     'Both policies answer the same queries. Compare how much they rewrite and how many immutable runs they search.',
-  build: () => compare('update-heavy'),
-  choices: [{ label: 'Insert-only trace', build: () => compare('insert-only') }],
+  build: () => {
+    const policies = compare('update-heavy')
+    const reads = pointLookupDemo()
+
+    return { summary: [...policies.summary, ...reads.summary], figures: [...policies.figures, ...reads.figures] }
+  },
+  choices: [
+    { label: 'Insert-only trace', build: () => compare('insert-only') },
+    { label: 'Point lookups and filter build time', build: () => pointLookupDemo(true) },
+  ],
 }

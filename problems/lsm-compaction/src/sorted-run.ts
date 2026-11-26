@@ -5,6 +5,8 @@ export type RunEntry = readonly [key: number, value: number | null]
 
 export interface SortedRun {
   readonly entries: readonly RunEntry[]
+  readonly lookup: (key: number) => number | null | undefined
+  readonly filterBytes: number
   readonly bytes: number
 }
 
@@ -17,7 +19,16 @@ export function recordBytes(value: RunEntry[1]): number {
 export function sortedRun(source: Iterable<RunEntry>): SortedRun {
   const entries = Array.from(source)
 
-  return { entries, bytes: entries.reduce((total, [, value]) => total + recordBytes(value), 0) }
+  return {
+    entries,
+    bytes: entries.reduce((total, [, value]) => total + recordBytes(value), 0),
+    filterBytes: 0,
+    lookup(key) {
+      const entry = entries[seek(entries, key)]
+
+      return entry?.[0] === key ? entry[1] : undefined
+    },
+  }
 }
 
 function seek(entries: readonly RunEntry[], key: number): number {
@@ -35,12 +46,6 @@ function seek(entries: readonly RunEntry[], key: number): number {
   }
 
   return left
-}
-
-export function entryInRun(run: SortedRun, key: number): RunEntry | undefined {
-  const entry = run.entries[seek(run.entries, key)]
-
-  return entry?.[0] === key ? entry : undefined
 }
 
 export function* entriesInRun(run: SortedRun, start: number, end: number): Generator<RunEntry> {

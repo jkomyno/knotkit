@@ -1,7 +1,7 @@
 import { LsmCompactionInvalidInputError } from './errors'
 import { createWriteBuffer } from './injectables'
 import type { CompactionGeometry, CompactionPolicy } from './injection'
-import { type RunEntry, type SortedRun, entriesInRun, entryInRun, mergeEntries, sortedRun } from './sorted-run'
+import { type RunEntry, type SortedRun, entriesInRun, mergeEntries, sortedRun } from './sorted-run'
 
 type VisibleEntry = readonly [key: number, value: number]
 
@@ -20,7 +20,11 @@ export interface CompactionStore {
   /** Execute one eligible compaction and return the bytes written, or zero if idle. */
   readonly compact: () => number
   /** Read the size of each run from oldest to newest within its level. */
-  readonly snapshot: () => { readonly levelRunSizes: readonly (readonly number[])[]; readonly storedBytes: number }
+  readonly snapshot: () => {
+    readonly levelRunSizes: readonly (readonly number[])[]
+    readonly storedBytes: number
+    readonly filterBytes: number
+  }
 }
 
 /**
@@ -29,7 +33,11 @@ export interface CompactionStore {
  * @throws {LsmCompactionInvalidInputError} With INVALID_GEOMETRY for a nonpositive flush size or fanout below two,
  * or if either is not a safe integer.
  */
-export function compactionStore(policy: CompactionPolicy, geometry: CompactionGeometry): CompactionStore {
+export function compactionStore(
+  policy: CompactionPolicy,
+  geometry: CompactionGeometry,
+  buildRun: typeof sortedRun = sortedRun,
+): CompactionStore {
   const { fanout, flushEntries } = geometry
 
   if (!Number.isSafeInteger(fanout) || fanout < 2 || !Number.isSafeInteger(flushEntries) || flushEntries < 1) {
@@ -68,10 +76,10 @@ export function compactionStore(policy: CompactionPolicy, geometry: CompactionGe
       }
 
       runProbes++
-      const entry = entryInRun(run, key)
+      const entry = run.lookup(key)
 
       if (entry !== undefined) {
-        return { value: entry[1] ?? undefined, runProbes }
+        return { value: entry ?? undefined, runProbes }
       }
     }
 
@@ -107,7 +115,7 @@ export function compactionStore(policy: CompactionPolicy, geometry: CompactionGe
       return 0
     }
 
-    const run = sortedRun(buffer.entries())
+    const run = buildRun(buffer.entries())
 
     levels[0].push(run)
     buffer = createWriteBuffer()
@@ -126,7 +134,7 @@ export function compactionStore(policy: CompactionPolicy, geometry: CompactionGe
     const older = (levels[level + 1] ??= [])
     const selected = source.slice(0, count).toReversed()
     const inputs = mergeDestination ? selected.concat(older.toReversed()) : selected
-    const merged = sortedRun(mergeEntries(inputs.map((run) => run.entries)))
+    const merged = buildRun(mergeEntries(inputs.map((run) => run.entries)))
 
     source.splice(0, count)
 
@@ -141,6 +149,7 @@ export function compactionStore(policy: CompactionPolicy, geometry: CompactionGe
   function snapshot(): ReturnType<CompactionStore['snapshot']> {
     return {
       levelRunSizes: levels.map((runs) => runs.map((run) => run.entries.length)),
+      filterBytes: levels.reduce((bytes, runs) => runs.reduce((sum, run) => sum + run.filterBytes, bytes), 0),
       storedBytes: levels.reduce((total, runs) => total + runs.reduce((bytes, run) => bytes + run.bytes, 0), 0),
     }
   }
