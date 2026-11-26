@@ -5,7 +5,8 @@
   "solves": [
     "read only the first few items across several already-sorted inputs",
     "merge sorted runs or posting lists with one buffered item per input",
-    "combine sorted streams with deterministic ordering for equal items"
+    "combine sorted streams with deterministic ordering for equal items",
+    "merge sorted async streams, such as remote SSTable block reads, without buffering whole inputs"
   ],
   "notFor": [
     { "need": "order an input whose items arrive unsorted", "use": "Array.from(input).toSorted(order)" },
@@ -22,6 +23,19 @@
         "first next": "O(k) time and space for k sources",
         "subsequent next": "O(log(k + 1)) time plus one iterator advance",
         "return": "O(k) plus input cleanup"
+      },
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "mergeSortedAsync",
+      "returns": "AsyncGenerator<A, void, unknown>",
+      "summary": "Merges a finite collection of sorted async or sync iterables, priming every source concurrently and then awaiting only the last emitted item's source.",
+      "since": "0.1.0",
+      "complexity": {
+        "first next": "O(k) time and space for k sources, with the k first reads awaited concurrently",
+        "subsequent next": "O(log(k + 1)) time plus one awaited iterator advance",
+        "return": "O(k) plus input cleanup, awaited one source at a time"
       },
       "mutates": false,
       "throws": []

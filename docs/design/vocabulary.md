@@ -155,6 +155,13 @@ evicts next.
 order, with the order within each source preserved. Callers can consume a prefix, filter equal keys, or group them under
 their own rules.
 
+`mergeSortedAsync(order, sources)` is the same merge over sources that are each an `AsyncIterable` or an `Iterable`,
+returning an `AsyncGenerator`. The `Async` suffix names the one change: the result is consumed with `for await`. It is a
+suffix, not a qualifier, because it names the calling convention rather than a domain, order, arity, or structure, and
+because the sync function keeps the unsuffixed name. A later async twin of a sync export takes the same suffix. Priming
+reads every source's first item concurrently and waits for all of them to settle; later advances read only the emitted
+item's source.
+
 ## LSM compaction vocabulary
 
 A **sorted run** is an immutable sequence with one record per key in ascending order. A **tombstone** is a deletion

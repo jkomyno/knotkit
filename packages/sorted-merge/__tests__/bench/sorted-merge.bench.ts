@@ -2,12 +2,20 @@ import { numberOrder } from 'knotkit/heap'
 import { invertedIndex } from 'knotkit/inverted-index'
 import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
-import { mergeSorted } from '../../src'
+import { mergeSorted, mergeSortedAsync } from '../../src'
 
 const records = Array.from({ length: 32_768 }, (_, id) => [id % 8])
 const index = invertedIndex(records, (keys) => keys)
 const keys = [0, 1, 2, 3, 4, 5, 6, 7]
 const sink = benchmarkSink()
+
+/** Stand in for a remote block stream: every posting arrives after a microtask. */
+async function* asyncPostings(key: number): AsyncGenerator<number> {
+  for (const id of index.postings(key)) {
+    await Promise.resolve()
+    yield id
+  }
+}
 
 test('mergeSorted (source = posting lists, sources = 8, prefix = 32)', async ({ bench }) => {
   await bench.compare(
@@ -30,5 +38,32 @@ test('mergeSorted (source = posting lists, sources = 8, prefix = 32)', async ({ 
       sink[0] = ids.slice(0, 32).reduce((sum, id) => sum + id, 0)
     }),
     { iterations: 100, time: 0, warmupIterations: 10, warmupTime: 0 },
+  )
+})
+
+test('mergeSortedAsync (source = async posting lists, sources = 8, prefix = 32)', async ({ bench }) => {
+  await bench.compare(
+    bench('lazy async merge', async () => {
+      let sum = 0
+      let count = 0
+      for await (const id of mergeSortedAsync(numberOrder, keys.map(asyncPostings))) {
+        sum += id
+        count += 1
+        if (count === 32) {
+          break
+        }
+      }
+      sink[0] = sum
+    }),
+    bench('drain async and sort', async () => {
+      const ids: number[] = []
+      for (const key of keys) {
+        ids.push(...(await Array.fromAsync(asyncPostings(key))))
+      }
+      // oxlint-disable-next-line unicorn/no-array-sort -- This array is the baseline sorting buffer.
+      ids.sort(numberOrder)
+      sink[0] = ids.slice(0, 32).reduce((sum, id) => sum + id, 0)
+    }),
+    { iterations: 20, time: 0, warmupIterations: 2, warmupTime: 0 },
   )
 })

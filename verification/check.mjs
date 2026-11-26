@@ -32,7 +32,7 @@ const plans = [
   ...intervalIndex,
   ...staticFilter,
   eGraphClosure,
-  sortedMerge,
+  ...sortedMerge,
 ]
 const modelText = (name) => readFile(new URL(`./models/${name}.tla`, import.meta.url), 'utf8')
 const explorer = await modelText('Explore')

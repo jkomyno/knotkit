@@ -518,6 +518,7 @@ Lazily merges sorted iterables in comparator order, preserving duplicates and so
 - read only the first few items across several already-sorted inputs
 - merge sorted runs or posting lists with one buffered item per input
 - combine sorted streams with deterministic ordering for equal items
+- merge sorted async streams, such as remote SSTable block reads, without buffering whole inputs
 
 Use another option for these cases.
 

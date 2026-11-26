@@ -77,7 +77,10 @@ whose unit-cost leaf and operator cost two together.
 
 The sorted merge uses `bun run check:structures sorted-merge` to compare a lazy stream with ordered buckets for two keys
 and two sources. Up to five additions per history give 1,365 histories. Tagged items expose source order, order within a
-source, and multiplicity when keys compare equal.
+source, and multiplicity when keys compare equal. The same model checks `mergeSortedAsync` twice more, labelled
+`sorted-merge/async` and `sorted-merge/mixed`: once with both sources as async generators that defer every item and the
+exhaustion by a microtask, and once with an async first source and a sync array second, so 4,095 histories in all.
+Reversing the async tie-break fails on two equal keys appended to source 0 and then source 1.
 
 The scope includes stored collections, their layouts, a grid view, a content-addressed store and a reservoir sampler.
 The factory inventory in `verification/check.mjs` also classifies the remaining algorithms and utilities. A new

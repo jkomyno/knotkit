@@ -14,6 +14,7 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 `mergeSorted` turns any number of independently sorted iterables into one ordered stream, one item at a time. It reads
 one head per source to start, and after that pulls only from the source it last emitted from. Nothing is buffered beyond
 one item per source, so a 32-item prefix of eight posting lists reads about 32 items — not the 32,768 the lists hold.
+`mergeSortedAsync` applies the same plan to async streams.
 
 <div class="kx-complexity-block">
   <Complexity
@@ -61,6 +62,38 @@ for (const id of stream) {
 A `break` closes the opened inputs. The merge calls `return()` once on each unfinished iterator that exposes it, and if
 the comparator or an input throws, it still tries to close the rest — the first cleanup error surfaces only when the
 merge was otherwise returning normally. That contract is what makes an early exit safe rather than merely fast.
+
+## Merge async streams
+
+`mergeSortedAsync` is the same merge for sources that arrive over the network — SSTable blocks streamed from object
+storage during a compaction or a range scan. Each source can be an `AsyncIterable` or a plain `Iterable`, mixed in one
+call, and the result is an `AsyncGenerator` consumed with `for await`.
+
+```ts
+import { numberOrder } from 'knotkit/heap'
+import { mergeSortedAsync } from 'knotkit/sorted-merge'
+
+async function* remoteBlock(ids: readonly number[]): AsyncGenerator<number> {
+  for (const id of ids) {
+    await Promise.resolve() // stands in for a network read
+    yield id
+  }
+}
+
+const merged = mergeSortedAsync(numberOrder, [remoteBlock([1, 4, 4]), [2, 4, 7]])
+
+await Array.fromAsync(merged) // [1, 2, 4, 4, 4, 7]
+```
+
+Order, tie-breaking, and duplicates match `mergeSorted` item for item, and at most one item per source is held at a time,
+so no run is ever buffered whole. Two things differ because the reads are awaited:
+
+- **The first advance primes every source at once.** It opens the sources in order, then awaits all their first reads
+  together with `Promise.allSettled`, so eight remote runs cost one round trip to start, not eight. Every later advance
+  awaits only the source whose item was just emitted.
+- **Failures wait for in-flight reads.** If a first read rejects, the merge still lets the others settle, then awaits
+  `return()` on every opened source that has not ended and rethrows the rejection from the earliest source. A `break`
+  awaits `return()` once per unfinished source, one source at a time, with the same cleanup-error rule as the sync merge.
 
 ## Watch the reads
 
