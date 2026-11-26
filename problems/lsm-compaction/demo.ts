@@ -1,4 +1,5 @@
 import type { Demo, DemoResult, Note } from '../../scripts/demos/types'
+import { overlapDemo } from './overlap-demo'
 import { pointLookupDemo } from './read-demo'
 import { COMPACTION_PRESETS } from './src'
 import { FANOUTS, FLUSH_ENTRIES, TRACE_SEED, type TraceShape, compactionTrace, replayTrace } from './src/trace'
@@ -205,15 +206,19 @@ function compare(shape: TraceShape): DemoResult {
 
 export const demo: Demo = {
   title: 'LSM compaction',
-  context:
-    'Both policies answer the same queries. Compare how much they rewrite and how many immutable runs they search.',
+  context: 'Compare bytes rewritten by three compaction policies and block lookups avoided by two membership filters.',
   build: () => {
     const policies = compare('update-heavy')
     const reads = pointLookupDemo()
+    const overlap = overlapDemo()
 
-    return { summary: [...policies.summary, ...reads.summary], figures: [...policies.figures, ...reads.figures] }
+    return {
+      summary: [...policies.summary, ...reads.summary, ...overlap.summary],
+      figures: [...policies.figures, ...reads.figures, ...overlap.figures],
+    }
   },
   choices: [
+    { label: 'Clustered and spread overwrites', build: overlapDemo },
     { label: 'Insert-only trace', build: () => compare('insert-only') },
     { label: 'Point lookups and filter build time', build: () => pointLookupDemo(true) },
   ],

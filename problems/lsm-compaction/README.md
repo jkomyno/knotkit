@@ -59,6 +59,28 @@ empty level. The model uses in-memory runs and synchronous compaction. It measur
 searches. Disk traffic, indexes and filters on disk blocks, and concurrent compaction outside the foreground write path
 require a different experiment.
 
+## Clustered and spread overwrites
+
+```sh
+bun run --filter @knotkit/problem-lsm-compaction demo:overlap
+```
+
+Load 4,096 consecutive keys, then overwrite every key once in batches of 64 with fanout 4. In the clustered trace, each
+batch updates consecutive keys. In the spread trace, each batch interleaves 16 regions of the same key space. The table
+counts record bytes emitted by compaction during the updates. Initial loading and the identical 36,864 flush bytes are
+excluded. Both policies drain eligible compactions after every batch.
+
+| Policy       | Clustered updates | Spread updates |
+| ------------ | ----------------: | -------------: |
+| Full-level   |         239,616 B |      238,464 B |
+| Overlap-only |         110,592 B |      366,624 B |
+
+Selecting files cut compaction writes by 54% on clustered updates. With spread updates it wrote 54% more than full-level
+compaction. A batch spanning multiple regions can select destination files even when few keys in each change. The
+policies also differ in how much data they promote at once. These totals measure their combined behavior.
+
+![Compaction on the same 4,096 overwrites: overlap-only rewrites 108 KiB clustered and 358 KiB spread, against about 234 and 233 KiB for full-level.](./figures/overlap-rewrites.png)
+
 ## Point lookup demo
 
 Run the point lookup comparison, including filter construction time on your machine:
