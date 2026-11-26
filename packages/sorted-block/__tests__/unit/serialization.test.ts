@@ -74,6 +74,22 @@ describe.each(factories)('%s serialization round trip', (kind, create) => {
     expect(text(restored.get(utf8('banana')))).toBe('yellow')
   })
 
+  it('copies typed arrays whose slice returns a view and returns independent values', () => {
+    // Node Buffer has the same slice semantics.
+    class ViewBytes extends Uint8Array<ArrayBuffer> {
+      override slice(start?: number, end?: number): Uint8Array<ArrayBuffer> {
+        return this.subarray(start, end)
+      }
+    }
+    const bytes = ViewBytes.from(serializeSortedBlock(create(fruit)))
+    const block = deserializeSortedBlock(bytes)
+    const key = utf8('banana')
+    block.get(key)!.fill(0)
+    expect(text(block.get(key))).toBe('yellow')
+    bytes.fill(0)
+    expect(text(block.get(key))).toBe('yellow')
+  })
+
   const sample = serializeSortedBlock(create(fruit))
   const rows = wireConformanceRows({
     sample,

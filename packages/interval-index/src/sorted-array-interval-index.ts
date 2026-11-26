@@ -22,7 +22,8 @@ function firstIndex(low: number, high: number, satisfied: (index: number) => boo
  * is the largest `end` among the first i + 1 entries, plus a map from id to entry.
  *
  * Construction from n initial entries takes O(n log n) time. An `add` whose start sorts at or after the last stored
- * start appends in O(1) amortized time; any other `add` or a successful `delete` takes O(1) and leaves the arrays to
+ * start appends in O(1) amortized time; any other `add` takes O(1). A successful `delete` takes amortized O(1), compacting in O(n) when half the
+ * entries have been deleted. Both operations leave the query index to
  * be rebuilt by the next query or walk, in O(n log n) after an out-of-order `add` and O(n) after deletions alone.
  * `has` and `get` take O(1). A settled `atPoint` or `overlapping` takes O(log n + m) time, where m counts the entries
  * between the first one whose running maximum end reaches the query start and the last one starting at or before the
@@ -38,7 +39,8 @@ export function sortedArrayIntervalIndex<K, V>(
   let sorted: IntervalEntry<K, V>[] = []
   let prefixMaxEnd: K[] = []
   let unsorted = false
-  let deleted = false
+  let needsRebuild = false
+
   let nextId = 0
   let revision = 0
 
@@ -59,18 +61,18 @@ export function sortedArrayIntervalIndex<K, V>(
   }
 
   function settle(): void {
-    if (!unsorted && !deleted) {
+    if (!unsorted && !needsRebuild) {
       return
     }
-    if (deleted) {
+    if (sorted.length > byId.size) {
       sorted = sorted.filter((entry) => byId.has(entry.id))
     }
     if (unsorted) {
       sorted.sort(compareEntries)
     }
     rebuildPrefixMaxEnd()
+    needsRebuild = false
     unsorted = false
-    deleted = false
   }
 
   function append(entry: IntervalEntry<K, V>): void {
@@ -80,7 +82,7 @@ export function sortedArrayIntervalIndex<K, V>(
     if (last && order(last.start, entry.start) > 0) {
       unsorted = true
     }
-    if (!unsorted && !deleted) {
+    if (!unsorted && !needsRebuild) {
       pushPrefixMaxEnd(entry.end)
     }
   }
@@ -97,7 +99,16 @@ export function sortedArrayIntervalIndex<K, V>(
     if (!byId.delete(id)) {
       return false
     }
-    deleted = true
+    needsRebuild = byId.size > 0
+    if (byId.size === 0) {
+      sorted = []
+      prefixMaxEnd = []
+      unsorted = false
+    } else if (sorted.length >= 2 * byId.size) {
+      // Enough entries have been deleted to pay for a linear compaction. Leave sorting to the next walk.
+      sorted = sorted.filter((entry) => byId.has(entry.id))
+      prefixMaxEnd = []
+    }
     revision++
     return true
   }
@@ -170,7 +181,7 @@ export function sortedArrayIntervalIndex<K, V>(
       sorted = []
       prefixMaxEnd = []
       unsorted = false
-      deleted = false
+      needsRebuild = false
       revision++
     },
   }

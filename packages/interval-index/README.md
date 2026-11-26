@@ -106,7 +106,7 @@ rest of the work.
 | ------------------------ | -------------------------- | --------------------------------------------------------------------------------- |
 | build from `n` entries   | O(n log n)                 | O(n log n)                                                                        |
 | `add`                    | O(log n)                   | O(1) amortized; a start before the last stored start defers an O(n log n) rebuild |
-| `delete`                 | O(log n)                   | O(1); defers an O(n) rebuild                                                      |
+| `delete`                 | O(log n)                   | O(1) amortized, O(n) for compaction; defers rebuilding prefix maxima              |
 | `has`, `get`, `size`     | O(1)                       | O(1)                                                                              |
 | `atPoint`, `overlapping` | O(min(n, (k + 1) log n))   | O(log n + m) after any pending rebuild, `k <= m <= n`                             |
 | `entries`                | O(n)                       | O(n) after any pending rebuild                                                    |
@@ -163,7 +163,8 @@ query end. A map from id to node makes `has` and `get` O(1) and lets `delete` un
 `end` among the first i + 1 entries. That running maximum never decreases, so a query binary-searches the first entry
 that could reach its start and the last entry that starts at or before its end, then scans between them. An add whose
 start sorts at or after the last one appends to both arrays; any other change marks them stale, and the next query
-compacts deleted entries and sorts again.
+removes deleted entries, sorts after out-of-order additions, and rebuilds the prefix maxima. A deletion that leaves at
+least half the entries dead compacts the array immediately. Deleting the last entry releases both arrays.
 
 Unit tests check the tree's invariants after every step of generated insertion and deletion sequences: a black root, no
 red node with a red child, one black height on every path, and an exact subtree maximum end at every node. A

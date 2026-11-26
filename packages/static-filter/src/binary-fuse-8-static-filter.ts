@@ -7,7 +7,7 @@ import type { StaticFilter, StaticFilterOptions } from './static-filter'
  *
  * Every key is hashed with XXH64 under `seed`, repeated hashes are dropped, and the rest are placed by peeling a 3-wise
  * Binary Fuse hypergraph (Graf and Lemire, 2022). A probe reads three slots in three adjacent segments. Builds in
- * expected O(n log n) for the hash sort plus O(n) for the peel; the filter keeps no reference to `keys`.
+ * expected O(n) time after hashing n inputs, with O(d) temporary storage for d distinct hashes.
  *
  * @throws {StaticFilterInvalidInputError} With `INVALID_KEYS` when `keys` is not iterable, `INVALID_KEY` when a key is
  * not a `Uint8Array`, `INVALID_SEED` when `seed` is not an unsigned 64-bit `bigint`, `MAX_CAPACITY_EXCEEDED` past

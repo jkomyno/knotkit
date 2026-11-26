@@ -24,16 +24,21 @@ export function entryIterator<K, V>(
       if (done) {
         return { done: true, value: undefined }
       }
+      // A throwing comparison also exhausts the walk.
+      done = true
       if (revision() !== expected) {
-        done = true
         throw new OrderedMapInvalidInputError('MODIFIED_DURING_ITERATION', 'map changed during iteration')
       }
       const entry = step()
       if (entry === undefined) {
-        done = true
         return { done: true, value: undefined }
       }
+      done = false
       return { done: false, value: entry }
+    },
+    return(value?: unknown) {
+      done = true
+      return { done: true, value }
     },
     [Symbol.iterator]: () => iterator,
   }

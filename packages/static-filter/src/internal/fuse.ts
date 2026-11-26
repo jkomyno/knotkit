@@ -1,3 +1,5 @@
+import { allocate } from './allocate'
+
 /**
  * The 3-wise Binary Fuse filter of Graf and Lemire, "Binary Fuse Filters: Fast and Smaller Than Xor Filters" (ACM
  * Journal of Experimental Algorithmics, 2022), following the reference C implementation in
@@ -183,9 +185,9 @@ export function placeKeys(
   const seedHigh = Number(attemptSeed >> 32n)
   const seedLow = Number(attemptSeed & 0xffff_ffffn)
 
-  const counts = new Uint32Array(arrayLength)
-  const hashHigh = new Uint32Array(arrayLength)
-  const hashLow = new Uint32Array(arrayLength)
+  const counts = allocate(Uint32Array, arrayLength)
+  const hashHigh = allocate(Uint32Array, arrayLength)
+  const hashLow = allocate(Uint32Array, arrayLength)
   for (let index = 0; index < size; index += 1) {
     mixSplit(keyHigh[index], keyLow[index], seedHigh, seedLow)
     const high = resultHigh
@@ -204,17 +206,17 @@ export function placeKeys(
     hashLow[third] ^= low
   }
 
-  const alone = new Uint32Array(arrayLength)
+  const alone = allocate(Uint32Array, arrayLength)
   let queued = 0
   for (let slot = 0; slot < arrayLength; slot += 1) {
     alone[queued] = slot
     queued += counts[slot] >>> 2 === 1 ? 1 : 0
   }
 
-  const peeledHigh = new Uint32Array(size)
-  const peeledLow = new Uint32Array(size)
-  const peeledProbe = new Uint8Array(size)
-  const probes = new Uint32Array(5)
+  const peeledHigh = allocate(Uint32Array, size)
+  const peeledLow = allocate(Uint32Array, size)
+  const peeledProbe = allocate(Uint8Array, size)
+  const probes = allocate(Uint32Array, 5)
   let peeled = 0
   while (queued > 0) {
     queued -= 1

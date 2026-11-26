@@ -6,7 +6,7 @@ import type { StaticFilter, StaticFilterOptions } from './static-filter'
  * key, and a false-positive rate near 2^-16 (0.0015%).
  *
  * Construction and probing are those of `binaryFuse8StaticFilter` with 16-bit fingerprints. Builds in expected
- * O(n log n) for the hash sort plus O(n) for the peel; the filter keeps no reference to `keys`.
+ * O(n) time after hashing n inputs, with O(d) temporary storage for d distinct hashes.
  *
  * @throws {StaticFilterInvalidInputError} With `INVALID_KEYS` when `keys` is not iterable, `INVALID_KEY` when a key is
  * not a `Uint8Array`, `INVALID_SEED` when `seed` is not an unsigned 64-bit `bigint`, `MAX_CAPACITY_EXCEEDED` past

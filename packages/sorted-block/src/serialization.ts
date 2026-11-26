@@ -106,7 +106,7 @@ export function deserializeSortedBlock(bytes: Uint8Array): SortedBlock {
     'Sorted-block artifact needs one block section',
   )
 
-  const layout = parseBlock(section.slice(), (detail) => {
+  const layout = parseBlock(new Uint8Array(section), (detail) => {
     throw new SortedBlockParseError('CORRUPT_BLOCK_PAYLOAD', detail)
   })
   return constructSortedBlock(kind, layout)

@@ -67,7 +67,7 @@
         "build": "O(n log n)",
         "size": "O(1)",
         "add": "O(1) amortized; an add whose start sorts before the last stored start defers an O(n log n) rebuild to the next query",
-        "delete": "O(1); defers an O(n) rebuild to the next query",
+        "delete": "O(1) amortized, O(n) when half the entries are deleted; nonempty queries rebuild prefix maxima in O(n) after deletions alone",
         "has": "O(1)",
         "get": "O(1)",
         "atPoint": "O(log n + m) once settled, where m counts entries from the first whose running maximum end reaches the query start to the last starting at or before the query end; k <= m <= n",

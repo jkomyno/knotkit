@@ -74,9 +74,10 @@ through their iterator's `return()` method when present. Iterator `return()` is 
 
 `mergeSortedAsync(order, sources)` takes the same order and a finite iterable whose sources are each an
 `AsyncIterable<A>` or an `Iterable<A>`. A source with `Symbol.asyncIterator` is read through it, as `for await` does;
-any other source is read through `Symbol.iterator`. It returns a single-use `AsyncGenerator<A, void, unknown>` whose
-ordering, tie-breaking, and duplicate handling match `mergeSorted` item for item. Items are compared as the sources
-produce them; a promise yielded by a sync source is not awaited before comparison.
+any other source is read through `Symbol.iterator`. It returns a single-use `AsyncGenerator<Awaited<A>, void, unknown>`
+whose ordering, tie-breaking, and duplicate handling match `mergeSorted` item for item. Items are compared as the
+sources produce them. When a sync source supplies a promise, the comparator receives the promise and the generator emits
+its resolved value. If the selected item rejects, the advance rejects and the merge closes the remaining sources.
 
 Construction opens no inputs. The first `next()` opens every source in collection order, then awaits each source's first
 `next()` concurrently with `Promise.allSettled`, so k remote streams pay one round trip of latency rather than k.

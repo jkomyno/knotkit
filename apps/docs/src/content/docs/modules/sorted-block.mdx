@@ -48,6 +48,30 @@ const grace = encodeKeyTuple([{ kind: 'string', value: 'grace' }])
 const versions = [...block.entries(ada, grace)].length // 2
 ```
 
+```ts twoslash
+import { compareBytes } from 'knotkit/key-encoding'
+import { restartPointSortedBlock, type SortedBlockEntry } from 'knotkit/sorted-block'
+import { mergeSorted } from 'knotkit/sorted-merge'
+
+const key = Uint8Array.of(1)
+const newest = restartPointSortedBlock([[key, Uint8Array.of(20)]])
+const oldest = restartPointSortedBlock([[key, Uint8Array.of(10)]])
+
+function* firstPerKey(entries: Iterable<SortedBlockEntry>) {
+  let previous: Uint8Array | undefined
+  for (const entry of entries) {
+    if (previous === undefined || compareBytes(previous, entry[0]) !== 0) {
+      previous = entry[0]
+      yield entry
+    }
+  }
+}
+
+const merged = mergeSorted<SortedBlockEntry>((a, b) => compareBytes(a[0], b[0]), [newest, oldest])
+const compacted = restartPointSortedBlock(firstPerKey(merged))
+compacted.get(key) // Uint8Array [20]
+```
+
 <GuideRunner slug="modules/sorted-block" />
 
 ## What it solves

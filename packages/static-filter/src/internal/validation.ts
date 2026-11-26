@@ -25,9 +25,10 @@ export function resolveSeed(seed: unknown): bigint {
  *
  * @throws {StaticFilterInvalidInputError} With `INVALID_KEY` when `key` is not a `Uint8Array`.
  */
-export function assertKey(key: unknown, label: string): asserts key is Uint8Array {
+export function assertKey(key: unknown, label: string | number): asserts key is Uint8Array {
   if (!(key instanceof Uint8Array)) {
-    throw new StaticFilterInvalidInputError('INVALID_KEY', `${label} must be a Uint8Array, received ${describe(key)}`)
+    const name = typeof label === 'number' ? `Key ${label}` : label
+    throw new StaticFilterInvalidInputError('INVALID_KEY', `${name} must be a Uint8Array, received ${describe(key)}`)
   }
 }
 

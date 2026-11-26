@@ -44,17 +44,17 @@ mutating the caller's arrays afterwards changes no answer. A changed key set bui
 
 ## Choose an implementation
 
-| Situation                                                                          | Choose                                              |
-| ---------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Keys are fixed before the first query and a 0.39% false-positive rate is tolerable | `binaryFuse8StaticFilter`                           |
-| Keys are fixed before the first query and each false positive costs a slow read    | `binaryFuse16StaticFilter`                          |
-| Keys arrive one at a time after the first query, or partitions merge               | `*SplitBlockBloomFilter` in `knotkit/scalar-sketch` |
-| A false positive is unacceptable                                                   | A plain `Set`                                       |
-| The keys themselves must be read back                                              | `knotkit/sorted-block`                              |
+| Situation                                                                               | Choose                                              |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Keys are fixed before the first query and a 0.39% false-positive rate is tolerable      | `binaryFuse8StaticFilter`                           |
+| Keys are fixed before the first query and the read budget requires a rate near 1/65,536 | `binaryFuse16StaticFilter`                          |
+| Keys arrive one at a time after the first query, or partitions merge                    | `*SplitBlockBloomFilter` in `knotkit/scalar-sketch` |
+| A false positive is unacceptable                                                        | A plain `Set`                                       |
+| The keys themselves must be read back                                                   | `knotkit/sorted-block`                              |
 
-`binary-fuse-16` doubles the bytes to divide the false-positive rate by 256. Take it when a false positive costs a disk
-seek or a network round trip and the filter is small next to what it guards; take `binary-fuse-8` when the filter itself
-must be as small as possible.
+For `q` probes of absent keys, expect about `q / 256` unnecessary reads with 8-bit fingerprints and `q / 65,536` with
+16-bit fingerprints. At one million absent probes that is about 3,906 versus 15 reads. The 16-bit filter uses one extra
+byte per slot. Use the expected read savings and the available memory to choose.
 
 `STATIC_FILTER_KINDS` lists every `kind` this package ships, and `__STATIC_FILTER_LAYOUTS` maps each to its factory, so
 a sweep covers a layout added later without an edit:
@@ -84,9 +84,9 @@ is any iterable of `Uint8Array`, read once; repeated keys are allowed and count 
 | `mightContain(key)`         | `true` for every key the filter was built from; `true` for others at about the rate | O(key length) + 3 slot reads |
 
 The same keys and seed build byte-identical filters in every runtime, whatever order or repetition the keys arrive in.
-An empty key set builds a valid filter with no slots whose `mightContain` answers `false`. Construction is O(n) expected
-after hashing; across every size from 1 to 300 keys under 20 seeds each, 99.7% of builds peeled on the first attempt and
-the rest on the second.
+An empty key set builds a valid filter with no slots whose `mightContain` answers `false`. Construction takes expected
+O(n) time after hashing n input keys and O(d) temporary storage for d distinct hashes; across every size from 1 to 300
+keys under 20 seeds each, 99.7% of builds peeled on the first attempt and the rest on the second.
 
 ## Save and restore
 

@@ -510,7 +510,7 @@ Use another option for these cases.
 
 - insert, update, or delete keys after the structure is built → knotkit/ordered-map
 - turn integers, strings, or tuples into byte keys whose order matches the values → knotkit/key-encoding
-- merge several sorted runs into one ordered stream before building a block → knotkit/sorted-merge
+- merge several sorted runs before building a block (resolve equal keys in the merged stream) → knotkit/sorted-merge
 - look up keys by exact match only, with no order, seek, or range scan → Map
 - a whole persistent store with writes, compaction, and crash recovery → an embedded key-value store such as SQLite,
   LevelDB, or RocksDB

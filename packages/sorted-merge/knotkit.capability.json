@@ -29,7 +29,7 @@
     },
     {
       "name": "mergeSortedAsync",
-      "returns": "AsyncGenerator<A, void, unknown>",
+      "returns": "AsyncGenerator<Awaited<A>, void, unknown>",
       "summary": "Merges a finite collection of sorted async or sync iterables, priming every source concurrently and then awaiting only the last emitted item's source.",
       "since": "0.1.0",
       "complexity": {

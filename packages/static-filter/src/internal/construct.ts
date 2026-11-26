@@ -2,6 +2,7 @@ import { xxh64 } from 'knotkit/hash'
 
 import { StaticFilterInvalidInputError } from '../errors'
 import type { StaticFilter, StaticFilterKind, StaticFilterOptions } from '../static-filter'
+import { allocate } from './allocate'
 import { type Fingerprints, MAX_ATTEMPTS, MAX_KEYS, attemptSeedOf, containsHash, fuseGeometry, placeKeys } from './fuse'
 import { type StaticFilterState, staticFilterState } from './state'
 import { assertIterable, assertKey, resolveSeed } from './validation'
@@ -18,14 +19,7 @@ export const FINGERPRINT_BITS: Readonly<Record<StaticFilterKind, 8 | 16>> = Obje
  * @throws {StaticFilterInvalidInputError} With `MAX_CAPACITY_EXCEEDED` when the runtime refuses the allocation.
  */
 export function allocateFingerprints(kind: StaticFilterKind, length: number): Fingerprints {
-  try {
-    return FINGERPRINT_BITS[kind] === 8 ? new Uint8Array(length) : new Uint16Array(length)
-  } catch {
-    throw new StaticFilterInvalidInputError(
-      'MAX_CAPACITY_EXCEEDED',
-      `The runtime refused a ${FINGERPRINT_BITS[kind]}-bit fingerprint array of ${length} slots`,
-    )
-  }
+  return FINGERPRINT_BITS[kind] === 8 ? allocate(Uint8Array, length) : allocate(Uint16Array, length)
 }
 
 /**
@@ -39,50 +33,64 @@ function distinctHashes(keys: Iterable<Uint8Array>, seed: bigint): { high: Uint3
   assertIterable(keys)
   const hasher = xxh64(seed)
   const words = new Uint32Array(2)
-  const highs: number[] = []
-  const lows: number[] = []
-  let index = 0
-  for (const key of keys) {
-    assertKey(key, `Key ${index}`)
-    hasher.bytesInto(key, words)
-    highs.push(words[1])
-    lows.push(words[0])
-    index += 1
-  }
-
-  let tableLength = 2
-  while (tableLength < 2 * highs.length) {
-    tableLength *= 2
-  }
-  const tableMask = tableLength - 1
-  // Slot `s` holds 1 + the index of the first key whose hash landed there, or 0 when empty.
-  const table = new Uint32Array(tableLength)
-  const high = new Uint32Array(highs.length)
-  const low = new Uint32Array(highs.length)
+  let high = allocate(Uint32Array, 16)
+  let low = allocate(Uint32Array, high.length)
+  // Zero marks an empty slot. Other slots hold one plus an index into high and low.
+  let slots = allocate(Uint32Array, 2 * high.length)
   let distinct = 0
-  for (let read = 0; read < highs.length; read += 1) {
-    let slot = lows[read] & tableMask
-    let duplicate = false
-    while (table[slot] !== 0) {
-      const seen = table[slot] - 1
-      if (high[seen] === highs[read] && low[seen] === lows[read]) {
-        duplicate = true
+
+  function findSlot(hi: number, lo: number): number {
+    const mask = slots.length - 1
+    let slot = lo & mask
+    while (slots[slot] !== 0) {
+      const index = slots[slot] - 1
+      if (high[index] === hi && low[index] === lo) {
         break
       }
-      slot = (slot + 1) & tableMask
+      slot = (slot + 1) & mask
     }
-    if (!duplicate) {
-      high[distinct] = highs[read]
-      low[distinct] = lows[read]
-      distinct += 1
-      table[slot] = distinct
+    return slot
+  }
+
+  function grow(): void {
+    if (distinct === MAX_KEYS) {
+      throw new StaticFilterInvalidInputError(
+        'MAX_CAPACITY_EXCEEDED',
+        `A static filter holds at most ${MAX_KEYS} distinct keys`,
+      )
+    }
+    const capacity = 2 * distinct
+    const nextHigh = allocate(Uint32Array, capacity)
+    const nextLow = allocate(Uint32Array, capacity)
+    nextHigh.set(high)
+    nextLow.set(low)
+    high = nextHigh
+    low = nextLow
+    slots = allocate(Uint32Array, 2 * capacity)
+    for (let index = 0; index < distinct; index++) {
+      slots[findSlot(high[index], low[index])] = index + 1
     }
   }
-  if (distinct > MAX_KEYS) {
-    throw new StaticFilterInvalidInputError(
-      'MAX_CAPACITY_EXCEEDED',
-      `A static filter holds at most ${MAX_KEYS} distinct keys, received ${distinct}`,
-    )
+
+  let inputIndex = 0
+  for (const key of keys) {
+    assertKey(key, inputIndex)
+    inputIndex++
+    hasher.bytesInto(key, words)
+    const hi = words[1]
+    const lo = words[0]
+    let slot = findSlot(hi, lo)
+    if (slots[slot] !== 0) {
+      continue
+    }
+    if (distinct === high.length) {
+      grow()
+      slot = findSlot(hi, lo)
+    }
+    high[distinct] = hi
+    low[distinct] = lo
+    distinct++
+    slots[slot] = distinct
   }
   return { high: high.subarray(0, distinct), low: low.subarray(0, distinct) }
 }

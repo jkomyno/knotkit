@@ -67,7 +67,8 @@ merge was otherwise returning normally. That contract is what makes an early exi
 
 `mergeSortedAsync` is the same merge for sources that arrive over the network — SSTable blocks streamed from object
 storage during a compaction or a range scan. Each source can be an `AsyncIterable` or a plain `Iterable`, mixed in one
-call, and the result is an `AsyncGenerator` consumed with `for await`.
+call, and the result is an `AsyncGenerator` consumed with `for await`. When a source supplies a promise-valued item, the order receives the promise. The generator
+yields its resolved value and closes the remaining sources if the item rejects.
 
 ```ts
 import { numberOrder } from 'knotkit/heap'

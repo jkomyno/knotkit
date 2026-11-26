@@ -85,6 +85,34 @@ async function* tied(tags: readonly string[]): AsyncGenerator<Tagged> {
 }
 
 describe('mergeSortedAsync', () => {
+  it.each([null, undefined])('uses the sync iterator when the async method is %s', async (method) => {
+    const source = Object.assign([1, 2], { [Symbol.asyncIterator]: method })
+    expect(await collect(mergeSortedAsync(numberOrder, [source]))).toEqual([1, 2])
+  })
+
+  it('emits the resolved type of a promise-valued item', async () => {
+    const stream: AsyncGenerator<number, void, unknown> = mergeSortedAsync<Promise<number>>(
+      () => 0,
+      [[Promise.resolve(7)]],
+    )
+    expect(await stream.next()).toEqual({ done: false, value: 7 })
+    await stream.return()
+  })
+
+  it('propagates an item rejection and closes its source', async () => {
+    let closed = false
+    const error = new Error('item rejected')
+    function* source() {
+      try {
+        yield Promise.reject(error)
+      } finally {
+        closed = true
+      }
+    }
+    await expect(mergeSortedAsync<Promise<number>>(() => 0, [source()]).next()).rejects.toBe(error)
+    expect(closed).toBe(true)
+  })
+
   it('merges async, sync, and string sources and keeps duplicates', async () => {
     const merged = mergeSortedAsync(numericOrder, [asyncSource([1, 4, 4]), [2, 4, 7], '35'])
     expect(await collect(merged)).toEqual([1, 2, '3', 4, 4, 4, '5', 7])

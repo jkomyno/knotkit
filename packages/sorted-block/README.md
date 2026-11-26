@@ -62,6 +62,35 @@ const versions = [...block.entries(ada, grace)].length // 2
 A block copies every byte it is given, and every read returns fresh copies, so neither the caller's arrays nor the
 arrays a read returns can change the block.
 
+### Merge overlapping blocks
+
+Pass the newest block first so its entry wins ties. `mergeSorted` keeps equal keys adjacent in source order. Yield the
+first entry for each key to give the new block strictly ascending keys.
+
+```ts
+import { compareBytes } from 'knotkit/key-encoding'
+import { restartPointSortedBlock, type SortedBlockEntry } from 'knotkit/sorted-block'
+import { mergeSorted } from 'knotkit/sorted-merge'
+
+const key = Uint8Array.of(1)
+const newest = restartPointSortedBlock([[key, Uint8Array.of(20)]])
+const oldest = restartPointSortedBlock([[key, Uint8Array.of(10)]])
+
+function* firstPerKey(entries: Iterable<SortedBlockEntry>) {
+  let previous: Uint8Array | undefined
+  for (const entry of entries) {
+    if (previous === undefined || compareBytes(previous, entry[0]) !== 0) {
+      previous = entry[0]
+      yield entry
+    }
+  }
+}
+
+const merged = mergeSorted<SortedBlockEntry>((a, b) => compareBytes(a[0], b[0]), [newest, oldest])
+const compacted = restartPointSortedBlock(firstPerKey(merged))
+compacted.get(key) // Uint8Array [20]
+```
+
 ## Choose an implementation
 
 | Situation                                                                   | Choose                    |
@@ -94,22 +123,23 @@ for (const [kind, create] of layoutRows(SORTED_BLOCK_KINDS, __SORTED_BLOCK_LAYOU
 of `Uint8Array`, in strictly ascending `compareBytes` key order; `options.restartInterval` is a positive safe integer,
 `16` when omitted.
 
-| Member                | Description                                                                  | Complexity                |
-| --------------------- | ---------------------------------------------------------------------------- | ------------------------- |
-| `kind`                | `'restart-point'`, the layout                                                | O(1)                      |
-| `size`                | Number of entries                                                            | O(1)                      |
-| `byteLength`          | Bytes of the block payload: entries, restart table, and trailer              | O(1)                      |
-| `firstKey`, `lastKey` | A copy of the smallest or largest key, or `undefined` when empty             | O(k)                      |
-| `get(key)`            | A copy of the value under `key`, or `undefined`                              | O(k log(n / r) + r k)     |
-| `has(key)`            | Whether the block holds `key`                                                | O(k log(n / r) + r k)     |
-| `ceiling(key)`        | A copy of the first entry whose key is at or above `key`, or `undefined`     | O(k log(n / r) + r k)     |
-| `entries()`           | Every entry in ascending key order; also `[Symbol.iterator]`                 | O(k) per entry            |
-| `entries(start)`      | Entries with keys in `[start, +∞)`                                           | seek, then O(k) per entry |
-| `entries(start, end)` | Entries with keys in `[start, end)`; `end` before `start` is `INVALID_RANGE` | seek, then O(k) per entry |
+| Member                | Description                                                                  | Complexity                    |
+| --------------------- | ---------------------------------------------------------------------------- | ----------------------------- |
+| `kind`                | `'restart-point'`, the layout                                                | O(1)                          |
+| `size`                | Number of entries                                                            | O(1)                          |
+| `byteLength`          | Bytes of the block payload: entries, restart table, and trailer              | O(1)                          |
+| `firstKey`, `lastKey` | A copy of the smallest or largest key, or `undefined` when empty             | O(k)                          |
+| `get(key)`            | A copy of the value under `key`, or `undefined`                              | O(k log(n / r) + r k + v)     |
+| `has(key)`            | Whether the block holds `key`                                                | O(k log(n / r) + r k)         |
+| `ceiling(key)`        | A copy of the first entry whose key is at or above `key`, or `undefined`     | O(k log(n / r) + r k + v)     |
+| `entries()`           | Every entry in ascending key order; also `[Symbol.iterator]`                 | O(k + v) per entry            |
+| `entries(start)`      | Entries with keys in `[start, +∞)`                                           | seek, then O(k + v) per entry |
+| `entries(start, end)` | Entries with keys in `[start, end)`; `end` before `start` is `INVALID_RANGE` | seek, then O(k + v) per entry |
 
-`n` is the entry count, `r` the restart interval, and `k` the key length. A read binary-searches the restart keys in
-place and decodes at most `r` entries forward. Bounds are checked when `entries` is called, not on the first step. A
-block never changes, so its iterators never observe a modification.
+`n` is the entry count, `r` the restart interval, `k` bounds the key lengths, and `v` counts the value bytes copied for
+a result (zero for a miss). A read binary-searches the restart keys in place and decodes at most `r` entries forward.
+Bounds are checked when `entries` is called, not on the first step. A block never changes, so its iterators never
+observe a modification.
 
 ## Save and restore
 

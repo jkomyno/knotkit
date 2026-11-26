@@ -19,7 +19,7 @@
       "use": "knotkit/key-encoding"
     },
     {
-      "need": "merge several sorted runs into one ordered stream before building a block",
+      "need": "merge several sorted runs before building a block (resolve equal keys in the merged stream)",
       "use": "knotkit/sorted-merge"
     },
     {
@@ -43,10 +43,10 @@
         "size": "O(1)",
         "firstKey": "O(k)",
         "lastKey": "O(k)",
-        "get": "O(k log(n / r) + r k)",
+        "get": "O(k log(n / r) + r k + v), including v returned value bytes",
         "has": "O(k log(n / r) + r k)",
-        "ceiling": "O(k log(n / r) + r k)",
-        "entries": "O(k log(n / r) + r k) to start, then O(k) per entry"
+        "ceiling": "O(k log(n / r) + r k + v), including v returned value bytes",
+        "entries": "O(k log(n / r) + r k) to start, then O(k + v) per entry including v returned value bytes"
       },
       "mutates": false,
       "throws": ["INVALID_RESTART_INTERVAL", "INVALID_ENTRY", "UNSORTED_KEY", "DUPLICATE_KEY", "MAX_CAPACITY_EXCEEDED"],

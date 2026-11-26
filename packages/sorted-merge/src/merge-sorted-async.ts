@@ -10,11 +10,11 @@ interface Cursor<A> {
 
 /** Prefer a source's async iterator, as `for await` does, and fall back to its sync iterator. */
 function openSource<A>(source: AsyncIterable<A> | Iterable<A>): SourceIterator<A> {
-  // A primitive string is the one built-in iterable that the `in` operator rejects.
-  if (typeof source !== 'string' && Symbol.asyncIterator in source) {
-    return source[Symbol.asyncIterator]()
+  const openAsync = (source as Partial<AsyncIterable<A>>)[Symbol.asyncIterator]
+  if (openAsync != null) {
+    return openAsync.call(source)
   }
-  return source[Symbol.iterator]()
+  return (source as Iterable<A>)[Symbol.iterator]()
 }
 
 async function closeSources<A>(active: ReadonlySet<SourceIterator<A>>, failed: boolean): Promise<void> {
@@ -38,7 +38,8 @@ async function closeSources<A>(active: ReadonlySet<SourceIterator<A>>, failed: b
  *
  * Each source is opened through `Symbol.asyncIterator` when it has one and through `Symbol.iterator` otherwise, so
  * async streams and in-memory arrays mix freely. Items are compared as the sources produce them; the merge does not
- * await an item that is itself a promise before comparing it.
+ * await an item that is itself a promise before comparing it. The generator yields its resolved value. A rejected
+ * item rejects the advance and triggers source cleanup.
  *
  * The first advance opens every source in collection order, then awaits each source's first next() concurrently and
  * waits for all of them to settle. If any of them rejects, no read is still in flight when the merge closes the opened
@@ -55,7 +56,7 @@ async function closeSources<A>(active: ReadonlySet<SourceIterator<A>>, failed: b
 export async function* mergeSortedAsync<A>(
   order: Order<A>,
   sources: Iterable<AsyncIterable<A> | Iterable<A>>,
-): AsyncGenerator<A, void, unknown> {
+): AsyncGenerator<Awaited<A>, void, unknown> {
   const active = new Set<SourceIterator<A>>()
   let failed = false
 

@@ -11,6 +11,13 @@ describe.each(layoutRows(ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS))('%s', (_kind
     return map
   }
 
+  it('closes a walk when destructuring stops after the first entry', () => {
+    const entries = scores().entries()
+    const [first] = entries
+    expect(first).toEqual([10, 'v10'])
+    expect(entries.next().done).toBe(true)
+  })
+
   it('preserves the first equivalent key and replaces its value', () => {
     const map = create<{ id: number }, string | undefined>((a, b) => a.id - b.id)
     const first = { id: 1 }

@@ -73,13 +73,13 @@
     {
       "value": "binary-fuse-8",
       "factory": "binaryFuse8StaticFilter",
-      "chooseWhen": "the key set is complete before the first query, never changes, and a false-positive rate near 0.39% costs less than the bytes a 16-bit filter adds",
+      "chooseWhen": "the key set is complete before the first query, never changes, and about one false positive per 256 absent-key probes fits the read budget",
       "cost": "1 byte per slot, 12,800 bytes for 10,000 keys and 61,440 for 50,000 (9.8 bits per key); 0.39% false positives"
     },
     {
       "value": "binary-fuse-16",
       "factory": "binaryFuse16StaticFilter",
-      "chooseWhen": "the key set is complete before the first query, never changes, and each false positive costs more than 256 times the extra bit per key it saves",
+      "chooseWhen": "the key set is complete before the first query, never changes, and one false positive per 256 absent-key probes exceeds the read budget, one per 65,536 fits, and memory allows two bytes per slot",
       "cost": "2 bytes per slot, 25,600 bytes for 10,000 keys and 122,880 for 50,000 (19.7 bits per key); 0.0015% false positives"
     }
   ],

@@ -3253,7 +3253,7 @@
             "build": "O(n log n)",
             "size": "O(1)",
             "add": "O(1) amortized; an add whose start sorts before the last stored start defers an O(n log n) rebuild to the next query",
-            "delete": "O(1); defers an O(n) rebuild to the next query",
+            "delete": "O(1) amortized, O(n) when half the entries are deleted; nonempty queries rebuild prefix maxima in O(n) after deletions alone",
             "has": "O(1)",
             "get": "O(1)",
             "atPoint": "O(log n + m) once settled, where m counts entries from the first whose running maximum end reaches the query start to the last starting at or before the query end; k <= m <= n",
@@ -5068,7 +5068,7 @@
           "use": "knotkit/key-encoding"
         },
         {
-          "need": "merge several sorted runs into one ordered stream before building a block",
+          "need": "merge several sorted runs before building a block (resolve equal keys in the merged stream)",
           "use": "knotkit/sorted-merge"
         },
         {
@@ -5092,10 +5092,10 @@
             "size": "O(1)",
             "firstKey": "O(k)",
             "lastKey": "O(k)",
-            "get": "O(k log(n / r) + r k)",
+            "get": "O(k log(n / r) + r k + v), including v returned value bytes",
             "has": "O(k log(n / r) + r k)",
-            "ceiling": "O(k log(n / r) + r k)",
-            "entries": "O(k log(n / r) + r k) to start, then O(k) per entry"
+            "ceiling": "O(k log(n / r) + r k + v), including v returned value bytes",
+            "entries": "O(k log(n / r) + r k) to start, then O(k + v) per entry including v returned value bytes"
           },
           "mutates": false,
           "throws": [
@@ -5201,7 +5201,7 @@
         },
         {
           "name": "mergeSortedAsync",
-          "returns": "AsyncGenerator<A, void, unknown>",
+          "returns": "AsyncGenerator<Awaited<A>, void, unknown>",
           "summary": "Merges a finite collection of sorted async or sync iterables, priming every source concurrently and then awaiting only the last emitted item's source.",
           "since": "0.1.0",
           "complexity": {
@@ -5307,13 +5307,13 @@
         {
           "value": "binary-fuse-8",
           "factory": "binaryFuse8StaticFilter",
-          "chooseWhen": "the key set is complete before the first query, never changes, and a false-positive rate near 0.39% costs less than the bytes a 16-bit filter adds",
+          "chooseWhen": "the key set is complete before the first query, never changes, and about one false positive per 256 absent-key probes fits the read budget",
           "cost": "1 byte per slot, 12,800 bytes for 10,000 keys and 61,440 for 50,000 (9.8 bits per key); 0.39% false positives"
         },
         {
           "value": "binary-fuse-16",
           "factory": "binaryFuse16StaticFilter",
-          "chooseWhen": "the key set is complete before the first query, never changes, and each false positive costs more than 256 times the extra bit per key it saves",
+          "chooseWhen": "the key set is complete before the first query, never changes, and one false positive per 256 absent-key probes exceeds the read budget, one per 65,536 fits, and memory allows two bytes per slot",
           "cost": "2 bytes per slot, 25,600 bytes for 10,000 keys and 122,880 for 50,000 (19.7 bits per key); 0.0015% false positives"
         }
       ],
