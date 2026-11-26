@@ -1,0 +1,30 @@
+diff --git a/packages/bitset/src/internal/roaring-storage.ts b/packages/bitset/src/internal/roaring-storage.ts
+index 29c4186..3e57bdc 100644
+--- a/packages/bitset/src/internal/roaring-storage.ts
++++ b/packages/bitset/src/internal/roaring-storage.ts
+@@ -783,16 +783,16 @@ function arrayIndexOf(container: ArrayContainer, low: number): number {
+ }
+
+ function arrayInsert(container: ArrayContainer, low: number): boolean {
+-  let lo = 0
+-  let hi = container.count
+-  while (lo < hi) {
+-    const mid = (lo + hi) >>> 1
+-    if (container.lows[mid] < low) {
+-      lo = mid + 1
+-    } else {
+-      hi = mid
+-    }
++  const lows = container.lows
++  let base = 0
++  let length = container.count
++  while (length > 1) {
++    const half = length >>> 1
++    const middle = base + half
++    base = lows[middle] < low ? middle : base
++    length -= half
+   }
++  const lo = length === 0 ? 0 : base + Number(lows[base] < low)
+
+   if (lo < container.count && container.lows[lo] === low) {
+     return false

@@ -1,0 +1,82 @@
+[
+  {
+    "module": "deque",
+    "file": "packages/deque/__tests__/bench/deque.bench.ts",
+    "workload": "full iteration (N = 100,000)",
+    "candidate": "array",
+    "reference": "Array",
+    "chartLabel": "Deque iteration / Array"
+  },
+  {
+    "module": "heap",
+    "file": "packages/heap/__tests__/bench/heap.bench.ts",
+    "workload": "push N (N = 10,000, fresh heap per iteration)",
+    "candidate": "closure BinaryHeap",
+    "reference": "heap-js reference",
+    "chartLabel": "Binary heap push / heap-js"
+  },
+  {
+    "module": "cache",
+    "file": "packages/cache/__tests__/bench/cache.bench.ts",
+    "workload": "read-through replay (trace = zipf, capacity = 1,000)",
+    "candidate": "least-recently-used",
+    "reference": "lru-cache",
+    "chartLabel": "LRU replay / lru-cache"
+  },
+  {
+    "module": "bitset",
+    "file": "packages/bitset/__tests__/bench/bitset.bench.ts",
+    "workload": "membership and insertion",
+    "candidate": "kind = roaring, n = 100000",
+    "reference": "Set<number>, n = 100000",
+    "chartLabel": "Roaring build and probe / Set"
+  },
+  {
+    "module": "disjoint-set",
+    "file": "packages/disjoint-set/__tests__/bench/disjoint-set.bench.ts",
+    "workload": "unite scattered (N = 100,000)",
+    "candidate": "objectDisjointSet",
+    "reference": "naive Map<T, Set<T>>",
+    "chartLabel": "Object union / Map of Sets"
+  },
+  {
+    "module": "frequency-table",
+    "file": "packages/frequency-table/__tests__/bench/frequency-table.bench.ts",
+    "workload": "count (capacity = 4096, point reads = 512)",
+    "candidate": "fenwick",
+    "reference": "flat histogram",
+    "chartLabel": "Fenwick count / Uint32Array"
+  },
+  {
+    "module": "graph",
+    "file": "packages/graph/__tests__/bench/graph.bench.ts",
+    "workload": "breadthFirstSearch (n = 100,000, m / n = 10)",
+    "candidate": "kind = adjacency-list",
+    "reference": "hand-rolled CSR loop, same outputs",
+    "chartLabel": "Adjacency-list BFS / raw CSR"
+  },
+  {
+    "module": "inverted-index",
+    "file": "packages/inverted-index/__tests__/bench/inverted-index.bench.ts",
+    "workload": "postings (records = 8192, matching records = 256)",
+    "candidate": "packed",
+    "reference": "Map of arrays",
+    "chartLabel": "Posting scan / Map of arrays"
+  },
+  {
+    "module": "snapshot-set",
+    "file": "packages/snapshot-set/__tests__/bench/snapshot-set.bench.ts",
+    "workload": "mutate, no snapshots (N = 100,000)",
+    "candidate": "snapshotSet",
+    "reference": "naive Set/Map",
+    "chartLabel": "Snapshot-set churn / Set"
+  },
+  {
+    "module": "trie",
+    "file": "packages/trie/__tests__/bench/segmented-trie.bench.ts",
+    "workload": "exact get of stored keys (N = 100,000)",
+    "candidate": "compressedSegmentedTrie",
+    "reference": "Map<string, number>",
+    "chartLabel": "Compressed trie hits / Map"
+  }
+]

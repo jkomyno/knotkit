@@ -1,0 +1,56 @@
+{
+  "module": "disjoint-set",
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro / darwin 23.4.0 arm64",
+  "checksum": 99992,
+  "results": [
+    {
+      "name": "objectDisjointSet",
+      "count": 1,
+      "milliseconds": [
+        16.397624999999977, 19.77616599999999, 15.226875000000007, 15.876416000000063, 12.263957999999889,
+        12.677332999999976, 13.240583999999899, 15.668292000000065, 12.342084, 15.029790999999932, 12.162708000000066,
+        10.7193749999999
+      ],
+      "stacks": [
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in disjoint-set.bench.ts)",
+            "objectDisjointSet",
+            "addNode",
+            "register"
+          ],
+          "weight": 174
+        },
+        { "stack": ["sample", "batch", "(anonymous in disjoint-set.bench.ts)", "unite"], "weight": 400 },
+        { "stack": ["sample", "batch", "(anonymous in disjoint-set.bench.ts)"], "weight": 26 },
+        {
+          "stack": ["sample", "batch", "(anonymous in disjoint-set.bench.ts)", "objectDisjointSet", "addNode"],
+          "weight": 25
+        }
+      ]
+    },
+    {
+      "name": "naive Map<T, Set<T>>",
+      "count": 1,
+      "milliseconds": [
+        62.768542, 63.89737500000001, 59.872874999999965, 59.44779199999999, 63.454166999999984, 64.28666699999997,
+        53.856250000000045, 63.916624999999954, 57.36991699999999, 56.558042, 57.240457999999876, 58.10379200000011
+      ],
+      "stacks": [
+        {
+          "stack": ["sample", "batch", "(anonymous in disjoint-set.bench.ts)", "naiveDisjointSet", "Set"],
+          "weight": 42
+        },
+        { "stack": ["sample", "batch", "(anonymous in disjoint-set.bench.ts)", "naiveDisjointSet"], "weight": 50 },
+        { "stack": ["sample", "batch", "(anonymous in disjoint-set.bench.ts)", "scatteredPartner"], "weight": 1 },
+        { "stack": ["sample", "batch", "(anonymous in disjoint-set.bench.ts)", "unite"], "weight": 539 },
+        { "stack": ["sample", "batch", "(anonymous in disjoint-set.bench.ts)"], "weight": 5 }
+      ]
+    }
+  ],
+  "workload": "unite scattered (N = 100,000)",
+  "chartLabel": "Object union / Map of Sets"
+}

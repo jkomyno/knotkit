@@ -1,0 +1,42 @@
+{
+  "module": "inverted-index",
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro / darwin 23.4.0 arm64",
+  "checksum": 1044736,
+  "results": [
+    {
+      "name": "packed",
+      "count": 8192,
+      "milliseconds": [
+        0.0014954884033203126, 0.0014877777099609364, 0.0015442657470703131, 0.0015350393066406245,
+        0.001605484008789064, 0.001549713134765627, 0.0015689340820312508, 0.0015764415283203125, 0.001574869873046874,
+        0.0015702108154296845, 0.0015739898681640593, 0.0015697479248046875
+      ],
+      "stacks": [
+        {
+          "stack": ["sample", "batch", "(anonymous in inverted-index.bench.ts)", "next", "generatorResume"],
+          "weight": 303
+        },
+        {
+          "stack": ["sample", "batch", "(anonymous in inverted-index.bench.ts)", "next", "generatorResume", "row"],
+          "weight": 319
+        }
+      ]
+    },
+    {
+      "name": "Map of arrays",
+      "count": 32768,
+      "milliseconds": [
+        0.0002550671691894531, 0.00025530371093749997, 0.00026551943969726523, 0.0002607142333984373,
+        0.00026564916992187493, 0.0002624689636230469, 0.00026039248657226503, 0.0002576408386230468,
+        0.00025947570800781243, 0.00025890350341796833, 0.00026317343139648473, 0.0002628657226562501
+      ],
+      "stacks": [
+        { "stack": ["sample", "batch", "(anonymous in inverted-index.bench.ts)"], "weight": 632 },
+        { "stack": ["sample", "batch"], "weight": 2 }
+      ]
+    }
+  ],
+  "workload": "postings (records = 8192, matching records = 256)",
+  "chartLabel": "Posting scan / Map of arrays"
+}

@@ -1,0 +1,45 @@
+{
+  "module": "trie",
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro / darwin 23.4.0 arm64",
+  "checksum": 500155000,
+  "results": [
+    {
+      "name": "compressedSegmentedTrie, pre-split keys",
+      "count": 2,
+      "milliseconds": [
+        6.460228999999998, 8.432687499999986, 8.710250000000002, 8.471854500000006, 10.559124999999966,
+        7.10360449999996, 7.899604000000011, 8.561312499999985, 9.137854000000004, 9.680833000000007, 8.184145999999998,
+        8.874875000000031
+      ],
+      "stacks": [
+        { "stack": ["sample", "batch", "(anonymous in segmented-trie.bench.ts)", "get", "nodeAt"], "weight": 632 },
+        {
+          "stack": ["sample", "batch", "(anonymous in segmented-trie.bench.ts)", "get", "nodeAt", "commonLength"],
+          "weight": 5
+        }
+      ]
+    },
+    {
+      "name": "compressedSegmentedTrie",
+      "count": 1,
+      "milliseconds": [
+        9.421791999999982, 9.03937499999995, 11.481375000000014, 10.56374999999997, 12.52754200000004,
+        12.049624999999992, 10.664749999999913, 11.024749999999926, 13.421207999999979, 12.705790999999977,
+        10.938833000000045, 11.338542000000075
+      ],
+      "stacks": [
+        { "stack": ["sample", "batch", "(anonymous in segmented-trie.bench.ts)", "get", "nodeAt"], "weight": 444 },
+        { "stack": ["sample", "batch", "(anonymous in segmented-trie.bench.ts)", "split"], "weight": 1 },
+        { "stack": ["sample", "batch", "(anonymous in segmented-trie.bench.ts)"], "weight": 132 },
+        { "stack": ["sample", "batch", "(anonymous in segmented-trie.bench.ts)", "get"], "weight": 18 },
+        {
+          "stack": ["sample", "batch", "(anonymous in segmented-trie.bench.ts)", "get", "nodeAt", "commonLength"],
+          "weight": 4
+        }
+      ]
+    }
+  ],
+  "workload": "exact get of stored keys (N = 100,000)",
+  "chartLabel": "Compressed trie / split on lookup"
+}

@@ -1,0 +1,60 @@
+{
+  "module": "deque",
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro / darwin 23.4.0 arm64",
+  "checksum": 1238282999,
+  "results": [
+    {
+      "name": "array",
+      "count": 16,
+      "milliseconds": [
+        0.9056250000000006, 0.8959973750000003, 0.8965599375000011, 0.8995989375000004, 0.8995754999999992,
+        0.8924531249999994, 0.9129973749999998, 0.9039870000000008, 0.8948125000000005, 0.897119812499998,
+        0.9082890624999997, 0.9041588750000003
+      ],
+      "stacks": [
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in deque.bench.ts)",
+            "(anonymous in deque.bench.ts)",
+            "next",
+            "generatorResume"
+          ],
+          "weight": 288
+        },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in deque.bench.ts)",
+            "(anonymous in deque.bench.ts)",
+            "next",
+            "generatorResume",
+            "walk"
+          ],
+          "weight": 340
+        },
+        { "stack": ["sample", "batch"], "weight": 1 }
+      ]
+    },
+    {
+      "name": "Array",
+      "count": 64,
+      "milliseconds": [
+        0.24118554687499993, 0.23284896874999994, 0.23212695312499987, 0.23715690624999963, 0.23717773437500034,
+        0.2364531249999997, 0.23344595312499994, 0.2344505156249994, 0.23491210937500018, 0.23537304687499994,
+        0.2327343750000006, 0.23532681249999943
+      ],
+      "stacks": [
+        {
+          "stack": ["sample", "batch", "(anonymous in deque.bench.ts)", "(anonymous in deque.bench.ts)"],
+          "weight": 649
+        }
+      ]
+    }
+  ],
+  "workload": "full iteration (N = 100,000)",
+  "chartLabel": "Deque iteration / Array"
+}

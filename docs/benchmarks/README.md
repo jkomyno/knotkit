@@ -4,6 +4,9 @@ These figures compare Knotkit structures with native JavaScript alternatives and
 include workloads where native operations win, such as direct array reads. Each workload has its own time axis. The
 figure labels logarithmic axes where timings span a wide range.
 
+Ten of these module workloads also have Bun CPU flame graphs, native or library baselines, and matched timings for the
+implementation changes tested. [CPU profile survey](./profiles/survey/README.md)
+
 ## Reproduce the figures
 
 Install the workspace with `bun install --frozen-lockfile`. Use the Node.js and Bun pins in

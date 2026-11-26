@@ -1,0 +1,368 @@
+{
+  "baseRevision": "8ed4341e8dfe564241e671ecf01153102bfaa9e1",
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro, Darwin 23.4.0 arm64",
+  "unit": "milliseconds per benchmark invocation (Vitest p50)",
+  "experiments": [
+    {
+      "workload": "membership and insertion",
+      "series": "kind = roaring, n = 100000",
+      "reference": "Set<number>, n = 100000",
+      "patch": "bitset-search",
+      "decision": "rejected",
+      "runs": [
+        {
+          "version": "before",
+          "candidateMs": 14.10095849999999,
+          "referenceMs": 3.310624999999959
+        },
+        {
+          "version": "after",
+          "candidateMs": 15.080895999999939,
+          "referenceMs": 3.3301250000000095
+        },
+        {
+          "version": "after",
+          "candidateMs": 14.826521000000042,
+          "referenceMs": 3.112250000000131
+        },
+        {
+          "version": "before",
+          "candidateMs": 13.97010400000002,
+          "referenceMs": 3.34393799999998
+        },
+        {
+          "version": "before",
+          "candidateMs": 13.721916499999992,
+          "referenceMs": 3.0743744999999763
+        },
+        {
+          "version": "after",
+          "candidateMs": 14.94235450000005,
+          "referenceMs": 3.522291500000051
+        },
+        {
+          "version": "after",
+          "candidateMs": 14.700125500000041,
+          "referenceMs": 3.1142919999999776
+        },
+        {
+          "version": "before",
+          "candidateMs": 13.93652099999997,
+          "referenceMs": 3.403374499999984
+        }
+      ]
+    },
+    {
+      "workload": "read-through replay (trace = zipf, capacity = 1,000)",
+      "series": "least-recently-used",
+      "reference": "lru-cache",
+      "patch": "cache-move",
+      "decision": "rejected",
+      "runs": [
+        {
+          "version": "before",
+          "candidateMs": 4.516145999999992,
+          "referenceMs": 2.2459790000001476
+        },
+        {
+          "version": "after",
+          "candidateMs": 4.832625000000007,
+          "referenceMs": 2.129833500000018
+        },
+        {
+          "version": "after",
+          "candidateMs": 4.4077290000000175,
+          "referenceMs": 2.1239369999999553
+        },
+        {
+          "version": "before",
+          "candidateMs": 4.836395500000009,
+          "referenceMs": 2.1817704999999705
+        },
+        {
+          "version": "before",
+          "candidateMs": 4.359646000000026,
+          "referenceMs": 2.150916499999994
+        },
+        {
+          "version": "after",
+          "candidateMs": 4.486311999999998,
+          "referenceMs": 2.1224999999999454
+        },
+        {
+          "version": "after",
+          "candidateMs": 4.460854499999982,
+          "referenceMs": 2.251291500000093
+        },
+        {
+          "version": "before",
+          "candidateMs": 4.976770499999986,
+          "referenceMs": 2.196437500000002
+        }
+      ]
+    },
+    {
+      "workload": "exact get of stored keys (N = 100,000)",
+      "series": "compressedSegmentedTrie",
+      "reference": "Map<string, number>",
+      "patch": "trie-edge",
+      "decision": "rejected",
+      "runs": [
+        {
+          "version": "before",
+          "candidateMs": 10.8215624999998,
+          "referenceMs": 0.09170849999964048
+        },
+        {
+          "version": "after",
+          "candidateMs": 10.343770500000119,
+          "referenceMs": 0.11016700000072888
+        },
+        {
+          "version": "after",
+          "candidateMs": 10.063958500000126,
+          "referenceMs": 0.09695800000008603
+        },
+        {
+          "version": "before",
+          "candidateMs": 10.321541500000194,
+          "referenceMs": 0.09785400000009759
+        },
+        {
+          "version": "before",
+          "candidateMs": 10.545104000000038,
+          "referenceMs": 0.10260449999987031
+        },
+        {
+          "version": "after",
+          "candidateMs": 8.8696874999996,
+          "referenceMs": 0.09970799999973678
+        },
+        {
+          "version": "after",
+          "candidateMs": 14.003833499999928,
+          "referenceMs": 0.12756249999983993
+        },
+        {
+          "version": "before",
+          "candidateMs": 10.47479149999981,
+          "referenceMs": 0.10137500000018917
+        }
+      ]
+    },
+    {
+      "workload": "postings (records = 8192, matching records = 256)",
+      "series": "forEachAny with one key",
+      "reference": "Map of arrays",
+      "patch": "single-posting",
+      "decision": "rejected",
+      "runs": [
+        {
+          "version": "before",
+          "candidateMs": 0.0018330000000048585,
+          "referenceMs": 0.0008330000000000837
+        },
+        {
+          "version": "after",
+          "candidateMs": 0.002250000000003638,
+          "referenceMs": 0.0008339999999975589
+        },
+        {
+          "version": "after",
+          "candidateMs": 0.0023544999999955962,
+          "referenceMs": 0.0007920000000041227
+        },
+        {
+          "version": "before",
+          "candidateMs": 0.0018330000000048585,
+          "referenceMs": 0.0008339999999975589
+        },
+        {
+          "version": "before",
+          "candidateMs": 0.0018340000000023338,
+          "referenceMs": 0.0008749999999935199
+        },
+        {
+          "version": "after",
+          "candidateMs": 0.0023330000000001405,
+          "referenceMs": 0.0008749999999935199
+        },
+        {
+          "version": "after",
+          "candidateMs": 0.0022914999999983365,
+          "referenceMs": 0.0008330000000000837
+        },
+        {
+          "version": "before",
+          "candidateMs": 0.0017920000000088976,
+          "referenceMs": 0.0008339999999975589
+        }
+      ]
+    },
+    {
+      "workload": "mutate, no snapshots (N = 100,000)",
+      "series": "snapshotSet",
+      "reference": "naive Set/Map",
+      "patch": null,
+      "decision": "accepted",
+      "runs": [
+        {
+          "version": "before",
+          "candidateMs": 8.485791500000005,
+          "referenceMs": 6.496353999999997
+        },
+        {
+          "version": "after",
+          "candidateMs": 8.043521000000013,
+          "referenceMs": 7.316666999999995
+        },
+        {
+          "version": "after",
+          "candidateMs": 7.4333124999999995,
+          "referenceMs": 6.718500000000006
+        },
+        {
+          "version": "before",
+          "candidateMs": 8.165936999999985,
+          "referenceMs": 6.213020999999969
+        },
+        {
+          "version": "before",
+          "candidateMs": 9.094083499999996,
+          "referenceMs": 7.318541499999981
+        },
+        {
+          "version": "after",
+          "candidateMs": 7.774479000000014,
+          "referenceMs": 6.870937500000025
+        },
+        {
+          "version": "after",
+          "candidateMs": 7.860145999999986,
+          "referenceMs": 6.565916999999985
+        },
+        {
+          "version": "before",
+          "candidateMs": 9.082104000000015,
+          "referenceMs": 7.08391649999993
+        }
+      ]
+    },
+    {
+      "workload": "construct (N = 100,000)",
+      "series": "snapshotSet",
+      "reference": "naive Set/Map",
+      "patch": null,
+      "decision": "accepted",
+      "runs": [
+        {
+          "version": "before",
+          "candidateMs": 5.823312999999985,
+          "referenceMs": 2.5571460000000172
+        },
+        {
+          "version": "after",
+          "candidateMs": 4.481666500000017,
+          "referenceMs": 2.5528119999999888
+        },
+        {
+          "version": "after",
+          "candidateMs": 4.794750000000008,
+          "referenceMs": 2.3790209999999945
+        },
+        {
+          "version": "before",
+          "candidateMs": 4.805479000000005,
+          "referenceMs": 2.5169585000000154
+        },
+        {
+          "version": "before",
+          "candidateMs": 4.775978999999992,
+          "referenceMs": 2.5481250000000273
+        },
+        {
+          "version": "after",
+          "candidateMs": 4.238353499999988,
+          "referenceMs": 2.4914375000000177
+        },
+        {
+          "version": "after",
+          "candidateMs": 4.464124500000011,
+          "referenceMs": 2.4437084999999854
+        },
+        {
+          "version": "before",
+          "candidateMs": 5.9947085000000015,
+          "referenceMs": 2.7614169999999945
+        }
+      ]
+    },
+    {
+      "workload": "mutate with a snapshot every 10000 operations (N = 100,000)",
+      "series": "snapshotSet",
+      "reference": "naive Set/Map",
+      "patch": null,
+      "decision": "accepted",
+      "runs": [
+        {
+          "version": "before",
+          "candidateMs": 9.241813000000008,
+          "referenceMs": 17.40860399999997
+        },
+        {
+          "version": "after",
+          "candidateMs": 7.8070835000000045,
+          "referenceMs": 19.074104000000034
+        },
+        {
+          "version": "after",
+          "candidateMs": 8.397104499999983,
+          "referenceMs": 16.84691700000002
+        },
+        {
+          "version": "before",
+          "candidateMs": 9.545000500000015,
+          "referenceMs": 17.541646000000014
+        },
+        {
+          "version": "before",
+          "candidateMs": 9.467853999999988,
+          "referenceMs": 19.902791499999978
+        },
+        {
+          "version": "after",
+          "candidateMs": 8.325437499999992,
+          "referenceMs": 17.38387499999999
+        },
+        {
+          "version": "after",
+          "candidateMs": 8.608292000000006,
+          "referenceMs": 20.0117295
+        },
+        {
+          "version": "before",
+          "candidateMs": 9.24312500000002,
+          "referenceMs": 20.25366649999995
+        }
+      ]
+    }
+  ],
+  "preSplitControl": [
+    {
+      "compressedSegmentedTrie": 13.070749499999692,
+      "compressedSegmentedTrie, pre-split keys": 9.932604000000083,
+      "Map<string, number>": 0.10743749999983265
+    },
+    {
+      "compressedSegmentedTrie": 10.195062500000176,
+      "compressedSegmentedTrie, pre-split keys": 6.577395500000421,
+      "Map<string, number>": 0.09264600000005885
+    },
+    {
+      "compressedSegmentedTrie": 10.667604500000152,
+      "compressedSegmentedTrie, pre-split keys": 7.191624999999931,
+      "Map<string, number>": 0.0929999999998472
+    }
+  ]
+}
