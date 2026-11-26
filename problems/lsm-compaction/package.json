@@ -18,6 +18,7 @@
     "knotkit": "workspace:*"
   },
   "scripts": {
+    "demo:overlap": "bun --conditions=@knotkit/source overlap-demo.ts",
     "demo:reads": "bun --conditions=@knotkit/source read-demo.ts",
     "clean": "rimraf build",
     "typecheck": "tsc --noEmit -p tsconfig.json",

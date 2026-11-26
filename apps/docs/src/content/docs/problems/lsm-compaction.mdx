@@ -18,6 +18,7 @@ Replay the same key-value workload through size-tiered and full-level compaction
 ## Modules
 
 - [`knotkit/heap`](/modules/heap/): Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators
+- [`knotkit/interval-index`](/modules/interval-index/): Indexes closed intervals over a caller-supplied order and finds every interval that holds a point or overlaps a range
 - [`knotkit/ordered-map`](/modules/ordered-map/): Stores keys in comparator order with insertion, deletion, rank, selection, ceiling, floor, and range scans in either direction, as a B-tree or an indexed skip list
 - [`knotkit/prng`](/modules/prng/): Generates seeded pseudorandom numbers and unbiased integers for reproducible simulations and tests
 - [`knotkit/scalar-sketch`](/modules/scalar-sketch/): Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch, and MinHash sketches over four scalar domains
