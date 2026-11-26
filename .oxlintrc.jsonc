@@ -13,8 +13,12 @@
   // `oxlint-plugins/__fixtures__` holds deliberate violations that prove each
   // rule fires; `bun run check:vocabulary` lints them against their own config.
   "ignorePatterns": ["**/node_modules", "**/build", "**/dist", "**/.turbo", "public", "oxlint-plugins/__fixtures__"],
-  "jsPlugins": ["./oxlint-plugins/knotkit-vocabulary.mjs"],
+  "jsPlugins": ["./oxlint-plugins/knotkit-vocabulary.mjs", "./oxlint-plugins/relative-links.mjs"],
   "overrides": [
+    {
+      "files": ["oxlint-plugins/relative-links.mjs"],
+      "rules": { "repo-docs/relative-links": "error" },
+    },
     {
       // Astro component scripts run in the component's own scope.
       "files": ["**/*.astro"],
