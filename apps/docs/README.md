@@ -79,7 +79,7 @@ apps/docs
 | `bun run check:artifacts` | compare built guide snippets, TypeDoc entries, and figures with source   |
 | `bun run check:browser`   | exercise the built demos, guide runner, benchmarks, and WebMCP           |
 | `bun run check:links`     | check internal links and repository paths in the built site              |
-| `bun run deploy`          | `wrangler deploy` (static assets, no Worker code)                        |
+| `bun run deploy`          | deploy the site or publish a Workers Builds branch preview               |
 
 Run `bun run playwright install --only-shell chromium` once to install the browser for `check:browser`. On CI, the same
 installer also installs Chromium's system dependencies.
@@ -148,10 +148,11 @@ entry to `wrangler.jsonc`.
 
 For Workers Builds, set the root directory to `apps/docs` so Cloudflare detects Astro and restores
 `node_modules/.astro`. Enable build caching. Workers installs the docs lockfile automatically. Use
-`bun run build:workers` as the build command and `bun run deploy` as the deploy command. The figure cache in Astro's
-cache directory reuses module and problem figures when their solver, fixture, renderer and toolchain inputs match.
-TypeDoc source links use the latest available commit that changed the published sources or manifest, so a docs edit can
-reuse the existing API assets.
+`bun run build:workers` as the build command and `bun run deploy` as the deploy command. On Workers Builds, `main` runs
+`wrangler deploy` and other branches run `wrangler preview`. Local deploys run `wrangler deploy`. The figure cache in
+Astro's cache directory reuses module and problem figures when their solver, fixture, renderer and toolchain inputs
+match. TypeDoc source links use the latest available commit that changed the published sources or manifest, so a docs
+edit can reuse the existing API assets.
 
 The Workers command also saves the completed site in the Astro cache. When the source inputs, toolchain and site
 configuration match, it restores the archive before installing the renderer or generating assets. A changed page reuses
