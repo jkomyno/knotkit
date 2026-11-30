@@ -1,7 +1,7 @@
 # Knotkit docs
 
-The documentation site: [Astro](https://astro.build) + [Starlight](https://starlight.astro.build), static output, no
-runtime framework, deployed to Cloudflare Workers as static assets.
+The documentation site: [Astro](https://astro.build) + [Starlight](https://starlight.astro.build), static output,
+deployed to Cloudflare Workers as static assets.
 
 It is a **separate Bun project**, not a workspace of the repository root, because the root's `bun run test` and
 `bun run typecheck` iterate every workspace and this app needs its own toolchain (TypeScript 5.x for TypeDoc, while the
@@ -13,6 +13,9 @@ cd apps/docs
 bun install
 bun run dev         # regenerate data, then serve
 ```
+
+Search works in the dev server and in the built site. Press **⌘K** or **Ctrl+K** to search pages and API symbols with
+ZBSearch.
 
 ## What is generated, and from what
 
@@ -26,13 +29,16 @@ Nothing on the site is typed twice. Three of the four content layers are derived
 | Gallery, benchmark explorer                   | `problems/README.md`, each problem README, `evidence/benchmarks/results.json`                    | `scripts/generate.ts`                                   |
 | Guide runner assets (`/run/**`)               | each guide snippet, and `packages/*/src` through `@knotkit/source`                               | `scripts/lib/runnable.ts`                               |
 | `llms.txt`, `llms-full.txt`, `llms-small.txt` | the content collection                                                                           | `starlight-llms-txt`                                    |
-| `<page>.md`                                   | each rendered page, HTML → Markdown with remark                                                  | `src/pages/[...slug].md.ts`                             |
+| `<page>.md`                                   | TypeDoc Markdown or the rendered MDX page converted with remark                                  | `src/pages/[...slug].md.ts`                             |
 
 `scripts/generate.ts` writes `src/data/catalog.json`, `src/data/aliases.json`, `typedoc.entries.json`, the `.typedoc/`
 stubs, the generated `modules/*.mdx` and `problems/*.mdx` pages, the copied figures, `public/data/benchmarks.json`, the
 guide runner's assets under `public/run/`, and the problem figures under `public/data/problem-figures/`. It runs before
 every `dev` and `build`. Run `bun run check:generated` on a fresh checkout to check committed pages against their
 sources. The generated catalog, TypeDoc stubs, and public assets are created during the build.
+
+The Bun patch for `starlight-llms-txt` scopes its `rawContent` option to TypeDoc entries. The full LLM file can copy
+their Markdown directly. MDX guides and module pages still render their examples and tables.
 
 The `.typedoc/entries/*.ts` stubs exist for one reason: TypeDoc names a page after its entry file, and 36 files called
 `index.ts` would all be called `index`. Each stub is a two-line `@module knotkit/<name>` re-export.
@@ -132,12 +138,19 @@ Static output in `dist/`. The Worker config is `wrangler.jsonc` (`assets.directo
 ```bash
 cd apps/docs
 bun run build
-bunx wrangler deploy
+bun run deploy
 ```
 
 The workflow in [`.github/workflows/docs.yaml`](../../.github/workflows/docs.yaml) builds and checks on every change to
 the inputs. Its deploy step runs only when the repository variable `DOCS_DEPLOY` is `true` and `CLOUDFLARE_API_TOKEN` /
 `CLOUDFLARE_ACCOUNT_ID` are set; set the project's route or custom domain in the Cloudflare dashboard, or add a `routes`
 entry to `wrangler.jsonc`.
+
+For Workers Builds, set the root directory to `apps/docs` so Cloudflare detects Astro and restores
+`node_modules/.astro`. Enable build caching. Workers installs the docs lockfile automatically. Use
+`bun run build:workers` as the build command and `bun run deploy` as the deploy command. The figure cache in Astro's
+cache directory reuses problem figures when their solver, fixture, renderer and toolchain inputs match. TypeDoc source
+links use the latest available commit that changed the published sources or manifest, so a docs edit can reuse the
+existing API assets.
 
 Cloudflare Pages works too: build command `bun run build`, output directory `dist`, root directory `apps/docs`.

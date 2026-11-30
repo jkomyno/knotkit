@@ -311,7 +311,7 @@ const runKeys =
         const modules: Record<string, string> = {}
 
         if (editor !== null && isModified && editorModule !== null) {
-          const compiled = editorModule.compileEditedSnippet(editor.value())
+          const compiled = await editorModule.compileEditedSnippet(editor.value())
 
           modules[guide.entry] = compiled.code
           const reads = compiled.specifiers.map((specifier) =>

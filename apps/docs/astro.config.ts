@@ -1,8 +1,10 @@
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import path from 'node:path'
 
 import starlight from '@astrojs/starlight'
+import zbsearch from '@zbsearch/plugin-starlight'
 import { defineConfig, fontProviders } from 'astro/config'
 import starlightLlmsTxt from 'starlight-llms-txt'
 import starlightSidebarTopics from 'starlight-sidebar-topics'
@@ -27,6 +29,13 @@ function readGenerated<T>(relativePath: string, fallback: T): T {
     return fallback
   }
 }
+
+// Keep source links immutable across docs-only commits so unchanged API pages have identical bytes.
+const sourceRevision = spawnSync(
+  'git',
+  ['log', '-1', '--format=%H', '--', ':(top,glob)packages/*/src/**', ':(top)packages/package.json'],
+  { encoding: 'utf8' },
+).stdout?.trim()
 
 const typeDocEntries = readGenerated<{ stub: string }[]>('typedoc.entries.json', [])
 /**
@@ -114,8 +123,10 @@ export default defineConfig({
         SocialIcons: './src/components/overrides/SocialIcons.astro',
       },
       plugins: [
+        zbsearch(),
         starlightLlmsTxt({
           projectName: 'Knotkit',
+          rawContent: ['reference/**'],
           customSelectors: { all: [`.${twoslashPopupClass}`] },
           description:
             'Knotkit is a zero-dependency ESM TypeScript library of data structures, algorithms, probability distributions, and SciPy-checked statistical tests. Import the module you need from `knotkit/<name>`. Structures come from factories, interchangeable layouts carry a serializable `kind`, and package errors carry documented codes. Constrained values are constructed once at the boundary, as `Probability.make(0.95)` does, and random sources, hashes, orderings, and clocks are arguments to the operations that require them.',
@@ -175,6 +186,7 @@ export default defineConfig({
           sidebar: { label: 'API reference', collapsed: true },
           typeDoc: {
             name: 'Knotkit API reference',
+            ...(sourceRevision && { gitRevision: sourceRevision }),
             entryPointStrategy: 'resolve',
             // `index.md` gives each entrypoint the URL `/reference/<module>/`, which is
             // the address the module pages link to. The plugin default (`readme.md`)

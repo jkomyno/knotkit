@@ -1,0 +1,39 @@
+diff --git a/entryToSimpleMarkdown.ts b/entryToSimpleMarkdown.ts
+--- a/entryToSimpleMarkdown.ts
++++ b/entryToSimpleMarkdown.ts
+@@ -4,6 +4,7 @@
+ import { render, type CollectionEntry } from 'astro:content';
+ import type { RootContent } from 'hast';
+ import { matches, select, selectAll } from 'hast-util-select';
++import micromatch from 'micromatch';
+ import rehypeParse from 'rehype-parse';
+ import rehypeRemark from 'rehype-remark';
+ import remarkGfm from 'remark-gfm';
+@@ -212,7 +213,7 @@
+ 	// Skip processing if the `rawContent` option is enabled.
+ 	// This helps with UI framework components (we don't support renderers for these yet)
+ 	// and speeds up processing for large sites.
+-	if (rawContent) {
++	if (rawContent === true || (Array.isArray(rawContent) && micromatch.isMatch(entry.id, rawContent))) {
+ 		// Return the raw body content directly.
+ 		return entry.body || '';
+ 	}
+diff --git a/types.ts b/types.ts
+--- a/types.ts
++++ b/types.ts
+@@ -204,13 +204,13 @@
+ 	pageSeparator?: string;
+ 
+ 	/**
+-	 * When enabled, returns raw content without processing MDX components.
++	 * When enabled, returns raw content without processing MDX components. An array limits this to matching entry IDs.
+ 	 * This skips the HTML rendering and Markdown conversion pipeline for faster processing.
+ 	 * Useful when you want to preserve the original Markdown content without component processing.
+ 	 *
+ 	 * @default false
+ 	 */
+-	rawContent?: boolean;
++	rawContent?: boolean | string[];
+ 
+ 	/**
+ 	 * CSS-style selectors matching elements that should be removed from the rendered HTML

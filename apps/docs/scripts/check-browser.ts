@@ -187,6 +187,11 @@ async function checkModuleExample(page: Page): Promise<void> {
   await runner.getByRole('button', { name: 'Run', exact: true }).click()
   await runner.locator('[data-run-status][data-state="pass"]').waitFor()
   assert.match(await runner.locator('[data-run-output]').innerText(), /cache\.peek\('b'\)/)
+
+  await runner.getByRole('button', { name: 'Edit', exact: true }).click()
+  await runner.getByRole('textbox').fill("const value: number = 42\nconsole.log('edited value', value)")
+  await runner.getByRole('button', { name: 'Run', exact: true }).click()
+  await runner.locator('[data-run-output]').filter({ hasText: 'edited value 42' }).waitFor()
 }
 
 async function checkHybridDocsDemo(page: Page): Promise<void> {
@@ -252,6 +257,20 @@ async function checkBenchmarkLinks(page: Page): Promise<void> {
   }
 }
 
+async function checkDocsSearch(page: Page): Promise<void> {
+  await page.goto(new URL('/modules/heap/', server.url).href)
+  await page.getByRole('button', { name: /Search \(/ }).click()
+  const dialog = page.getByRole('dialog')
+
+  await dialog.getByRole('combobox').fill('denseIntegerMinPriorityQueue')
+  const result = dialog.getByRole('option').first().locator('a')
+  const pathname = '/reference/knotkit/heap/functions/denseintegerminpriorityqueue/'
+
+  assert.equal(await result.getAttribute('href'), pathname)
+  await result.click()
+  await page.waitForURL(new URL(pathname, server.url).href)
+}
+
 async function checkEffectRateLimitDemo(page: Page): Promise<void> {
   await page.goto(new URL('/guides/effect-rate-limit/', server.url).href)
   const demo = page.locator('[data-effect-rate-limit]')
@@ -287,6 +306,7 @@ try {
       checkGuideDownloads,
       checkModuleExample,
       checkHybridDocsDemo,
+      checkDocsSearch,
       checkEffectRateLimitDemo,
       checkBenchmarkLinks,
     ]) {

@@ -70,6 +70,8 @@ export default defineEcConfig({
       cwd: docsRoot,
       instanceConfigs: { twoslash: { explicitTrigger: true, languages: ['ts', 'tsx'] } },
       twoslashOptions: {
+        // Share the TypeScript language service across examples within this production build.
+        cache: process.env.NODE_ENV === 'production' ? new Map() : true,
         compilerOptions: {
           baseUrl: docsRoot,
           paths,
