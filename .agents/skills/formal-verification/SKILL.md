@@ -15,7 +15,9 @@ is part of Bun CI and root `verify`.
 For deque growth costs, reservoir sampling probabilities, Count-Min frequency guarantees, ordered-map spans and
 positional search, or HNSW search, also run `bun run check:proofs` with Dafny 4.11.0. The
 [symbolic proof record](../../../verification/proofs/README.md) states the cost and randomness assumptions, maps the
-theorems to the implementation, and explains the finite-count and limiting arguments.
+theorems to the implementation, and explains the finite-count and limiting arguments. CI downloads 4.11.0 and checks the
+archive's digest (`.github/workflows/ci.yaml`); `.mise.toml` pins no `dafny`, so confirm `dafny --version` before
+trusting a local run.
 
 ## Coverage record
 
@@ -110,4 +112,6 @@ implementation. When a contract grows, extend its operations, model, theory refe
 New layouts sharing one contract should run the existing replay. Check that the bounds reach the changed branch. In a
 disposable checkout, break that branch in the implementation, run the affected target and retain the failing public
 history. Restore it and run the whole gate. Advance the sync commit only after checking the model against the new
-implementation. Use pstack `/maintain-formal-verification-skill` to reconcile accumulated changes.
+implementation. Use pstack `/maintain-formal-verification-skill` to reconcile accumulated changes. Every package added
+since the recorded revision carries its own row, so that diff now spans the whole newer tree: reconcile it and advance
+the sync commit in the same change, or the next review pays for the same drift again.

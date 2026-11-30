@@ -29,11 +29,17 @@ and a benchmark test reads `name (axis = value, axis = value)`. A regression tes
 
 Sweep a package's layouts by iterating its `__*_LAYOUTS` table rather than listing factories, so a new layout is covered
 the moment it is added. `knotkit/testing` exports that sweep (`layoutRows`), the captured-error probe (`captureError`),
-the JSON round trip (`throughJson`), a draw-counting random source (`scriptedRandomSource`), the benchmark sink, and the
-benchmark registrar (`benchmarkTest(test)`): use them instead of copying a fourth version into the package under test.
+the JSON round trip (`throughJson`), a draw-counting random source (`scriptedRandomSource`), an advanceable clock
+(`scriptedClock`), a synthetic traffic corpus (`arrivalSchedules`), the global replacement (`replaceGlobal`), the
+benchmark sink, and the benchmark registrar (`benchmarkTest(test)`): use them instead of copying a fourth version into
+the package under test.
 
 For a module with a binary format, sweep `wireConformanceRows` against its decoder, so every `knotkit/wire` failure
 reason is asserted with the module's own parse error, and change an artifact's header or sections with `editArtifact`.
 Do not compute an offset from the envelope layout: the test then fails for geometry instead of the reason it names.
 
 Use seeded randomness and report the seed on failure. Treat benchmarks as performance evidence, not correctness tests.
+`knotkit/errors` and `knotkit/testing` ship no benchmark suite, because neither sits on a caller's timed path; their
+capability records carry `"bench": null`. Every other module runs its own suite with
+`bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts` from `packages/<name>`, because the
+workspace `bench` script sweeps all of them and cannot scope one module.

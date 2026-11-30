@@ -19,10 +19,15 @@ source.
 ## Isolation
 
 - Keep fixtures local unless several files share the same stable setup.
-- Restore spies, fake timers, globals, environment variables, temporary files, and other mutable state. `bun:test` has
-  no `vi.stubGlobal`: replace a global with `replaceGlobal(name, value)` from `knotkit/testing` and call the function it
-  returns in `afterEach` or `finally`.
-- Use fake timers (`jest.useFakeTimers`) for delays and scheduling. Never wait for wall-clock time.
+- Restore spies, globals, environment variables, temporary files, and other mutable state. `bun:test` has no
+  `vi.stubGlobal`: replace a global with `replaceGlobal(name, value)` from `knotkit/testing` and call the function it
+  returns in `afterEach` or `finally`, and remove a `mkdtempSync` directory in the same `finally`.
+- Advance time through the injected clock, not through fake timers. Knotkit source never reads the system clock, so a
+  scripted clock drives the seam a caller uses: `scriptedClock(initialReading)` from `knotkit/testing` returns `clock`,
+  `advance`, and `set` over a reading the test owns, and `packages/rate-limit/src/internal/clamped-clock.ts` wraps it
+  the way a package does when it must hold a high-water reading across a backward step. `jest.useFakeTimers` exists
+  under `bun:test` and is the right tool only when the code under test reads a global clock, which no package here does.
+  Never wait for wall-clock time.
 - To load a second copy of a module, bundle it with `Bun.build` and import the output; a fresh import of the same path
   returns the cached module.
 - Prefer dependency injection or `spyOn` over `mock.module`.
@@ -40,4 +45,6 @@ source.
   `benchmark(title, async ({ bench, meta }) => { await bench.compare(bench(name, body), options) })`.
 - Build inputs outside the timed body. Use the task's `beforeEach` option for state a destructive body consumes.
 - Write each body's result into a `benchmarkSink()` so the optimizer keeps the work.
+- Keep a workload's input reproducible: build draws from `scriptedRandomSource` and traffic from `arrivalSchedules`,
+  never from `Math.random`.
 - `.bench.ts` files are not discovered by default; pass them as `./` paths, as the `bench` scripts do.

@@ -22,6 +22,14 @@ Keep changes compatible with Knotkit's strict ESM workspace and public package b
 Use `import type` under `verbatimModuleSyntax`. Prefer named library exports and consume workspace packages through
 declared entrypoints.
 
+Source that several modules share, but that no module exports, lives in `packages/__internal__`, outside every module
+directory. `packages/tsconfig.build.json` compiles it with `types: []`, the runtime-neutral overrides in
+`.oxlintrc.jsonc` lint it beside `packages/*/src`, and the build emits it as a chunk that the importing entrypoints
+reference, so it never becomes a public subpath. Module source reaches it by relative path, which the layer rule allows
+because `packages/__internal__` is not a module. Root scripts and module demos are typechecked only by
+`bun run typecheck:scripts`, which reads `scripts/tsconfig.json` and is what the root `typecheck` ends with; add a file
+there rather than to a package program.
+
 Model variants with discriminated unions, and export the closed enumeration beside each one: a frozen `*_KINDS` array
 and a frozen `__*_LAYOUTS` record from kind to factory. Adding a variant must then fail at every dispatch site rather
 than passing silently, and every sweep that iterates the table covers it without an edit. Keep the export name and the

@@ -13,7 +13,8 @@ Check common causes before weakening an assertion:
 - A test leaks modules, stores, files, globals, environment variables, or timers.
 - A hanging test owns an unresolved promise, open handle, server, timer, or callback.
 - Ordering is flaky because fixtures share mutable state.
-- Integration traffic escaped because the wrong project or boundary mock ran.
+- Integration traffic escaped because the wrong suite ran, or a boundary mock sat outside the path it was meant to
+  cover.
 - A broad snapshot changes with unrelated details.
 
 After repeated failed fixes, decide whether the cause is a product bug, stale assertion, incorrect fixture, or
