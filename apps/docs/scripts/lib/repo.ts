@@ -15,7 +15,7 @@ import { domainOf, type DomainId } from '../../../../scripts/module-domains'
 export const docsRoot = path.resolve(import.meta.dir, '../..')
 export const repoRoot = path.resolve(docsRoot, '../..')
 export const packagesRoot = path.join(repoRoot, 'packages')
-export const problemsRoot = path.join(repoRoot, 'problems')
+const problemsRoot = path.join(repoRoot, 'problems')
 
 const GitHubRoot = 'https://github.com/jkomyno/knotkit/blob/main'
 

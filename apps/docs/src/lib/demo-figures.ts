@@ -9,8 +9,8 @@
  * nothing shifts when it does.
  */
 import style from '../../../../scripts/demos/knotkit.mplstyle?raw'
-import type { Demo, DemoValues, Figure } from '../../../../scripts/demos/types'
-import { renderFigures, type RenderedDemo } from './render-figures'
+import type { Demo, DemoValues } from '../../../../scripts/demos/types'
+import { renderDefaultDemo, renderFigures, type RenderedDemo } from './render-figures'
 
 const loaders = import.meta.glob<{ readonly demo: Demo }>('../../../../packages/*/demo.ts')
 
@@ -18,7 +18,7 @@ function loaderOf(name: string): (() => Promise<{ readonly demo: Demo }>) | unde
   return loaders[`../../../../packages/${name}/demo.ts`]
 }
 
-export async function loadDemo(name: string): Promise<Demo> {
+async function loadDemo(name: string): Promise<Demo> {
   const load = loaderOf(name)
 
   if (load === undefined) {
@@ -28,8 +28,8 @@ export async function loadDemo(name: string): Promise<Demo> {
   return (await load()).demo
 }
 
-export function drawDemoFigures(name: string, figures: readonly Figure[]) {
-  return renderFigures(style, name, figures)
+export async function liveDefaultDemo(name: string) {
+  return renderDefaultDemo(style, name, await loadDemo(name), true)
 }
 
 /** `choice`: an index into `demo.choices`, for demos whose scenarios are fixed presets. */
@@ -43,5 +43,5 @@ export async function renderDemo(name: string, values?: DemoValues, choice?: num
 
   const result = await build(values)
 
-  return { summary: result.summary, figures: drawDemoFigures(name, result.figures) }
+  return { summary: result.summary, figures: renderFigures(style, name, result.figures) }
 }

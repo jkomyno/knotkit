@@ -1,4 +1,5 @@
 import { defineCollection } from 'astro:content'
+import { glob } from 'astro/loaders'
 import { docsLoader } from '@astrojs/starlight/loaders'
 import { docsSchema } from '@astrojs/starlight/schema'
 
@@ -8,5 +9,8 @@ import { docsSchema } from '@astrojs/starlight/schema'
  * as Markdown, so a page outside this collection is a page agents cannot see.
  */
 export const collections = {
+  snippets: defineCollection({
+    loader: glob({ pattern: '*.md', base: './src/data/snippets', generateId: ({ entry }) => entry.slice(0, -3) }),
+  }),
   docs: defineCollection({ loader: docsLoader(), schema: docsSchema() }),
 }

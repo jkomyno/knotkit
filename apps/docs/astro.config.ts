@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import path from 'node:path'
@@ -15,6 +14,7 @@ import { twoslashPopupClass } from './src/lib/code-markup'
 
 import { domains } from '../../scripts/module-domains'
 import type { CatalogProblem } from './scripts/lib/repo'
+import { sourceRevision } from './scripts/lib/source-revision'
 import { repoUrl, siteUrl } from './scripts/lib/site'
 
 /**
@@ -29,13 +29,6 @@ function readGenerated<T>(relativePath: string, fallback: T): T {
     return fallback
   }
 }
-
-// Keep source links immutable across docs-only commits so unchanged API pages have identical bytes.
-const sourceRevision = spawnSync(
-  'git',
-  ['log', '-1', '--format=%H', '--', ':(top,glob)packages/*/src/**', ':(top)packages/package.json'],
-  { encoding: 'utf8' },
-).stdout?.trim()
 
 const typeDocEntries = readGenerated<{ stub: string }[]>('typedoc.entries.json', [])
 /**

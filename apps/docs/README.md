@@ -149,8 +149,13 @@ entry to `wrangler.jsonc`.
 For Workers Builds, set the root directory to `apps/docs` so Cloudflare detects Astro and restores
 `node_modules/.astro`. Enable build caching. Workers installs the docs lockfile automatically. Use
 `bun run build:workers` as the build command and `bun run deploy` as the deploy command. The figure cache in Astro's
-cache directory reuses problem figures when their solver, fixture, renderer and toolchain inputs match. TypeDoc source
-links use the latest available commit that changed the published sources or manifest, so a docs edit can reuse the
-existing API assets.
+cache directory reuses module and problem figures when their solver, fixture, renderer and toolchain inputs match.
+TypeDoc source links use the latest available commit that changed the published sources or manifest, so a docs edit can
+reuse the existing API assets.
+
+The Workers command also saves the completed site in the Astro cache. When the source inputs, toolchain and site
+configuration match, it restores the archive before installing the renderer or generating assets. A changed page reuses
+the pinned renderer and triggers an Astro build, including its Markdown twin, the LLM exports and the search index. Use
+`bun run build` to time rendering with the completed-site cache bypassed.
 
 Cloudflare Pages works too: build command `bun run build`, output directory `dist`, root directory `apps/docs`.

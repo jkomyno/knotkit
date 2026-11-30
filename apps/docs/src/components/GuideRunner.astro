@@ -84,7 +84,7 @@ const runKeys =
     {
       variants.map((variant, index) => (
         <div class="kx-run__variant" data-run-variant={index} hidden={index !== 0}>
-          <GuideCode code={variant.code} />
+          <GuideCode snippet={runKeys[index]} code={variant.code} />
         </div>
       ))
     }

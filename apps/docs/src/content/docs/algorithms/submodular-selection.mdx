@@ -4,7 +4,8 @@ description:
   Use a heap to make greedy selections with fewer gain evaluations, then compare the results with a full scan.
 ---
 
-import { Aside, Code } from '@astrojs/starlight/components'
+import GuideCode from '../../../components/GuideCode.astro'
+import { Aside } from '@astrojs/starlight/components'
 import lazyGreedy from '../../../guides/budgeted-coverage.ts?raw'
 import Complexity from '../../../components/Complexity.astro'
 
@@ -46,7 +47,7 @@ repeat. A candidate with a fresh gain below another candidate's cached bound may
 
 Use `maxBinaryHeap` from `knotkit/heap` to keep the candidate with the highest upper bound at the root.
 
-<Code code={lazyGreedy} lang="ts" title="lazy-greedy.ts" meta="twoslash" />
+<GuideCode snippet="lazy-greedy" code={lazyGreedy} title="lazy-greedy.ts" />
 
 The same snippet runs, with every stated result checked, on the guide
 [Pick the k items that cover the most](/guides/budgeted-coverage/).
