@@ -1,0 +1,174 @@
+---
+import { isTextExport } from '../lib/markdown-path'
+
+const textExport = isTextExport(Astro.url.pathname)
+---
+
+{
+  !textExport && (
+    <section class="kx-demo" aria-label="API rate limiting" data-effect-rate-limit>
+      <div class="setup">
+        <p>3 requests per client in each 5-second window</p>
+        <button type="button" class="kx-button kx-button--small" data-advance disabled>Advance 5 seconds</button>
+      </div>
+      <form class="request-form">
+        <label for="effect-client">Client ID</label>
+        <div class="fields">
+          <input id="effect-client" type="text" value="client-a" required disabled />
+          <button type="submit" class="kx-button kx-button--primary" disabled>Send request</button>
+          <button type="button" class="kx-button" data-burst disabled>Send 5 requests</button>
+        </div>
+      </form>
+      <p class="clock">Clock <output data-clock>0 s</output></p>
+      <p class="feedback" role="status" data-status></p>
+      <table aria-label="Recent HTTP responses">
+        <thead><tr><th scope="col">Time</th><th scope="col">Client</th><th scope="col">HTTP</th><th scope="col">Retry-After</th></tr></thead>
+        <tbody data-log></tbody>
+      </table>
+    </section>
+  )
+}
+
+<script>
+  const demo = document.querySelector('[data-effect-rate-limit]')
+  const form = demo?.querySelector('form')
+  const input = form?.querySelector('input')
+  const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]')
+  const burst = demo?.querySelector<HTMLButtonElement>('[data-burst]')
+  const advance = demo?.querySelector<HTMLButtonElement>('[data-advance]')
+  const clock = demo?.querySelector<HTMLOutputElement>('[data-clock]')
+  const status = demo?.querySelector('[data-status]')
+  const log = demo?.querySelector<HTMLTableSectionElement>('[data-log]')
+
+  if (form && input && submit && burst && advance && clock && status && log) {
+    let now = 0
+    let handler: ReturnType<typeof import('../lib/effect-rate-limit-demo').createRateLimitDemo> | undefined
+    const controls = [input, submit, burst, advance]
+    const disable = (busy: boolean): void => {
+      for (const control of controls) {
+        control.disabled = busy
+      }
+    }
+    const send = async (count: number): Promise<void> => {
+      const client = input.value.trim()
+
+      if (client === '') {
+        input.focus()
+        return
+      }
+
+      disable(true)
+      status.textContent = 'Running the handler…'
+
+      try {
+        handler ??= (await import('../lib/effect-rate-limit-demo')).createRateLimitDemo(() => now)
+
+        const responses = await handler(client, count)
+
+        for (const response of responses) {
+          const row = log.insertRow()
+          const retry = response.headers.get('Retry-After')
+
+          for (const value of [`${now / 1000} s`, client, String(response.status), retry === null ? '—' : `${retry} s`]) {
+            row.insertCell().textContent = value
+          }
+        }
+
+        while (log.rows.length > 12) {
+          log.deleteRow(0)
+        }
+
+        const last = responses.at(-1)
+
+        status.textContent = `${responses.length === 1 ? '1 response' : `${responses.length} responses`}. Last status ${last?.status}.`
+      } catch (error) {
+        console.error(error)
+        status.textContent = 'The request failed unexpectedly. Check the browser console for details.'
+      } finally {
+        disable(false)
+      }
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      void send(1)
+    })
+    burst.addEventListener('click', () => void send(5))
+    advance.addEventListener('click', () => {
+      now += 5_000
+      clock.value = `${now / 1000} s`
+    })
+    disable(false)
+  }
+</script>
+
+<style>
+  .setup,
+  .fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .setup {
+    justify-content: space-between;
+  }
+
+  .setup > *,
+  .fields > * {
+    margin: 0;
+  }
+
+  .setup p,
+  .clock,
+  .feedback {
+    color: var(--kx-muted);
+    font-size: var(--sl-text-sm);
+  }
+
+  .request-form {
+    margin-block: 0.85rem 0;
+  }
+
+  .request-form label {
+    font-weight: 600;
+  }
+
+  .fields {
+    margin-block-start: 0.4rem;
+  }
+
+  .fields input {
+    flex: 1 1 9rem;
+    min-inline-size: 0;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--kx-line-strong);
+    border-radius: var(--kx-radius-sm);
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    font: inherit;
+  }
+
+  .clock,
+  .feedback {
+    margin-block: 0.65rem 0;
+  }
+
+  .feedback:empty {
+    margin: 0;
+  }
+
+  table {
+    display: table;
+    inline-size: 100%;
+    table-layout: fixed;
+    margin-block: 0.75rem 0;
+    font-size: var(--sl-text-sm);
+  }
+
+  :is(th, tbody :global(td)) {
+    padding: 0.4rem 0.25rem;
+    overflow-wrap: anywhere;
+  }
+</style>

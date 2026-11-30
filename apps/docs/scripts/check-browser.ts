@@ -189,6 +189,36 @@ async function checkModuleExample(page: Page): Promise<void> {
   assert.match(await runner.locator('[data-run-output]').innerText(), /cache\.peek\('b'\)/)
 }
 
+async function checkHybridDocsDemo(page: Page): Promise<void> {
+  await page.goto(new URL('/guides/hybrid-docs-search/', server.url).href)
+  const demo = page.locator('[data-hybrid-docs]')
+  const query = demo.getByRole('searchbox', { name: /Search Knotkit/ })
+  const keyword = demo.locator('[data-search-method="keyword"]')
+  const semantic = demo.locator('[data-search-method="semantic"]')
+  const hybrid = demo.locator('[data-search-method="hybrid"]')
+
+  assert.equal(await keyword.getByRole('link').first().getAttribute('href'), '/modules/graph/')
+  await demo.getByRole('button', { name: 'Customer quotas' }).click()
+  await keyword.getByText('No keyword matches.').waitFor()
+  assert.equal(await keyword.getByRole('link').count(), 0)
+  assert.equal(await semantic.getByRole('link').first().getAttribute('href'), '/modules/rate-limit/')
+  assert.equal(await hybrid.getByRole('link').first().getAttribute('href'), '/modules/rate-limit/')
+
+  await demo.getByRole('button', { name: 'Sample a stream' }).click()
+  assert.equal(await keyword.getByRole('link').first().getAttribute('href'), '/modules/sampling/')
+  assert.equal(await hybrid.getByRole('link').first().getAttribute('href'), '/modules/sampling/')
+
+  await page.context().route('https://huggingface.co/**', (route) => route.abort())
+  await query.fill('leastRecentlyUsedCache')
+  await query.press('Enter')
+  assert.equal(await keyword.getByRole('link').first().getAttribute('href'), '/modules/cache/')
+  await demo.getByRole('status').filter({ hasText: 'Semantic search is unavailable.' }).waitFor()
+  assert.equal(await hybrid.getByRole('link').count(), 0)
+
+  await demo.getByRole('button', { name: 'Customer quotas' }).click()
+  assert.equal(await hybrid.getByRole('link').first().getAttribute('href'), '/modules/rate-limit/')
+}
+
 async function checkBenchmarkLinks(page: Page): Promise<void> {
   await page.goto(server.url.href)
   const links = await page
@@ -222,6 +252,30 @@ async function checkBenchmarkLinks(page: Page): Promise<void> {
   }
 }
 
+async function checkEffectRateLimitDemo(page: Page): Promise<void> {
+  await page.goto(new URL('/guides/effect-rate-limit/', server.url).href)
+  const demo = page.locator('[data-effect-rate-limit]')
+  const client = demo.getByRole('textbox', { name: 'Client ID' })
+  const result = demo.getByRole('status')
+  const responses = demo.locator('tbody tr td:nth-child(3)')
+
+  await demo.getByRole('button', { name: 'Send 5 requests' }).click()
+  await result.filter({ hasText: '5 responses. Last status 429.' }).waitFor()
+  assert.deepEqual(await responses.allTextContents(), ['200', '200', '200', '429', '429'])
+  assert.equal(await demo.locator('tbody tr').last().locator('td').last().textContent(), '5 s')
+
+  await client.fill('another-client')
+  await client.press('Enter')
+  await demo.locator('tbody tr').nth(5).waitFor()
+  assert.equal(await responses.last().textContent(), '200')
+
+  await client.fill('client-a')
+  await demo.getByRole('button', { name: 'Advance 5 seconds' }).click()
+  await demo.getByRole('button', { name: 'Send request' }).click()
+  await demo.locator('tbody tr').nth(6).waitFor()
+  assert.equal(await responses.last().textContent(), '200')
+}
+
 try {
   const browser = await chromium.launch()
 
@@ -232,6 +286,8 @@ try {
       checkAgentRoutes,
       checkGuideDownloads,
       checkModuleExample,
+      checkHybridDocsDemo,
+      checkEffectRateLimitDemo,
       checkBenchmarkLinks,
     ]) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })

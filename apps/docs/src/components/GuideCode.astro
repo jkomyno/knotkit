@@ -1,0 +1,19 @@
+---
+import { Code } from '@astrojs/starlight/components'
+import { isTextExport } from '../lib/markdown-path'
+
+interface Props {
+  readonly code: string
+  readonly title?: string
+}
+
+const { code, title } = Astro.props
+---
+
+{
+  isTextExport(Astro.url.pathname) ? (
+    <pre><code class="language-ts">{code.trimEnd()}</code></pre>
+  ) : (
+    <Code code={code} lang="ts" meta="twoslash" title={title} />
+  )
+}

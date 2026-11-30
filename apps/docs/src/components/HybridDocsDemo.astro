@@ -1,0 +1,313 @@
+---
+import { compareQuery, documentCount, queries, resultCount, searchMethods } from '../lib/hybrid-docs-demo'
+import { isTextExport } from '../lib/markdown-path'
+
+const query = queries[0]
+const { rankings } = compareQuery(query.text)
+const textExport = isTextExport(Astro.url.pathname)
+---
+
+<div class="kx-demo" data-hybrid-docs>
+  {!textExport && (
+    <>
+      <form class="query-form" role="search">
+        <label for="hybrid-docs-query">Search Knotkit’s docs</label>
+        <div class="query-row">
+          <input id="hybrid-docs-query" type="search" value={query.text} placeholder="Describe what you need" required disabled />
+          <button type="submit" class="kx-button kx-button--primary" disabled>Search</button>
+        </div>
+      </form>
+      <div class="examples">
+        <span>Try</span>
+        {queries.map(({ label, text }) => (
+          <button type="button" class="kx-button kx-button--small" data-example={text} disabled>{label}</button>
+        ))}
+      </div>
+      <p class="search-status" data-search-status role="status"></p>
+    </>
+  )}
+
+  {textExport && <p><code>{query.text}</code></p>}
+  <p class="search-target" data-example-target>
+    Looking for <a data-target href={`/modules/${query.target}/`}>knotkit/{query.target}</a>
+  </p>
+  <div class="search-results">
+    {searchMethods.map((method, index) => (
+      <section data-search-method={method.id}>
+        <h2>{method.name}</h2>
+        <p class="method">{method.description}</p>
+        {(!textExport || rankings[index].length === 0) && (
+          <p data-empty hidden={rankings[index].length > 0}>{method.id === 'keyword' ? 'No keyword matches.' : ''}</p>
+        )}
+        <ol>
+          {Array.from({ length: textExport ? rankings[index].length : resultCount }, (_, rank) => {
+            const name = rankings[index][rank]
+            return (
+              <li hidden={name === undefined}>
+                <a href={name === undefined ? undefined : `/modules/${name}/`} data-match={name === query.target}>
+                  {name}
+                </a>
+              </li>
+            )
+          })}
+        </ol>
+      </section>
+    ))}
+  </div>
+  <p class="search-corpus">Showing up to {resultCount} results from {documentCount} module summaries.</p>
+</div>
+
+<script>
+  import { compareQuery } from '../lib/hybrid-docs-demo'
+  import type { QueryRequest, QueryResponse } from '../scripts/hybrid-query-worker'
+
+  const demo = document.querySelector('[data-hybrid-docs]')
+  const form = demo?.querySelector('form')
+  const input = form?.querySelector('input')
+  const status = demo?.querySelector('[data-search-status]')
+  const exampleTarget = demo?.querySelector<HTMLElement>('[data-example-target]')
+  const target = demo?.querySelector<HTMLAnchorElement>('[data-target]')
+
+  if (demo && form && input && status && exampleTarget && target) {
+    const columns = Array.from(demo.querySelectorAll('[data-search-method]'), (column) => ({
+      empty: column.querySelector<HTMLElement>('[data-empty]'),
+      links: column.querySelectorAll<HTMLAnchorElement>('ol a'),
+    }))
+
+    let worker: Worker | undefined
+    let selected: QueryRequest = { id: 0, text: input.value }
+    let ready = false
+
+    const show = (result: ReturnType<typeof compareQuery>): void => {
+      const { example, rankings } = result
+
+      exampleTarget.hidden = example === undefined
+
+      if (example !== undefined) {
+        target.textContent = `knotkit/${example.target}`
+        target.href = `/modules/${example.target}/`
+      }
+
+      for (const [index, { empty, links }] of columns.entries()) {
+        const names = rankings[index]
+
+        if (empty) {
+          empty.hidden = names.length > 0
+        }
+
+        for (const [rank, link] of links.entries()) {
+          const name = names[rank]
+          const row = link.closest('li')
+
+          if (row) {
+            row.hidden = name === undefined
+          }
+
+          link.textContent = name ?? ''
+          link.setAttribute('data-match', String(name !== undefined && name === example?.target))
+
+          if (name === undefined) {
+            link.removeAttribute('href')
+          } else {
+            link.href = `/modules/${name}/`
+          }
+        }
+      }
+    }
+    const showModelError = (): void => {
+      status.textContent = 'Semantic search is unavailable. Keyword results are shown. Search again to retry.'
+    }
+    const createWorker = (): Worker => {
+      const instance = new Worker(new URL('../scripts/hybrid-query-worker.ts', import.meta.url), { type: 'module' })
+
+      instance.addEventListener('message', ({ data }: MessageEvent<QueryResponse>) => {
+        if (data.kind === 'result') {
+          ready = true
+        }
+
+        if (data.id !== selected.id) {
+          return
+        }
+
+        if (data.kind === 'result') {
+          show(compareQuery(selected.text, data.embedding))
+          status.textContent = 'Search complete.'
+        } else {
+          showModelError()
+        }
+      })
+      instance.addEventListener('error', () => {
+        instance.terminate()
+        worker = undefined
+        ready = false
+
+        if (!compareQuery(selected.text).rankedSemantically) {
+          showModelError()
+        }
+      })
+
+      return instance
+    }
+    const searchFor = (value: string): void => {
+      const text = value.trim()
+
+      if (text === '') {
+        input.focus()
+        return
+      }
+
+      selected = { id: selected.id + 1, text }
+      const result = compareQuery(text)
+
+      show(result)
+      status.textContent = ''
+
+      if (!result.rankedSemantically) {
+        status.textContent = ready ? 'Encoding your query…' : 'Loading the embedding model for your first custom query…'
+
+        try {
+          worker ??= createWorker()
+          // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a Worker's postMessage has no target origin
+          worker.postMessage(selected)
+        } catch {
+          showModelError()
+        }
+      }
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      searchFor(input.value)
+    })
+
+    for (const example of demo.querySelectorAll<HTMLButtonElement>('[data-example]')) {
+      example.addEventListener('click', () => {
+        input.value = example.dataset['example'] ?? ''
+        searchFor(input.value)
+      })
+      example.disabled = false
+    }
+
+    input.disabled = false
+    const submit = form.querySelector('button')
+
+    if (submit) {
+      submit.disabled = false
+    }
+  }
+</script>
+
+<style>
+  .query-form label {
+    font-weight: 600;
+  }
+
+  .query-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 0.5rem;
+    margin-block-start: 0.45rem;
+  }
+
+  .query-row input {
+    min-inline-size: 0;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--kx-line-strong);
+    border-radius: var(--kx-radius-sm);
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    font: inherit;
+  }
+
+  .query-row > *,
+  .examples > * {
+    margin: 0;
+  }
+
+  .examples {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.5rem;
+    margin-block: 0.65rem 0.85rem;
+  }
+
+  .examples span {
+    color: var(--kx-muted);
+    font-size: var(--sl-text-sm);
+  }
+
+  .search-status,
+  .search-target,
+  .search-corpus,
+  .method,
+  [data-empty] {
+    color: var(--kx-muted);
+    font-size: var(--sl-text-sm);
+  }
+
+  .search-target {
+    margin-block: 0;
+  }
+
+  .search-status {
+    margin-block: 0 0.45rem;
+  }
+
+  .search-status:empty {
+    margin: 0;
+  }
+
+  .search-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(11.25rem, 100%), 1fr));
+    gap: 1rem;
+    margin-block: 1rem 0;
+  }
+
+  .search-results section {
+    margin-block: 0;
+    min-inline-size: 0;
+    padding-block-start: 0.65rem;
+    border-block-start: 1px solid var(--kx-line-strong);
+  }
+
+  .search-results h2 {
+    margin: 0;
+    color: var(--sl-color-text);
+    font-size: var(--sl-text-base);
+  }
+
+  .search-results .method {
+    margin-block: 0.15rem 0.5rem;
+  }
+
+  .search-results ol {
+    margin: 0;
+    padding-inline-start: 1.3rem;
+  }
+
+  .search-results li {
+    margin-block: 0.25rem 0;
+    font-size: var(--sl-text-sm);
+  }
+
+  .search-results li::marker {
+    color: var(--kx-muted);
+  }
+
+  .search-results li a {
+    overflow-wrap: anywhere;
+    font-family: var(--sl-font-mono);
+    text-underline-offset: 0.2em;
+  }
+
+  .search-results a[data-match='true'] {
+    font-weight: 650;
+  }
+
+  .search-corpus {
+    margin-block: 0.85rem 0;
+  }
+</style>

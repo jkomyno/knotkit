@@ -22,7 +22,7 @@ import path from 'node:path'
 import { parse } from 'acorn'
 import { preProcessFile } from 'typescript'
 
-import { guideVariants, guides, variantFile, variantRunKey } from '../../src/guides/catalog'
+import { guideVariants, runnerGuides, variantFile, variantRunKey } from '../../src/guides/catalog'
 import { runnable, runnableModule } from '../../src/guides/runnable'
 import { docsRoot, repoRoot, type CatalogModule } from './repo'
 
@@ -147,7 +147,7 @@ export async function buildRunnableAssets(
   const assets: RunnableAsset[] = []
   const specifiers = new Set<string>()
 
-  for (const guide of guides) {
+  for (const guide of runnerGuides) {
     for (const variant of guideVariants) {
       const snippet = readFileSync(path.join(docsRoot, 'src/guides', variantFile(guide.slug, variant)), 'utf8')
       const key = variantRunKey(guide.slug, variant)

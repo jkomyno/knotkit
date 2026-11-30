@@ -1,5 +1,5 @@
 /**
- * The guides: one task each, one runnable snippet each. This list is the one
+ * The guides: one task and a checked example each. This list is the one
  * taxonomy for the guides index, the sidebar, and the generated pages.
  */
 export interface Guide {
@@ -13,6 +13,8 @@ export interface Guide {
   readonly note: string
   /** Modules the snippet imports; the first one is linked as the reference. */
   readonly modules: readonly string[]
+  /** An Astro demo that runs the example on the page. Omit for the editable guide runner. */
+  readonly component?: string
 }
 
 export interface GuideGroup {
@@ -21,6 +23,51 @@ export interface GuideGroup {
 }
 
 export const guideGroups: readonly GuideGroup[] = [
+  {
+    label: 'Integrations',
+    guides: [
+      {
+        slug: 'hybrid-docs-search',
+        title: 'Build hybrid search for your docs',
+        lead: 'Search Knotkit’s module docs by API name or by describing what you need.',
+        note: `## Try your own query
+
+Type a task you’re working on or a function name, then press **Search**. Compare the results under **Keyword**, **Semantic**, and **Hybrid**. Keyword results appear while a worker loads the embedding model for the first custom query. The worker encodes your text in your browser and reuses the model for later searches.
+
+Use **API name** to find \`compressedSparseRowGraph\`. Try **Customer quotas** to find the rate-limit module by meaning. **Sample a stream** shows a query where both methods put the same module first.
+
+## Run the TypeScript
+
+Knotkit builds the keyword index once. NumPyTS multiplies the document matrix by the query vector to score every document. With unit-length embeddings, the dot product is cosine similarity. [Reciprocal rank fusion](https://cormack.uwaterloo.ca/cormack/cormacksigir09-rrf.pdf) combines the first ten hits from each method. A document gets more credit for appearing higher in either list.
+
+Use [Knotkit from source](/getting-started/#install-from-source) and install \`numpy-ts@1.8.0\`. Pass documents and query vectors produced by the same embedding model.
+
+The demo bundles [BGE-small embeddings](https://huggingface.co/BAAI/bge-small-en-v1.5) for the module summaries and example queries. The first custom search downloads the 34 MB model and the WebAssembly runtime. The fixture generator at \`apps/docs/scripts/embed-hybrid-search.py\` records the model revision and reads the module summaries and API names from the capability catalog.`,
+        modules: ['term-index'],
+        component: 'HybridDocsDemo',
+      },
+      {
+        slug: 'effect-rate-limit',
+        title: 'Rate-limit an Effect endpoint',
+        lead: 'Give each API client a request budget and return HTTP 429 with a retry time.',
+        note: `## Try a burst
+
+1. Click **Send 5 requests** at time zero. The first three return \`200\`. The next two return \`429\` with \`Retry-After: 5\`.
+2. Enter another client ID and click **Send request**. That client still has its own budget.
+3. Return to the first client, click **Advance 5 seconds**, and send again. The demo uses a manual clock so you can try a new window immediately.
+
+## Run the TypeScript
+
+Use [Knotkit from source](/getting-started/#install-from-source) and install \`effect@4.1.7\`. Call \`rateLimitedHandler(handle)\` once at startup. Pass the returned handler an authenticated client ID for each request.
+
+The admission check takes one unit when the Effect runs. A rejection enters the [typed error channel](https://effect.website/docs/v4/error-management/expected-errors). At the HTTP boundary, \`Effect.matchEffect\` calls your handler for accepted requests and turns quota denials into [HTTP 429](https://www.rfc-editor.org/rfc/rfc6585.html#section-4). Round Knotkit's millisecond delay up to whole seconds for [Retry-After](https://www.rfc-editor.org/rfc/rfc9110.html#name-retry-after). Errors from your handler still reach its caller.
+
+The table is bounded and lives in one process. When all slots are busy, a new client receives \`503\`. A quota shared across service replicas needs shared state. See [the rate-limit module](/modules/rate-limit/) for other meter choices.`,
+        modules: ['rate-limit'],
+        component: 'EffectRateLimitDemo',
+      },
+    ],
+  },
   {
     label: 'Queues and ordering',
     guides: [
@@ -135,9 +182,10 @@ export const guideGroups: readonly GuideGroup[] = [
 ]
 
 export const guides: readonly Guide[] = guideGroups.flatMap((group) => group.guides)
+export const runnerGuides: readonly Guide[] = guides.filter(({ component }) => component === undefined)
 
 /**
- * Every guide ships two inputs for the same task. The first is short enough to
+ * Each editable guide ships two inputs for the same task. The first is short enough to
  * read in one screen and shows the call the task needs. The second keeps the
  * call and feeds it thousands of seeded items, so the reader can see the same
  * code hold at a size they would actually meet.

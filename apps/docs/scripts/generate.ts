@@ -244,6 +244,29 @@ Results come from one machine. Expect different absolute numbers on yours.
 function guidePage(guide: Guide): string {
   const [primary] = guide.modules
   const related = guide.modules.map((name) => `[\`knotkit/${name}\`](/modules/${name}/)`).join(' · ')
+
+  if (guide.component !== undefined) {
+    return `---
+title: ${JSON.stringify(guide.title)}
+description: ${JSON.stringify(plainText(guide.lead))}
+---
+
+${generatedBanner('src/guides/catalog.ts')}
+
+import GuideCode from '../../../components/GuideCode.astro'
+import Demo from '../../../components/${guide.component}.astro'
+import example from '../../../guides/${guide.slug}.ts?raw'
+
+<Demo />
+
+${guide.note}
+
+<GuideCode code={example} title="${guide.slug}.ts" />
+
+**Modules:** ${related} · [API reference](/reference/knotkit/${primary}/)
+`
+  }
+
   const imports = guideVariants
     .map((variant, index) => `import variant${index} from '../../../guides/${variantFile(guide.slug, variant)}?raw'`)
     .join('\n')

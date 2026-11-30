@@ -17,10 +17,9 @@ function typeScriptFences(page: string): string[] {
   return Array.from(page.matchAll(/^```ts\n([\s\S]*?)\n```$/gm), (match) => match[1])
 }
 
-for (const { slug, title } of guides) {
-  const sources = guideVariants.map((variant) =>
-    readFileSync(path.join(docsRoot, 'src/guides', variantFile(slug, variant)), 'utf8').trimEnd(),
-  )
+for (const { slug, title, component } of guides) {
+  const files = component === undefined ? guideVariants.map((variant) => variantFile(slug, variant)) : [`${slug}.ts`]
+  const sources = files.map((file) => readFileSync(path.join(docsRoot, 'src/guides', file), 'utf8').trimEnd())
   const twin = `guides/${slug}.md`
   const page = readFileSync(path.join(dist, twin), 'utf8')
 
