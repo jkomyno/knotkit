@@ -31,8 +31,8 @@ or heapify. Read-only lookups use prebuilt structures. The [recorded timings](./
 milliseconds for every row. These are local microbenchmarks. Results depend on the runtime, machine, and input
 distribution.
 
-The scalar sketch chart uses the [published Bun evaluation](../evaluations/scalar-sketch/0.1.0/246f1e933746/report.md).
-Regenerate it with the pinned Bun or render the [recorded samples](./sketch-results.json) with the same plotting script.
+The scalar sketch chart comes from `bun run evaluate`, whose capture stays local; `bun run evaluate:report` renders it
+again. Render the [recorded samples](./sketch-results.json) with the same plotting script instead of re-measuring.
 
 ```bash
 mise exec -- python3 -B scripts/benchmarks/sketches.py
@@ -63,10 +63,9 @@ overhead. Native operations can win, as the direct array reads in the ordered ma
   `Map`, lru-cache, or a typed-array graph.
 - **Scalar sketches:** bloom-filters, compared only when both meet the same accuracy target.
 
-For caller workloads, the [Algorithm audit](../evaluations/interface-tax/0.1.0/c379140dadb0/report.md#algorithm-audit)
-marks each panel `yes` or `no` for same algorithm. It records Dijkstra, Prim, Kruskal, and the sliding-window-minimum
-deque as the same algorithm as their handwritten baselines. It records the sliding-window-minimum comparison against
-rescanning on expiry and the frequency-table median as different algorithms.
+For caller workloads, `bun run bench:tax` audits each panel as `yes` or `no` for same algorithm. It records Dijkstra,
+Prim, Kruskal, and the sliding-window-minimum deque as the same algorithm as their handwritten baselines. It records the
+sliding-window-minimum comparison against rescanning on expiry and the frequency-table median as different algorithms.
 
 ## Deque
 
@@ -171,12 +170,12 @@ lines show the range across batches. The HyperLogLog string baseline exceeded th
 
 ## Interface tax
 
-The [audited caller-workload run](../evaluations/interface-tax/0.1.0/c379140dadb0/report.md) compares public Knotkit
-subpaths with handwritten JavaScript on road routing, sliding-window minimum and median, and minimum spanning trees. Its
-[Algorithm audit](../evaluations/interface-tax/0.1.0/c379140dadb0/report.md#algorithm-audit) table records, per panel,
-the baseline algorithm, the Knotkit algorithm, and whether they are the same. It reports build and query separately and
-shows the retained p50 ranges, capability exclusions, and rerun agreement. The run uses native Node.js modules with the
-public `@knotkit/source` export condition. The loader transpiles TypeScript before timing.
+The interface-tax run compares public Knotkit subpaths with handwritten JavaScript on road routing, sliding-window
+minimum and median, and minimum spanning trees. It records, per panel, the baseline algorithm, the Knotkit algorithm,
+and whether they are the same, reports build and query separately, and shows the retained p50 ranges, capability
+exclusions, and rerun agreement. The run uses native Node.js modules with the public `@knotkit/source` export condition.
+The loader transpiles TypeScript before timing. Its capture is local data: the commands below write under the gitignored
+`evidence/evaluations/`, so read the run you just made rather than a committed report.
 
 ```bash
 bun run bench:tax --output /tmp/knotkit-tax-first

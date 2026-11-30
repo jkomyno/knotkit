@@ -154,7 +154,11 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
   hot path, so a suite would measure the harness rather than a structure. Every other record points at
   `packages/<name>/__tests__/bench`, which the check resolves as a real directory.
 
-### Published evaluations
+### Evaluations
+
+An evaluation capture is local data. `bun run evaluate` and `bun run bench:tax` write under `evidence/evaluations/`,
+which Git ignores, so a record cites one only after its `claims.json` is committed: the check rejects an artifact Git
+does not track. Every record currently carries `"evaluations": null`.
 
 `evidence.evaluations` is `null` or an object with these required fields.
 
@@ -212,14 +216,15 @@ samples and bundling.
 
 Regenerate the scalar-sketch record from a verified snapshot with
 `bun scripts/capabilities.mjs publish-evaluation evidence/evaluations/scalar-sketch/<version>/<revision>/claims.json`,
-then run `bun --bun run capabilities:build`. The publisher reads measurements from `claims.json` and provenance and
-scope from `manifest.json`. When a record already names a revision, the publisher requires that revision unless the
-caller passes `--replace-revision` to publish a new verified snapshot. An optional revision after that flag must match
-the artifact's revision. The checker compares every family and runtime row with its claim and checks the revision,
-scope, and provenance against the manifest. The report and raw records retain per-case results and the manifest records
-their digests. Model-derived claims use the term _estimate_ and state the model's scope wherever they are documented.
-`evaluations` names published evidence. The [solver vocabulary](./vocabulary.md#submodular-maximization-vocabulary) uses
-`oracleCalls` for the number of marginal-gain computations.
+then run `bun --bun run capabilities:build`, and commit that artifact with the record. The publisher reads measurements
+from `claims.json` and provenance and scope from `manifest.json`. When a record already names a revision, the publisher
+requires that revision unless the caller passes `--replace-revision` to publish a new verified snapshot. An optional
+revision after that flag must match the artifact's revision. The checker compares every family and runtime row with its
+claim and checks the revision, scope, and provenance against the manifest. The report and raw records retain per-case
+results and the manifest records their digests. Model-derived claims use the term _estimate_ and state the model's scope
+wherever they are documented. `evaluations` names published evidence. The
+[solver vocabulary](./vocabulary.md#submodular-maximization-vocabulary) uses `oracleCalls` for the number of
+marginal-gain computations.
 
 ## Relationship to other artifacts
 

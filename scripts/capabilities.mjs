@@ -755,6 +755,19 @@ async function validateEvaluationAgreement(record, label) {
     return
   }
 
+  // Evaluation captures are local data, so a cited artifact is readable only once it is committed.
+  const tracked = Bun.spawnSync({
+    cmd: ['git', 'ls-files', '--error-unmatch', '--', artifact],
+    cwd: repositoryRoot,
+    stdout: 'ignore',
+    stderr: 'ignore',
+  })
+
+  if (tracked.exitCode !== 0) {
+    problem(`${label}: ${artifact} is not tracked by Git, so the record cites evidence no reader can open`)
+    return
+  }
+
   let expected
 
   try {

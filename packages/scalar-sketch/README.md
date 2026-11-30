@@ -369,8 +369,8 @@ results were 0.2686% (11 of 4,096) and 0.0977% false positives for Bloom (131,07
 5.21% and 1.28% relative error for HyperLogLog (32 estimates per kind, 12% target), zero normalized overestimate for
 Count-Min in both cases (1,024 queries per kind, 2% target), and 14.84 and 2.34 percentage points of absolute Jaccard
 error for MinHash (19/128 and 3/128, 96 draws per kind at exact Jaccard ratios 0.25, 0.5, and 0.75, 18-point target),
-all measured on this workload and environment without a correctness guarantee.
-[Evaluation report](../../evidence/evaluations/scalar-sketch/0.1.0/6ab76f17031f/report.md)
+all measured on this workload and environment without a correctness guarantee. `bun run evaluate` produced that capture
+and writes to the gitignored `evidence/evaluations/`, so re-run it rather than reading a committed report.
 
 HyperLogLog keeps one byte per register, `2 ** precision` of them; the digest's top `precision` bits index a register
 that holds the maximum leading-zero rank of the remaining bits. Estimation applies Otmar Ertl's improved raw estimator
