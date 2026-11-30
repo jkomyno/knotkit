@@ -1,7 +1,9 @@
 import { compareBytes, encodeKeyTuple } from 'knotkit/key-encoding'
-import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { expect, test } from 'bun:test'
 import { SORTED_BLOCK_KINDS, __SORTED_BLOCK_LAYOUTS, type SortedBlock, type SortedBlockEntry } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const ENTRIES = 10_000
 const PROBES = 1_000
@@ -63,7 +65,7 @@ function blocks(): (readonly [label: string, block: SortedBlock])[] {
   )
 }
 
-test(`restartPointSortedBlock build (entries = ${ENTRIES.toLocaleString()})`, async ({ bench }) => {
+benchmark(`restartPointSortedBlock build (entries = ${ENTRIES.toLocaleString()})`, async ({ bench }) => {
   await bench.compare(
     ...SORTED_BLOCK_KINDS.flatMap((kind) =>
       RESTART_INTERVALS.map((restartInterval) =>
@@ -79,43 +81,43 @@ test(`restartPointSortedBlock build (entries = ${ENTRIES.toLocaleString()})`, as
   )
 })
 
-test(`get (entries = ${ENTRIES.toLocaleString()}, probes = ${PROBES.toLocaleString()}, hit ratio = 0.5)`, async ({
-  bench,
-  expect,
-}) => {
-  const built = blocks()
-  const expectedHits = probes.filter((probe) => arrayGet(entries, probe) !== undefined).length
+benchmark(
+  `get (entries = ${ENTRIES.toLocaleString()}, probes = ${PROBES.toLocaleString()}, hit ratio = 0.5)`,
+  async ({ bench }) => {
+    const built = blocks()
+    const expectedHits = probes.filter((probe) => arrayGet(entries, probe) !== undefined).length
 
-  for (const [label, block] of built) {
-    expect(probes.filter((probe) => block.get(probe) !== undefined).length, label).toBe(expectedHits)
-  }
+    for (const [label, block] of built) {
+      expect(probes.filter((probe) => block.get(probe) !== undefined).length, label).toBe(expectedHits)
+    }
 
-  await bench.compare(
-    ...built.map(([label, block]) =>
-      bench(label, () => {
+    await bench.compare(
+      ...built.map(([label, block]) =>
+        bench(label, () => {
+          let bytes = 0
+
+          for (const probe of probes) {
+            bytes += block.get(probe)?.byteLength ?? 0
+          }
+
+          sink[0] = bytes
+        }),
+      ),
+      bench('sorted array of pairs, binary search', () => {
         let bytes = 0
 
         for (const probe of probes) {
-          bytes += block.get(probe)?.byteLength ?? 0
+          bytes += arrayGet(entries, probe)?.byteLength ?? 0
         }
 
         sink[0] = bytes
       }),
-    ),
-    bench('sorted array of pairs, binary search', () => {
-      let bytes = 0
+      benchOptions,
+    )
+  },
+)
 
-      for (const probe of probes) {
-        bytes += arrayGet(entries, probe)?.byteLength ?? 0
-      }
-
-      sink[0] = bytes
-    }),
-    benchOptions,
-  )
-})
-
-test(`entries full scan (entries = ${ENTRIES.toLocaleString()})`, async ({ bench }) => {
+benchmark(`entries full scan (entries = ${ENTRIES.toLocaleString()})`, async ({ bench }) => {
   await bench.compare(
     ...blocks().map(([label, block]) =>
       bench(label, () => {

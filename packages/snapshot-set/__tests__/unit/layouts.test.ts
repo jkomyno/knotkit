@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { WIRE_FAILURE_CODES, serializeEnvelope, stringCodec } from 'knotkit/wire'
 import { SNAPSHOT_SET_KINDS, __SNAPSHOT_SET_LAYOUTS, SNAPSHOT_SET_PARSE_ERROR_CODES, snapshotSet } from '../../src'
 import { deserializeSnapshotSet, serializeSnapshotSet, serializeSnapshotSetJson } from '../../src/wire'
@@ -14,7 +14,7 @@ describe('SNAPSHOT_SET_KINDS', () => {
 describe('__SNAPSHOT_SET_LAYOUTS', () => {
   it('is frozen and covers every declared kind', () => {
     expect(Object.isFrozen(__SNAPSHOT_SET_LAYOUTS)).toBe(true)
-    expect(Object.keys(__SNAPSHOT_SET_LAYOUTS)).toEqual(SNAPSHOT_SET_KINDS)
+    expect(Object.keys(__SNAPSHOT_SET_LAYOUTS)).toEqual<unknown>(SNAPSHOT_SET_KINDS)
     expect(__SNAPSHOT_SET_LAYOUTS['version-chain'](['a']).kind).toBe('version-chain')
   })
 })
@@ -32,7 +32,7 @@ describe('binary layout enrollment', () => {
       const restored = deserializeSnapshotSet(bytes, { codec: stringCodec })
       const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
-      expect(restored.kind).toBe(kind)
+      expect(restored.kind).toBe<unknown>(kind)
       expect(serializeSnapshotSetJson(restored)).toEqual(serializeSnapshotSetJson(source))
       expect(bytes).toEqual(withCurrentProducerVersion(fixture))
     },

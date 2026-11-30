@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { compressedSparseRowGraph, GRAPH_KINDS, type GraphEdges } from 'knotkit/graph'
 import { layoutRows } from 'knotkit/testing'
 import {

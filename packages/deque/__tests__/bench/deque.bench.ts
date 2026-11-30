@@ -1,7 +1,10 @@
 import Denque from 'denque'
-import { benchmarkSink } from 'knotkit/testing'
-import { assert, test, type TestContext } from 'vitest'
+import { benchmarkSink, benchmarkTest, type Bench } from 'knotkit/testing'
+import { test } from 'bun:test'
+import assert from 'node:assert/strict'
 import { DEQUE_KINDS, __DEQUE_LAYOUTS } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 
@@ -14,7 +17,7 @@ const BENCH_OPTIONS = {
 
 const QUADRATIC_BASELINE_OPTIONS = { ...BENCH_OPTIONS, iterations: 10, warmupIterations: 1 } as const
 
-function checkedBench(bench: TestContext['bench'], name: string, expected: number, run: () => number) {
+function checkedBench(bench: Bench, name: string, expected: number, run: () => number) {
   assert.strictEqual(run(), expected, name)
   return bench(name, () => {
     sink[0] = run()
@@ -62,7 +65,7 @@ for (const length of [1_000, 100_000]) {
   const values = integers(length)
   const expected = values.reduce(appendChecksum, 0)
 
-  test(`first-in first-out stream (N = ${length.toLocaleString()})`, async ({ bench }) => {
+  benchmark(`first-in first-out stream (N = ${length.toLocaleString()})`, async ({ bench }) => {
     await bench.compare(
       ...DEQUE_KINDS.map((kind) =>
         checkedBench(bench, kind, expected, () => {
@@ -139,25 +142,44 @@ function arraySlidingWindow(): number {
   return checksum
 }
 
-test(`sliding-window sum (window = ${WINDOW.toLocaleString()}, N = ${STREAM.length.toLocaleString()})`, async ({
-  bench,
-}) => {
-  const expected = arraySlidingWindow()
+benchmark(
+  `sliding-window sum (window = ${WINDOW.toLocaleString()}, N = ${STREAM.length.toLocaleString()})`,
+  async ({ bench }) => {
+    const expected = arraySlidingWindow()
 
-  await bench.compare(
-    ...DEQUE_KINDS.map((kind) =>
-      checkedBench(bench, kind, expected, () => {
-        const window = __DEQUE_LAYOUTS[kind]({ capacity: WINDOW })
+    await bench.compare(
+      ...DEQUE_KINDS.map((kind) =>
+        checkedBench(bench, kind, expected, () => {
+          const window = __DEQUE_LAYOUTS[kind]({ capacity: WINDOW })
+
+          let sum = 0
+          let checksum = 0
+
+          for (const value of STREAM) {
+            sum += value
+            const evicted = window.pushBack(value)
+
+            if (evicted !== undefined) {
+              sum -= evicted
+            }
+
+            checksum += sum
+          }
+
+          return checksum
+        }),
+      ),
+      checkedBench(bench, 'denque', expected, () => {
+        const window = new Denque<number>()
 
         let sum = 0
         let checksum = 0
 
         for (const value of STREAM) {
           sum += value
-          const evicted = window.pushBack(value)
 
-          if (evicted !== undefined) {
-            sum -= evicted
+          if (window.push(value) > WINDOW) {
+            sum -= window.shift()!
           }
 
           checksum += sum
@@ -165,31 +187,13 @@ test(`sliding-window sum (window = ${WINDOW.toLocaleString()}, N = ${STREAM.leng
 
         return checksum
       }),
-    ),
-    checkedBench(bench, 'denque', expected, () => {
-      const window = new Denque<number>()
-
-      let sum = 0
-      let checksum = 0
-
-      for (const value of STREAM) {
-        sum += value
-
-        if (window.push(value) > WINDOW) {
-          sum -= window.shift()!
-        }
-
-        checksum += sum
-      }
-
-      return checksum
-    }),
-    bench('Array push/shift', () => {
-      sink[0] = arraySlidingWindow()
-    }),
-    BENCH_OPTIONS,
-  )
-})
+      bench('Array push/shift', () => {
+        sink[0] = arraySlidingWindow()
+      }),
+      BENCH_OPTIONS,
+    )
+  },
+)
 
 function arrayBothEnds(): number {
   const deque: number[] = []
@@ -213,7 +217,7 @@ function arrayBothEnds(): number {
   return appendChecksum(checksum, deque.length)
 }
 
-test(`both-ends traffic (N = ${STREAM.length.toLocaleString()})`, async ({ bench }) => {
+benchmark(`both-ends traffic (N = ${STREAM.length.toLocaleString()})`, async ({ bench }) => {
   const expected = arrayBothEnds()
 
   await bench.compare(
@@ -270,7 +274,7 @@ test(`both-ends traffic (N = ${STREAM.length.toLocaleString()})`, async ({ bench
 
 const ITERATED = 100_000
 
-test(`full iteration (N = ${ITERATED.toLocaleString()})`, async ({ bench }) => {
+benchmark(`full iteration (N = ${ITERATED.toLocaleString()})`, async ({ bench }) => {
   const items = integers(ITERATED)
   const array = [...items]
   const deques = DEQUE_KINDS.map((kind) => [kind, __DEQUE_LAYOUTS[kind]({ items })] as const)

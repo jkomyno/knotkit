@@ -1,6 +1,9 @@
-import { describe, test } from 'vitest'
+import { benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
 import { inversionMutation, orderCrossover, rotateLeftMutation, rotateRightMutation, swapMutation } from '../../src'
 import { BENCH_OPTIONS, sink, LARGE_BENCH_OPTIONS, permutation, SEED } from './bench-support'
+
+const benchmark = benchmarkTest(test)
 
 const LENGTHS = [
   { length: 128, options: BENCH_OPTIONS },
@@ -16,7 +19,7 @@ for (const { length, options } of LENGTHS) {
   const cut = [first, second] as const
 
   describe(`permutation operators (length ${label}, one operator application per call)`, () => {
-    test('crossover and mutation operators', async ({ bench }) => {
+    benchmark('crossover and mutation operators', async ({ bench }) => {
       await bench.compare(
         bench('orderCrossover', () => {
           const [left, right] = orderCrossover(parent, otherParent, cut)

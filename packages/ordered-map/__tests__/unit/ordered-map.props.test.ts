@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { numberOrder } from 'knotkit/heap'
 import { layoutRows } from 'knotkit/testing'
 import fc from 'fast-check'

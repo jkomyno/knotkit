@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 import { canonicalTour, tourCost, tspInstance } from 'src'
 
 const square = tspInstance('square', [

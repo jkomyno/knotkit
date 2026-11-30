@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { pairedInterval, performanceConclusion, selectDraftLength, summarizeLatency } from '../../analysis/statistics'
 import { parseTrace } from '../../src/trace'
 import { assistedTrace, targetTrace, traceExpectation } from '../support/traces'

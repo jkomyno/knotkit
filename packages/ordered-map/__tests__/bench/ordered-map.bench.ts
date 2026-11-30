@@ -1,8 +1,10 @@
 import { numberOrder } from 'knotkit/heap'
 import { splitmix32 } from 'knotkit/prng'
-import { benchmarkSink, layoutRows } from 'knotkit/testing'
-import { test, type TestContext } from 'vitest'
+import { benchmarkSink, layoutRows, benchmarkTest, type BenchmarkContext } from 'knotkit/testing'
+import { test } from 'bun:test'
 import { ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS, type OrderedMap } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 // A MemTable-sized map: uint31 keys written in random order, then read by point, range, rank and position.
 const SIZE = 16_384
@@ -43,7 +45,7 @@ const memtable = workload(SIZE)
 const { keys, sorted, positions, probes, scans, filled } = memtable
 
 function compareFilled(body: (map: OrderedMap<number, number>) => number) {
-  return async ({ bench }: TestContext) => {
+  return async ({ bench }: BenchmarkContext) => {
     await bench.compare(
       ...filled.map(([kind, map]) =>
         bench(kind, () => {
@@ -59,7 +61,7 @@ for (const [order, input] of [
   ['random', keys],
   ['ascending', ascending],
 ] as const) {
-  test(`set (size = ${SIZE.toLocaleString()}, keys = ${order})`, async ({ bench }) => {
+  benchmark(`set (size = ${SIZE.toLocaleString()}, keys = ${order})`, async ({ bench }) => {
     await bench.compare(
       ...layouts.map(([kind, create]) =>
         bench(kind, () => {
@@ -77,7 +79,7 @@ for (const [order, input] of [
   })
 }
 
-test(`delete (size = ${SIZE.toLocaleString()}, keys = random)`, async ({ bench }) => {
+benchmark(`delete (size = ${SIZE.toLocaleString()}, keys = random)`, async ({ bench }) => {
   await bench.compare(
     ...layouts.map(([kind, create]) =>
       bench(kind, () => {
@@ -136,7 +138,7 @@ for (const size of [256, 4096, SIZE]) {
   const pairs = data.sorted.map((key) => [key, key] as const)
   const native = new Map(data.keys.map((key) => [key, key]))
 
-  test(`get (size = ${size}, reads = ${READS})`, async ({ bench }) => {
+  benchmark(`get (size = ${size}, reads = ${READS})`, async ({ bench }) => {
     await bench.compare(
       bench('native Map', () => {
         sink[0] = sumLookups(native, data.probes)
@@ -150,7 +152,7 @@ for (const size of [256, 4096, SIZE]) {
     )
   })
 
-  test(`entries (size = ${size}, scans = ${SCANS}, length = ${SCAN_LENGTH})`, async ({ bench }) => {
+  benchmark(`entries (size = ${size}, scans = ${SCANS}, length = ${SCAN_LENGTH})`, async ({ bench }) => {
     await bench.compare(
       bench('native Map filter', () => {
         let sum = 0
@@ -192,7 +194,7 @@ for (const size of [256, 4096, SIZE]) {
   })
 }
 
-test(
+benchmark(
   `entriesReverse (size = ${SIZE.toLocaleString()}, scans = ${SCANS}, length = ${SCAN_LENGTH})`,
   compareFilled((map) => {
     let sum = 0
@@ -207,7 +209,7 @@ test(
   }),
 )
 
-test(
+benchmark(
   `rank (size = ${SIZE.toLocaleString()}, reads = ${READS.toLocaleString()})`,
   compareFilled((map) => {
     let sum = 0
@@ -220,7 +222,7 @@ test(
   }),
 )
 
-test(`at (size = ${SIZE}, reads = ${READS})`, async ({ bench }) => {
+benchmark(`at (size = ${SIZE}, reads = ${READS})`, async ({ bench }) => {
   const baseline = bench('sorted array', () => {
     let sum = 0
 

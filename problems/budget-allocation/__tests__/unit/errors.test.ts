@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import {
   BUDGET_ALLOCATION_ERROR_CODES,
   BUDGET_ALLOCATION_INVALID_INPUT_ERROR_CODES,

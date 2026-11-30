@@ -1,5 +1,5 @@
 import { methodOrder, parseMeasurement } from 'src/measurement'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { TRACE_SETTINGS, assistedTrace as assisted, targetTrace as target } from '../support/traces'
 
 const expectation = {
@@ -35,7 +35,7 @@ describe('methodOrder', () => {
 
 describe('parseMeasurement', () => {
   it('allows exactly one row for every method in the block', async () => {
-    await expect(parseMeasurement(measurement, expectation)).resolves.toEqual(measurement)
+    await expect(parseMeasurement(measurement, expectation)).resolves.toEqual<unknown>(measurement)
   })
 
   it.each([

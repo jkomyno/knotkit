@@ -1,6 +1,8 @@
-import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
 import { snapshotSet } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 
@@ -112,7 +114,7 @@ for (const { size, options } of CONFIGS) {
   const label = size.toLocaleString()
   const elements = range(size)
 
-  test(`construct (N = ${label})`, async ({ bench }) => {
+  benchmark(`construct (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('snapshotSet', () => {
         sink[0] = snapshotSet(elements).size
@@ -124,7 +126,7 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  test(`mutate, no snapshots (N = ${label})`, async ({ bench }) => {
+  benchmark(`mutate, no snapshots (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('snapshotSet', () => {
         const structure = snapshotSet(elements)
@@ -152,7 +154,7 @@ for (const { size, options } of CONFIGS) {
 
   const snapshotInterval = Math.max(1, Math.floor(size / 10))
 
-  test(`mutate with a snapshot every ${snapshotInterval} operations (N = ${label})`, async ({ bench }) => {
+  benchmark(`mutate with a snapshot every ${snapshotInterval} operations (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('snapshotSet', () => {
         const structure = snapshotSet(elements)
@@ -208,7 +210,7 @@ for (const { size, options } of CONFIGS) {
 
   const churnCycles = 3
 
-  test(`hasAt against the oldest snapshot after churn (N = ${label})`, async ({ bench }) => {
+  benchmark(`hasAt against the oldest snapshot after churn (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('snapshotSet', () => {
         const structure = snapshotSet(elements)
@@ -256,7 +258,7 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  test(`valuesAt on the oldest snapshot after churn (N = ${label})`, async ({ bench }) => {
+  benchmark(`valuesAt on the oldest snapshot after churn (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('snapshotSet', () => {
         const structure = snapshotSet(elements)

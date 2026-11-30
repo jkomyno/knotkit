@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { binomialDistribution } from '../../src/binomial-distribution'
 import { Probability } from '../../src/probability'
 import fixtures from '../fixtures/reference-values.json'
@@ -56,7 +57,7 @@ describe('binomialDistribution', () => {
   it('gives no mass to non-integer counts and floors the CDF argument', () => {
     const distribution = binomialDistribution({ trials: 10, successProbability: Probability.make(0.3) })
 
-    expect(distribution.probability(2.5)).toBe(0)
+    expect(distribution.probability(2.5)).toBe<unknown>(0)
     expect(distribution.cumulativeProbability(2.5)).toBe(distribution.cumulativeProbability(2))
   })
 })

@@ -1,9 +1,12 @@
-import { test } from 'vitest'
+import { benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
 
 import { readIntegerRun, writeIntegerRun } from '../../src'
 import type { IntegerWidth } from '../../src'
 
 import { failureFactories } from '../test-support'
+
+const benchmark = benchmarkTest(test)
 
 const COUNT = 100_000
 let sink = 0
@@ -13,7 +16,7 @@ for (const width of [1, 2, 4, 8] as const satisfies readonly IntegerWidth[]) {
   const values = Array.from({ length: COUNT }, (_unused, index) => (index * 2_654_435_761) % (maximum + 1))
   const encoded = writeIntegerRun(values, width)
 
-  test(`integer run (width = ${width}, values = ${COUNT})`, async ({ bench }) => {
+  benchmark(`integer run (width = ${width}, values = ${COUNT})`, async ({ bench }) => {
     await bench.compare(
       bench('writeIntegerRun', () => {
         sink ^= writeIntegerRun(values, width).byteLength

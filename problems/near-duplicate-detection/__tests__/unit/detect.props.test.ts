@@ -1,7 +1,7 @@
 import { DISJOINT_SET_KINDS } from 'knotkit/disjoint-set'
 import { layoutRows } from 'knotkit/testing'
 import fc from 'fast-check'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'bun:test'
 import { DISJOINT_SET_PRESETS, exhaustive, localitySensitiveHashing } from 'src'
 import { oracle } from '../support/oracle'
 
@@ -72,7 +72,7 @@ test('both detectors commute with permuting documents', () => {
           .map((group) => group.map((index) => order[index]).toSorted((a, b) => a - b))
           .toSorted((a, b) => a[0] - b[0])
 
-        expect({ ...shuffled, pairs, groups }).toEqual(original)
+        expect({ ...shuffled, pairs, groups }).toEqual<unknown>(original)
       }
     }),
   )

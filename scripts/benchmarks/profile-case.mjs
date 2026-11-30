@@ -11,6 +11,7 @@ const workload = (await Bun.file(selection).json()).find((row) => row.module ===
 assert.ok(workload, `Missing benchmark selection for ${moduleName}`)
 const { benchmarkSink, ...testing } = await import('knotkit/testing')
 const sinks = []
+const tests = []
 mock.module('knotkit/testing', () => ({
   ...testing,
   benchmarkSink() {
@@ -19,17 +20,17 @@ mock.module('knotkit/testing', () => ({
     sinks.push(sink)
     return sink
   },
-}))
-const tests = []
-mock.module('vitest', () => ({
-  test(name, ...args) {
+  benchmarkTest: () => (name, body) => {
     if (name === workload.workload) {
-      tests.push(args.find((arg) => typeof arg === 'function'))
+      tests.push(body)
     }
   },
+}))
+mock.module('bun:test', () => ({
+  test() {},
   describe: (_name, register) => register(),
   expect,
-  assert,
+  mock,
 }))
 await import(pathToFileURL(resolve(workload.file)).href)
 assert.equal(tests.length, 1, workload.workload)
@@ -48,7 +49,7 @@ bench.compare = (...rows) => {
     }
   }
 }
-await tests[0]({ bench, expect })
+await tests[0]({ bench, meta: {} })
 
 for (const name of names) {
   assert.ok(bodies.has(name), `Missing benchmark: ${name}`)

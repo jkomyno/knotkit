@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { type Order, makeOrder, mapInputOrder, numberOrder, reverseOrder, stringOrder } from '../../src'
 
 describe('numberOrder', () => {

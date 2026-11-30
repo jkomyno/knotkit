@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { COMBINATORICS_MAX_COUNT, factorial, logFactorial } from '../../src'
 import fixtures from '../fixtures/reference-values.json'
 import { HALF_LOG_TWO_PI } from '../../src/internal/stirling-series'

@@ -1,7 +1,9 @@
-import { benchmarkSink } from 'knotkit/testing'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
 import assert from 'node:assert/strict'
-import { test } from 'vitest'
+import { test } from 'bun:test'
 import { type SegmentedTrieEntry, uncompressedSegmentedTrie, compressedSegmentedTrie } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 
@@ -34,7 +36,6 @@ const LARGE_LOOKUP_OPTIONS = {
 } as const
 
 /** Comparison rows run serially inside one test, so deep-path queries need a shared timeout. */
-const DEEP_PATH_BENCHMARK_TIMEOUT = 180_000
 
 interface BenchRunOptions {
   readonly iterations: number
@@ -225,7 +226,7 @@ for (const { size, construct, lookup } of CONFIGS) {
   const pathMisses = makeMissQueries(paths, QUERY_COUNT, 111, '/')
   const exactQueries = Array.from({ length: QUERY_COUNT }, (_, index) => slugs[(index * 48_271 + 11) % slugs.length])
 
-  test(`construct (N = ${label})`, async ({ bench }) => {
+  benchmark(`construct (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('uncompressedSegmentedTrie', () => {
         sink[0] = uncompressedSegmentedTrie(trieEntriesOf(slugs, '_')).size
@@ -243,7 +244,7 @@ for (const { size, construct, lookup } of CONFIGS) {
     )
   })
 
-  test(`longestPrefix slug queries (N = ${label})`, async ({ bench }) => {
+  benchmark(`longestPrefix slug queries (N = ${label})`, async ({ bench }) => {
     const trie = uncompressedSegmentedTrie(trieEntriesOf(slugs, '_'))
     const compressedSlugTrie = compressedSegmentedTrie(trieEntriesOf(slugs, '_'))
     const naive = makeNaivePrefixMatcher(slugs, '_')
@@ -329,87 +330,83 @@ for (const { size, construct, lookup } of CONFIGS) {
     )
   })
 
-  test(
-    `longestPrefix deep path queries (N = ${label})`,
-    async ({ bench }) => {
-      const trie = uncompressedSegmentedTrie(trieEntriesOf(paths, '/'))
-      const compressed = compressedSegmentedTrie(trieEntriesOf(paths, '/'))
-      const naive = makeNaivePrefixMatcher(paths, '/')
+  benchmark(`longestPrefix deep path queries (N = ${label})`, async ({ bench }) => {
+    const trie = uncompressedSegmentedTrie(trieEntriesOf(paths, '/'))
+    const compressed = compressedSegmentedTrie(trieEntriesOf(paths, '/'))
+    const naive = makeNaivePrefixMatcher(paths, '/')
 
-      await bench.compare(
-        bench('uncompressedSegmentedTrie, hits', () => {
-          let resolved = 0
+    await bench.compare(
+      bench('uncompressedSegmentedTrie, hits', () => {
+        let resolved = 0
 
-          for (const query of pathHits) {
-            if (trie.longestPrefix(query.split('/')) !== undefined) {
-              resolved += 1
-            }
+        for (const query of pathHits) {
+          if (trie.longestPrefix(query.split('/')) !== undefined) {
+            resolved += 1
           }
+        }
 
-          sink[0] = resolved
-        }),
-        bench('compressedSegmentedTrie, hits', () => {
-          let resolved = 0
+        sink[0] = resolved
+      }),
+      bench('compressedSegmentedTrie, hits', () => {
+        let resolved = 0
 
-          for (const query of pathHits) {
-            if (compressed.longestPrefix(query.split('/')) !== undefined) {
-              resolved += 1
-            }
+        for (const query of pathHits) {
+          if (compressed.longestPrefix(query.split('/')) !== undefined) {
+            resolved += 1
           }
+        }
 
-          sink[0] = resolved
-        }),
-        bench('naive Set slice-and-rejoin, hits', () => {
-          let resolved = 0
+        sink[0] = resolved
+      }),
+      bench('naive Set slice-and-rejoin, hits', () => {
+        let resolved = 0
 
-          for (const query of pathHits) {
-            if (naive(query) !== undefined) {
-              resolved += 1
-            }
+        for (const query of pathHits) {
+          if (naive(query) !== undefined) {
+            resolved += 1
           }
+        }
 
-          sink[0] = resolved
-        }),
-        bench('uncompressedSegmentedTrie, misses', () => {
-          let resolved = 0
+        sink[0] = resolved
+      }),
+      bench('uncompressedSegmentedTrie, misses', () => {
+        let resolved = 0
 
-          for (const query of pathMisses) {
-            if (trie.longestPrefix(query.split('/')) !== undefined) {
-              resolved += 1
-            }
+        for (const query of pathMisses) {
+          if (trie.longestPrefix(query.split('/')) !== undefined) {
+            resolved += 1
           }
+        }
 
-          sink[0] = resolved
-        }),
-        bench('compressedSegmentedTrie, misses', () => {
-          let resolved = 0
+        sink[0] = resolved
+      }),
+      bench('compressedSegmentedTrie, misses', () => {
+        let resolved = 0
 
-          for (const query of pathMisses) {
-            if (compressed.longestPrefix(query.split('/')) !== undefined) {
-              resolved += 1
-            }
+        for (const query of pathMisses) {
+          if (compressed.longestPrefix(query.split('/')) !== undefined) {
+            resolved += 1
           }
+        }
 
-          sink[0] = resolved
-        }),
-        bench('naive Set slice-and-rejoin, misses', () => {
-          let resolved = 0
+        sink[0] = resolved
+      }),
+      bench('naive Set slice-and-rejoin, misses', () => {
+        let resolved = 0
 
-          for (const query of pathMisses) {
-            if (naive(query) !== undefined) {
-              resolved += 1
-            }
+        for (const query of pathMisses) {
+          if (naive(query) !== undefined) {
+            resolved += 1
           }
+        }
 
-          sink[0] = resolved
-        }),
-        lookup,
-      )
-    },
-    DEEP_PATH_BENCHMARK_TIMEOUT,
-  )
+        sink[0] = resolved
+      }),
+      lookup,
+    )
+  })
 
-  test(`exact get of stored keys (N = ${label})`, async ({ bench }) => {
+  benchmark(`exact get of stored keys (N = ${label})`, async ({ bench }) => {
     const trie = uncompressedSegmentedTrie(trieEntriesOf(slugs, '_'))
     const compressedSlugTrie = compressedSegmentedTrie(trieEntriesOf(slugs, '_'))
     const map = new Map(slugs.map((slug, index) => [slug, index] as const))

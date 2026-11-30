@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { __GRAPH_LAYOUTS } from '../../src'
 import {
   build,
@@ -69,7 +69,7 @@ describe('__GRAPH_LAYOUTS', () => {
 
             expect(copy.kind).toBe(to)
             expect(copy.edges()).toStrictEqual(original.edges())
-            expect(__GRAPH_LAYOUTS[to]).toBe(rebuild)
+            expect(__GRAPH_LAYOUTS[to]).toBe<unknown>(rebuild)
           }
         }
       }),

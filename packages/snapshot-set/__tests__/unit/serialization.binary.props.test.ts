@@ -1,4 +1,4 @@
-import { test } from 'vitest'
+import { test } from 'bun:test'
 import { stringCodec } from 'knotkit/wire'
 import fc from 'fast-check'
 import { snapshotSet } from '../../src'

@@ -1,8 +1,10 @@
 import { numberOrder } from 'knotkit/heap'
 import { invertedIndex } from 'knotkit/inverted-index'
-import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
 import { mergeSorted, mergeSortedAsync } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const records = Array.from({ length: 32_768 }, (_, id) => [id % 8])
 const index = invertedIndex(records, (keys) => keys)
@@ -17,7 +19,7 @@ async function* asyncPostings(key: number): AsyncGenerator<number> {
   }
 }
 
-test('mergeSorted (source = posting lists, sources = 8, prefix = 32)', async ({ bench }) => {
+benchmark('mergeSorted (source = posting lists, sources = 8, prefix = 32)', async ({ bench }) => {
   await bench.compare(
     bench('lazy merge', () => {
       let sum = 0
@@ -45,7 +47,7 @@ test('mergeSorted (source = posting lists, sources = 8, prefix = 32)', async ({ 
   )
 })
 
-test('mergeSortedAsync (source = async posting lists, sources = 8, prefix = 32)', async ({ bench }) => {
+benchmark('mergeSortedAsync (source = async posting lists, sources = 8, prefix = 32)', async ({ bench }) => {
   await bench.compare(
     bench('lazy async merge', async () => {
       let sum = 0

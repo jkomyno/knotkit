@@ -1,8 +1,9 @@
+import { describe, expect, it } from 'bun:test'
 import { FREQUENCY_TABLE_KINDS, __FREQUENCY_TABLE_LAYOUTS } from '../../src'
 
 describe('__FREQUENCY_TABLE_LAYOUTS', () => {
   it('holds one factory per kind, in FREQUENCY_TABLE_KINDS order', () => {
-    expect(Object.keys(__FREQUENCY_TABLE_LAYOUTS)).toEqual(FREQUENCY_TABLE_KINDS)
+    expect(Object.keys(__FREQUENCY_TABLE_LAYOUTS)).toEqual<unknown>(FREQUENCY_TABLE_KINDS)
   })
 
   it('builds a frequency table reporting the kind it is keyed by', () => {

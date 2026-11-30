@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { captureError, layoutRows } from 'knotkit/testing'
 import { FREQUENCY_TABLE_KINDS, __FREQUENCY_TABLE_LAYOUTS, FrequencyTableInvalidInputError } from '../../src'
 

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { GRAPH_KINDS } from 'knotkit/graph'
 import { layoutRows } from 'knotkit/testing'
 import { WORD_GRAPH_KINDS, __WORD_GRAPH_LAYOUTS, adjacencyMatrixWordGraph, parseWords } from 'src'

@@ -1,6 +1,6 @@
 import { scriptedRandomSource } from 'knotkit/testing'
 import { sampleSpeculative } from 'src/sampler'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { loadFixtures, sequenceKey } from '../support/fixtures'
 import { exactRoundTransitions } from '../support/rational-oracle'
 

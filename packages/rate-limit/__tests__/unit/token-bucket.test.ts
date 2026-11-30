@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { scriptedClock } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { tokenBucketRateLimiter } from '../../src'
 import { captureError, INVALID_WEIGHTS, invalidInput } from './helpers/harness'
 import { twoNumberBucket } from './helpers/two-number-bucket'

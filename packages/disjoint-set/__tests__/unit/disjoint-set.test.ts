@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { factories } from './helpers/harness'
 
 const ABSENT = 'Element is not part of the disjoint set'

@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 import { type RandomSource, splitmix32, uniformInt } from 'knotkit/prng'
 import { type ReservoirSampler, reservoirSampler } from '../../src'
 import { reservoirCore } from '../../src/internal/reservoir-core'

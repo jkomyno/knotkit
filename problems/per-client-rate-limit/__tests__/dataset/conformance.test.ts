@@ -1,3 +1,4 @@
+import { expect, it } from 'bun:test'
 import { scriptedClock, sha256Hex } from 'knotkit/testing'
 import { DECISION_OUTCOMES, type ClientDeciderFactory, replayTrace, trailingWindowBounds } from 'src'
 import { floodStartAt, loadFixtures, loadTrace, parameters, presetRows } from '../support/fixtures'

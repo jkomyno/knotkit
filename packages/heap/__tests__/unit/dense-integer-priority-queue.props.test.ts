@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fc from 'fast-check'
 import { layoutRows } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { DENSE_INTEGER_PRIORITY_QUEUE_KINDS, __DENSE_INTEGER_PRIORITY_QUEUE_LAYOUTS, numberOrder } from '../../src'
 import { referencePriorityQueue } from './helpers/pq-model'
 

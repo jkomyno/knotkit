@@ -9,7 +9,7 @@ import {
   prepareReplaySource,
   replay,
 } from 'src/index'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { deliveryCap, fixtureUrl, loadFixtures, rowsPerSource, topicCount } from '../support/fixtures'
 
 const expected = [

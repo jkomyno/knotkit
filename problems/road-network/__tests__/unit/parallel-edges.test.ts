@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import type { RoadNetwork } from 'src'
 import { countParallelEdges } from '../support/parallel-edges'
 

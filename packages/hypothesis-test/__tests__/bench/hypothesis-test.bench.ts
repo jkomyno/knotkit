@@ -1,7 +1,7 @@
 import { uniformDistribution } from 'knotkit/distribution'
 import { splitmix32 } from 'knotkit/prng'
-import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
 import {
   Probability,
   binomialTest,
@@ -13,6 +13,8 @@ import {
   welchTTest,
 } from '../../src'
 
+const benchmark = benchmarkTest(test)
+
 const sink = benchmarkSink()
 const law = uniformDistribution({ lowerBound: 0, upperBound: 1 })
 const random = splitmix32(20261119)
@@ -23,31 +25,31 @@ const observed = [98, 101, 88, 113]
 const probabilities = [0.25, 0.25, 0.25, 0.25].map(Probability.make)
 const options = { iterations: 100, time: 0, warmupIterations: 5, warmupTime: 0 }
 
-test('chiSquaredGoodnessOfFitTest (categories = 4, total = 400)', async ({ bench }) => {
+benchmark('chiSquaredGoodnessOfFitTest (categories = 4, total = 400)', async ({ bench }) => {
   await bench('chi-squared goodness of fit', () => {
     sink[0] = chiSquaredGoodnessOfFitTest(observed, probabilities).pValue
   }).run(options)
 })
 
-test('kolmogorovSmirnovTest (size = 50, method = exact)', async ({ bench }) => {
+benchmark('kolmogorovSmirnovTest (size = 50, method = exact)', async ({ bench }) => {
   await bench('one-sample exact', () => {
     sink[0] = kolmogorovSmirnovTest(small, law).pValue
   }).run(options)
 })
 
-test('kolmogorovSmirnovTest (size = 2048, method = asymptotic)', async ({ bench }) => {
+benchmark('kolmogorovSmirnovTest (size = 2048, method = asymptotic)', async ({ bench }) => {
   await bench('one-sample asymptotic', () => {
     sink[0] = kolmogorovSmirnovTest(sample, law).pValue
   }).run(options)
 })
 
-test('twoSampleKolmogorovSmirnovTest (first size = 50, second size = 50)', async ({ bench }) => {
+benchmark('twoSampleKolmogorovSmirnovTest (first size = 50, second size = 50)', async ({ bench }) => {
   await bench('two-sample exact', () => {
     sink[0] = twoSampleKolmogorovSmirnovTest(small, other).pValue
   }).run(options)
 })
 
-test('binomialTest (successes = 682, trials = 925)', async ({ bench }) => {
+benchmark('binomialTest (successes = 682, trials = 925)', async ({ bench }) => {
   const binomialOptions = { successProbability: Probability.make(0.75) }
 
   await bench('binomial exact', () => {
@@ -55,7 +57,7 @@ test('binomialTest (successes = 682, trials = 925)', async ({ bench }) => {
   }).run(options)
 })
 
-test('fisherExactTest (table = tea tasting)', async ({ bench }) => {
+benchmark('fisherExactTest (table = tea tasting)', async ({ bench }) => {
   const table = [
     [3, 1],
     [1, 3],
@@ -66,7 +68,7 @@ test('fisherExactTest (table = tea tasting)', async ({ bench }) => {
   }).run(options)
 })
 
-test('welchTTest (size = 2048, 2048)', async ({ bench }) => {
+benchmark('welchTTest (size = 2048, 2048)', async ({ bench }) => {
   await bench('welch t', () => {
     sink[0] = welchTTest(
       sample,
@@ -75,7 +77,7 @@ test('welchTTest (size = 2048, 2048)', async ({ bench }) => {
   }).run(options)
 })
 
-test('oneWayAnova (groups = 4, size = 512 each)', async ({ bench }) => {
+benchmark('oneWayAnova (groups = 4, size = 512 each)', async ({ bench }) => {
   const groups = [0, 1, 2, 3].map((index) => sample.subarray(index * 512, (index + 1) * 512))
 
   await bench('one-way anova', () => {

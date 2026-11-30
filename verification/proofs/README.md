@@ -127,9 +127,9 @@ The correspondence to TypeScript is reviewed by hand. The numerical constants an
 assumptions. When changing growth, copying, eviction, the rejection cutoff, slot selection, Count-Min counters, row
 hashing or HNSW candidate admission and pruning, review the linked source and proof together. Run
 `bun run check:proofs`, `bun run check:structures deque sampling scalar-sketch nearest-neighbors`, and
-`bun --bun x vitest run --project unit deque` from `packages/`. The deque test measures slot accesses on the actual
-array ring across wrapped growth and eviction. The bounded reservoir replay checks real draws including a rejected word.
-Neither check establishes a general TypeScript-to-Dafny refinement theorem.
+`bun test --conditions=@knotkit/source deque/__tests__/unit/` from `packages/`. The deque test measures slot accesses on
+the actual array ring across wrapped growth and eviction. The bounded reservoir replay checks real draws including a
+rejected word. Neither check establishes a general TypeScript-to-Dafny refinement theorem.
 
 ## Indexed skip list
 

@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { deserializeEnvelope, serializeEnvelope } from '../../src'
-import { test } from 'vitest'
+import { test } from 'bun:test'
 
 import { failureFactories } from '../test-support'
 

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { DISJOINT_SET_PRESETS, type DisjointSetFactory, binaryPriorityQueue, kruskal, prim } from 'src'
 import {
   SQUARE_EDGES,
@@ -20,7 +21,7 @@ describe.each(presets)('kruskal over the %s disjoint set', (_label, disjointSet)
     const result = kruskal(graphOf(4, SQUARE_EDGES), { disjointSet })
 
     expect(result.weight).toBe(6)
-    expect(treeEdges(result)).toEqual(SQUARE_MST_EDGES)
+    expect(treeEdges(result)).toEqual<unknown>(SQUARE_MST_EDGES)
   })
 
   it('accepts the lightest negative edges first', () => {

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'bun:test'
 import { captureError } from 'knotkit/testing'
 import fc from 'fast-check'
 import { WindowWidth, SlidingWindowMedianInvalidInputError } from 'src'

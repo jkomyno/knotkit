@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { WIRE_FAILURE_CODES, serializeEnvelope, stringCodec } from 'knotkit/wire'
 import {
   DISJOINT_SET_KINDS,
@@ -29,7 +29,7 @@ describe('__GROWABLE_DISJOINT_SET_LAYOUTS', () => {
 
   it('builds a set that reports the kind it is keyed by', () => {
     for (const [kind, create] of Object.entries(__GROWABLE_DISJOINT_SET_LAYOUTS)) {
-      expect(create(['a', 'b']).kind).toBe(kind)
+      expect(create(['a', 'b']).kind).toBe<unknown>(kind)
     }
   })
 

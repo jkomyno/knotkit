@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { ViewBytes } from '../../../__tests__/view-bytes'
 import type { KeyTuplePart } from '../../src'
 import { KEY_TUPLE_PART_KINDS, compareBytes, decodeKeyTuple, encodeKeyTuple, encodeUint32Key } from '../../src'

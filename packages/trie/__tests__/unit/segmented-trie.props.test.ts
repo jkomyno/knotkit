@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { type SegmentedTrie, uncompressedSegmentedTrie, compressedSegmentedTrie } from '../../src'
 import { deserializeSegmentedTrieJson, serializeSegmentedTrieJson } from '../../src/wire'
-import { expectTypeOf, test } from 'vitest'
+import { describe, expectTypeOf, it, test } from 'bun:test'
 import { factories, throughJson } from './helpers/harness'
 import { type ReferenceTrie, isSegmentPrefix, referenceTrie, sameEntry, sameKeySet } from './helpers/model'
 

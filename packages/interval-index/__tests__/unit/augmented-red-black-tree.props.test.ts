@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { type Order, numberOrder } from 'knotkit/heap'
 import fc from 'fast-check'
 import type { IntervalEntry } from '../../src'

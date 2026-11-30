@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { expect, it, expectTypeOf } from 'vitest'
+import { expect, it, expectTypeOf } from 'bun:test'
 import {
   allocationProblem,
   ALLOCATORS,

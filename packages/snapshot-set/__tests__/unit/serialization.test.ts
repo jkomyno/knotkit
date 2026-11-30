@@ -1,3 +1,8 @@
+import { describe, expect, it } from 'bun:test'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { type SnapshotSet, SnapshotSetParseError, snapshotSet } from '../../src'
 import { deserializeSnapshotSetJson, serializeSnapshotSetJson } from '../../src/wire'
 import { captureError, throughJson } from './helpers/harness'
@@ -139,9 +144,15 @@ describe('round trip', () => {
 })
 
 describe('duplicate module copies', () => {
-  it('serializes a set through a separately re-evaluated copy of the module', async () => {
-    vi.resetModules()
-    const duplicate: typeof import('../../src/wire') = await import('../../src/wire')
+  it('serializes a set through a separately bundled copy of the module', async () => {
+    const outdir = mkdtempSync(path.join(tmpdir(), 'snapshot-set-copy-'))
+    const build = await Bun.build({
+      entrypoints: [fileURLToPath(new URL('../../src/wire.ts', import.meta.url))],
+      conditions: ['@knotkit/source'],
+      outdir,
+      target: 'bun',
+    })
+    const duplicate = (await import(build.outputs[0].path)) as typeof import('../../src/wire')
     const set = snapshotSet(['a'])
 
     set.createSnapshot()

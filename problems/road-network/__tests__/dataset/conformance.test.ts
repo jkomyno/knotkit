@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { dijkstra, type DijkstraResult, path } from 'knotkit/graph'
 import {
   baselineDijkstra,

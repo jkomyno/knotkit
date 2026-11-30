@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { TspInvalidInputError, TspParseError, parseTspInstance, tspInstance } from 'src'
 
 const VALID_INSTANCE = `

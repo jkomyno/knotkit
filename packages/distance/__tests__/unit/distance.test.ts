@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import {
   cosineDistance,
   cosineSimilarity,
@@ -128,7 +129,7 @@ describe('DISTANCE_RULES', () => {
   it('enumerates frozen named comparisons and their input domains', () => {
     expect(Object.isFrozen(DISTANCE_KINDS)).toBe(true)
     expect(Object.isFrozen(DISTANCE_RULES)).toBe(true)
-    expect(Object.keys(DISTANCE_RULES)).toEqual(DISTANCE_KINDS)
+    expect(Object.keys(DISTANCE_RULES)).toEqual<unknown>(DISTANCE_KINDS)
 
     for (const kind of DISTANCE_KINDS) {
       expect(Object.isFrozen(DISTANCE_RULES[kind])).toBe(true)

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { GRAPH_MAX_VERTEX_COUNT, breadthFirstSearch, connectedComponents, gridAdjacency } from '../../src'
 import { captureError, invalidInput } from './helpers/harness'
 

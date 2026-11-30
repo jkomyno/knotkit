@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { test } from 'vitest'
+import { describe, test } from 'bun:test'
 import { type Graph, type MstResult, NO_PARENT, kruskalNaive } from 'src'
 import {
   type GeneratedGraph,

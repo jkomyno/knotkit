@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { denseBitset, roaringBitset } from '../../src'
 import { deserializeBitset, serializeBitset } from '../../src/wire'
 

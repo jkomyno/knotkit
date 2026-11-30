@@ -106,12 +106,7 @@ export function siftUpBinary<A>(
 }
 
 /** Sift the node at `index` down in a binary layout. O(log n) comparisons. */
-export function siftDownBinary<A>(
-  nodes: A[],
-  order: (self: A, that: A) => number,
-  direction: Direction,
-  index: number,
-): void {
+function siftDownBinary<A>(nodes: A[], order: (self: A, that: A) => number, direction: Direction, index: number): void {
   const length = nodes.length
 
   let current = index
@@ -253,7 +248,7 @@ export function siftUpK<A>(
 }
 
 /** Sift the node at `index` down in a k-ary layout. O(k log_k n) comparisons. */
-export function siftDownK<A>(
+function siftDownK<A>(
   nodes: A[],
   order: (self: A, that: A) => number,
   direction: Direction,

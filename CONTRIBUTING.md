@@ -6,7 +6,7 @@ convention below is already implemented somewhere in the tree.
 
 ## Setup
 
-The repository uses Bun workspaces, Vitest, tsdown, oxfmt, oxlint, Changesets, and mise. Install
+The repository uses Bun workspaces and `bun test`, tsdown, oxfmt, oxlint, knip, Changesets, and mise. Install
 [mise](https://mise.jdx.dev/getting-started.html), then provision the pinned toolchain and dependencies:
 
 ```bash
@@ -19,6 +19,7 @@ Run the complete local verification suite with:
 
 ```bash
 bun --bun run lint:ci
+bun run check:unused
 bun --bun run check:vocabulary
 bun --bun run typecheck
 bun --bun run test
@@ -36,14 +37,17 @@ bun --bun run check:packed
 - `bun --bun run build`: build every package. `build:watch` rebuilds packages as their sources change.
 - `bun --bun run typecheck`: typecheck every package.
 - `bun --bun run lint:ci`: check formatting and lint rules without changing files. `lint` formats and applies fixes.
+- `bun run check:unused`: run [knip](https://knip.dev) for unused files, exports, and dependencies. `apps/docs` has its
+  own `check:unused` with its own `knip.jsonc`. When knip reports an export, remove the `export` or the code; widen
+  `knip.jsonc` only for an entrypoint knip cannot see, such as a script run by path.
 - `bun run check:relative-links`: run the Oxlint rule for repository links in Markdown and MDX. Targets must exist in
   the checkout and be included in Git. Stage a new target together with the document that links to it. The docs build
   checks site-root routes.
-- `bun --bun run test`: run all package tests. `test:unit` and `test:integration` run one project each.
-- `bun run test:node`: run the test suite with the ambient Node.js runtime instead of Bun (CI runs it on the Node.js
-  versions pinned in `.mise.toml`).
-- `bun --bun run bench`: run package benchmarks.
-- `bun run bench:figures` runs the Vitest comparisons in the [benchmark gallery](./evidence/benchmarks/README.md) and
+- `bun --bun run test`: run all package and problem tests with `bun test`. `test:unit` and `test:integration` run one
+  suite each, workspace by workspace.
+- `bun --bun run bench`: run package and problem benchmarks. Each `bench.compare` prints a table and a
+  `knotkit-benchmark` JSON line; `KNOTKIT_BENCH_SAMPLES=1` adds the raw samples.
+- `bun run bench:figures` runs the benchmark comparisons in the [benchmark gallery](./evidence/benchmarks/README.md) and
   regenerates their Matplotlib figures.
 - `bun --bun run check:exports`: validate the packed export map of `knotkit`.
 - `bun --bun run check:packed`: pack and install `knotkit`, then verify that it declares no dependencies, that every ESM
@@ -55,10 +59,11 @@ bun --bun run check:packed
   index or preinstall guide is stale. Runs inside `verify` and in CI, after `build`.
 - `bun --bun run changeset`: record a consumer-visible package change.
 
-The root `test` command runs the library’s Vitest suite alongside one native Bun pool for all problem tests. Bun uses
-four isolated workers and reads each suite’s deadline from its problem’s Vitest config. Keep the `src` paths local to
-each problem tsconfig so Bun resolves them from that problem. The Node test matrix and project-specific commands use
-Vitest and run one workspace at a time.
+The root `test` command runs the package suites in one `bun test` process alongside one pool for all problem tests. The
+problem pool uses four isolated workers and reads each suite’s deadline from `scripts/problem-test-preload.ts`. Keep the
+`src` paths local to each problem tsconfig so Bun resolves them from that problem. Node.js runs no test suite:
+`check:packed` imports every packed subpath in Node.js, and `tsconfig.src.json` keeps library source to ES2024 with no
+runtime globals.
 
 ## Terminal demos and figures
 
@@ -125,8 +130,8 @@ ffmpeg -y -sseof -0.4 -i problems/near-duplicate-detection/media/near-duplicate-
 ## Adding a module
 
 A module is a directory under `packages/` and two entries in `packages/package.json`. It has no manifest, build
-configuration, or test configuration of its own: the package-level `tsdown.config.mts`, `vitest.config.ts`, and tsconfig
-files pick it up from the export map and from its directory layout. Model it on an existing module such as
+configuration, or test configuration of its own: the package-level `tsdown.config.mts`, test and bench scripts, and
+tsconfig files pick it up from the export map and from its directory layout. Model it on an existing module such as
 `packages/prng`. A module must:
 
 - keep source in `src/`, unit tests in `__tests__/unit`, integration tests in `__tests__/integration`, and benchmarks in
@@ -170,8 +175,8 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
   keep conformance sweeps seeded and budget-bound rather than timeout-driven.
 - expose fixtures to tests through a `loadFixtures()` helper in `__tests__/support/fixtures.ts` returning lazy `load()`
   objects, shaped like the sibling problems' helpers.
-- use `defineProblemConfig(import.meta.url, { datasetTimeout, unitTimeout })` from `vitest.config.base.ts` for the
-  `unit`, `dataset`, and `bench` projects. `unitTimeout` is optional.
+- add its dataset deadline, and a unit deadline when the default 5 seconds is too short, to
+  `scripts/problem-test-preload.ts`, and copy a sibling's `test`, `test:unit`, `test:integration`, and `bench` scripts.
 - link the root LICENSE from the README instead of duplicating the file.
 - write a README with the sibling problems' sections, in this order: title, one-paragraph pitch, Origin, Usage, Injected
   layouts (or the problem's own axis name, such as `Policies and generations`), Correctness, Benchmarks, Layout,
@@ -199,12 +204,13 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
 
 - Match thrown errors structurally: `expect(...).toThrowError(expect.objectContaining({ moduleName, _tag, code }))`,
   plus one test per package that the concrete class is exported.
-- Property-test with `fast-check` under Vitest; use seeded randomness so failures replay.
+- Property-test with `fast-check` under `bun test`; use seeded randomness so failures replay.
 - Compare randomized or injected variants against an independent oracle that shares no machinery with them.
 - Sweep layouts with `layoutRows` from `knotkit/testing` instead of mapping a `*_KINDS` array by hand, and take
-  `captureError`, `throughJson`, `scriptedRandomSource`, and `benchmarkSink` from the same package rather than adding a
-  package-local copy. It is a `devDependency`; `knotkit/errors` and `knotkit/wire` are the two packages that keep their
-  own helpers, because a dev dependency on the harness that depends on them would close a cycle.
+  `captureError`, `throughJson`, `scriptedRandomSource`, `benchmarkSink`, and `benchmarkTest` from the same package
+  rather than adding a package-local copy. Every module's tests and benchmarks may import `knotkit/testing`, including
+  those of `knotkit/errors` and `knotkit/wire`; no module's `src` may, and `check:capabilities` fails when one does.
+- Replace a global with `replaceGlobal` from `knotkit/testing` and run its restore in `afterEach` or `finally`.
 - For a module with a binary format, sweep `wireConformanceRows` against its decoder and change artifacts with
   `editArtifact`, both from `knotkit/testing`. Never compute an offset from the envelope layout in a test.
 - Read `.agents/skills/testing/SKILL.md` before adding or changing tests.

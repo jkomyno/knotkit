@@ -105,8 +105,8 @@ flush and compaction. It excludes the common work of encoding and building each 
 
 ## Correctness
 
-Vitest checks generated histories and compares every query in both original demo traces with a separate `Map` oracle
-across fanouts 2 through 8. The [dataset check](./__tests__/dataset/conformance.test.ts) pins the trace digests.
+The unit tests check generated histories and compares every query in both original demo traces with a separate `Map`
+oracle across fanouts 2 through 8. The [dataset check](./__tests__/dataset/conformance.test.ts) pins the trace digests.
 
 ### Formal verification
 
@@ -157,8 +157,8 @@ and 3.14 runs per scan, while full-level writes 8.92Ã— input bytes against 6.61Ã
 fanout 3, full-level retains 10,434 bytes and tiering retains 10,208. Flush count, run overlap, and the distribution of
 overwrites all matter.
 
-The optional Vitest benchmark times each TypeScript replay of the default trace. The numbers above are deterministic
-operation counts.
+The optional benchmark times each TypeScript replay of the default trace. The numbers above are deterministic operation
+counts.
 
 ```sh
 bun --bun run --filter @knotkit/problem-lsm-compaction bench

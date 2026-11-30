@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { layoutRows } from 'knotkit/testing'
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'bun:test'
 import { WIRE_FAILURE_CODES, serializeEnvelope, uint32Codec } from 'knotkit/wire'
 import {
   SEGMENTED_TRIE_KINDS,

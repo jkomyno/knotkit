@@ -1,9 +1,10 @@
+import { describe, expect, it } from 'bun:test'
 import { factorial, stirlingFirstKindRow } from 'knotkit/combinatorics'
 import { Probability, probabilityTableDistribution } from 'knotkit/distribution'
 import { chiSquaredGoodnessOfFitTest } from 'knotkit/hypothesis-test'
 import { splitmix32 } from 'knotkit/prng'
 import { shuffled } from '../../src'
-import { assert } from 'vitest'
+import assert from 'node:assert/strict'
 import { sattolo, swapWithAnyIndex } from './helpers/controls'
 import { ACCEPT_P_VALUE, REJECT_P_VALUE, STUDY_SEED, countsOf, fitEvidence } from './helpers/fit'
 
@@ -69,8 +70,8 @@ describe('shuffled', () => {
     expect(fit.smallestExpectedCount).toBeGreaterThanOrEqual(5)
     expect(fit.degreesOfFreedom).toBeLessThan(size - 1)
     expect(biased[0]).toBe(trials)
-    assert.isAbove(fit.pValue, ACCEPT_P_VALUE, fitEvidence('Fisher–Yates cycle count', fit))
-    assert.isBelow(bad.pValue, REJECT_P_VALUE, fitEvidence('Sattolo cycle count', bad))
+    assert.ok(fit.pValue > ACCEPT_P_VALUE, fitEvidence('Fisher–Yates cycle count', fit))
+    assert.ok(bad.pValue < REJECT_P_VALUE, fitEvidence('Sattolo cycle count', bad))
   })
 
   it('fits all five-element permutations and rejects swapping with any index', () => {
@@ -86,7 +87,7 @@ describe('shuffled', () => {
     const fit = chiSquaredGoodnessOfFitTest(observed, probabilities)
     const bad = chiSquaredGoodnessOfFitTest(biased, probabilities)
 
-    assert.isAbove(fit.pValue, ACCEPT_P_VALUE, fitEvidence('Fisher–Yates permutations', fit))
-    assert.isBelow(bad.pValue, REJECT_P_VALUE, fitEvidence('swap with any index permutations', bad))
+    assert.ok(fit.pValue > ACCEPT_P_VALUE, fitEvidence('Fisher–Yates permutations', fit))
+    assert.ok(bad.pValue < REJECT_P_VALUE, fitEvidence('swap with any index permutations', bad))
   })
 })

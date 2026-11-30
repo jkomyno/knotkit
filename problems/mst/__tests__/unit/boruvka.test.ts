@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { type BoruvkaStats, boruvka, randomGraph } from 'src'
 import { splitmix32 } from 'knotkit/prng'
 import { SQUARE_EDGES, SQUARE_MST_EDGES, fixtureGraph, graphOf, isSpanningTree, treeEdges } from './helpers/graphs'
@@ -11,7 +12,7 @@ describe('boruvka', () => {
     const result = boruvka(graphOf(4, SQUARE_EDGES))
 
     expect(result.weight).toBe(6)
-    expect(treeEdges(result)).toEqual(SQUARE_MST_EDGES)
+    expect(treeEdges(result)).toEqual<unknown>(SQUARE_MST_EDGES)
   })
 
   it('returns some spanning tree when every weight ties', () => {

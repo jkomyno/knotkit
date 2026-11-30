@@ -1,7 +1,8 @@
 import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/tax-build.mjs'
 import { splitmix32 } from 'knotkit/prng'
-import { benchmarkSink } from 'knotkit/testing'
-import { assert, describe, test, type TestContext } from 'vitest'
+import { benchmarkSink, benchmarkTest, type Bench } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
+import assert from 'node:assert/strict'
 import {
   baselineHeap,
   baselineUnionFind,
@@ -17,6 +18,8 @@ import {
 import { seedEntries } from 'src/prim'
 import { type BenchGraph, NAIVE_BENCH_VERTEX_LIMIT, denseBenchGraphs, loadBenchGraphs } from './bench-support'
 
+const benchmark = benchmarkTest(test)
+
 const benchGraphs = loadBenchGraphs()
 const sink = benchmarkSink()
 const emit = (value: number): void => {
@@ -27,17 +30,11 @@ function describeGraph({ name, vertexCount, graph }: BenchGraph): string {
   return `${name} (n = ${vertexCount.toLocaleString()}, m = ${graph.edgeCount.toLocaleString()})`
 }
 
-function queryRow<State>(
-  bench: TestContext['bench'],
-  name: string,
-  build: () => State,
-  query: (state: State) => number,
-) {
+function queryRow<State>(bench: Bench, name: string, build: () => State, query: (state: State) => number) {
   let state: State
   return bench(
     name,
     {
-      async: false,
       beforeEach: () => {
         state = build()
       },
@@ -74,13 +71,13 @@ for (const benchGraph of benchGraphs) {
     buildBaseline: () => State,
     query: (state: State) => number,
   ): void => {
-    test(`interface tax / ${workload} build (${label})`, async ({ bench, task }) => {
+    benchmark(`interface tax / ${workload} build (${label})`, async ({ bench, meta }) => {
       for (const { preset, build } of rows) {
         assert.strictEqual(build().size, vertices, preset)
       }
 
       assert.strictEqual(buildBaseline().size, vertices)
-      Object.assign(task.meta, {
+      Object.assign(meta, {
         interfaceTax: {
           ...shape,
           phase: 'build',
@@ -102,14 +99,14 @@ for (const benchGraph of benchGraphs) {
       )
     })
 
-    test(`interface tax / ${workload} query (${label})`, async ({ bench, task }) => {
+    benchmark(`interface tax / ${workload} query (${label})`, async ({ bench, meta }) => {
       const expected = query(buildBaseline())
 
       for (const { preset, build } of rows) {
         assert.strictEqual(query(build()), expected, preset)
       }
 
-      Object.assign(task.meta, { interfaceTax: { ...shape, phase: 'query', invocationsPerSample: 1, workload } })
+      Object.assign(meta, { interfaceTax: { ...shape, phase: 'query', invocationsPerSample: 1, workload } })
       await bench.compare(
         ...rows.map(({ preset, build }) => queryRow(bench, preset, build, query)),
         queryRow(bench, 'baseline', buildBaseline, query),
@@ -137,7 +134,7 @@ for (const benchGraph of benchGraphs.filter((candidate) => candidate.vertexCount
   const { graph, options } = benchGraph
 
   describe(`Naive Kruskal baseline (not comparable at scale): ${describeGraph(benchGraph)}`, () => {
-    test('naive baseline', async ({ bench }) => {
+    benchmark('naive baseline', async ({ bench }) => {
       await bench('kruskal / naive', () => emit(kruskalNaive(graph).weight)).run(options)
     })
   })
@@ -147,7 +144,7 @@ for (const benchGraph of [...benchGraphs, ...denseBenchGraphs()]) {
   const { graph, options } = benchGraph
 
   describe(`Comparison-model algorithms: ${describeGraph(benchGraph)}`, () => {
-    test(`kruskal, boruvka, certificate (n = ${graph.vertexCount}, m = ${graph.edgeCount})`, async ({ bench }) => {
+    benchmark(`kruskal, boruvka, certificate (n = ${graph.vertexCount}, m = ${graph.edgeCount})`, async ({ bench }) => {
       const expected = kruskal(graph, { disjointSet: DISJOINT_SET_PRESETS.indexed }).weight
 
       assert.strictEqual(boruvka(graph).weight, expected)

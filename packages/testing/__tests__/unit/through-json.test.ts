@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 
 import { throughJson, TestingInvalidInputError } from '../../src'
 
@@ -12,9 +12,9 @@ describe('throughJson', () => {
 
   it('exposes the coercions a projection can hit on the way through text', () => {
     expect(Object.is(throughJson(-0), -0)).toBe(false)
-    expect(throughJson({ present: undefined, missing: 1 })).toEqual({ missing: 1 })
-    expect(throughJson([undefined])).toEqual([null])
-    expect(throughJson(new Uint8Array([1, 2]))).toEqual({ 0: 1, 1: 2 })
+    expect(throughJson({ present: undefined, missing: 1 })).toEqual<unknown>({ missing: 1 })
+    expect(throughJson([undefined])).toEqual<unknown>([null])
+    expect(throughJson(new Uint8Array([1, 2]))).toEqual<unknown>({ 0: 1, 1: 2 })
   })
 
   it('reports an unserializable value as a harness error', () => {

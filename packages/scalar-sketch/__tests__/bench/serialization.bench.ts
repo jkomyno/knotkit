@@ -1,6 +1,6 @@
 import { splitmix32 } from 'knotkit/prng'
-import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
 import {
   type ScalarSketch,
   SKETCH_KINDS,
@@ -10,6 +10,8 @@ import {
   uint32SplitBlockBloomFilter,
 } from '../../src'
 import { deserializeScalarSketchJson, serializeScalarSketchJson } from '../../src/wire'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 const INPUT_COUNT = 4
@@ -74,7 +76,7 @@ for (const kind of SKETCH_KINDS) {
 
     let inputIndex = 0
 
-    test(`serialize JSON (kind = ${kind}, N = ${size})`, async ({ bench }) => {
+    benchmark(`serialize JSON (kind = ${kind}, N = ${size})`, async ({ bench }) => {
       await bench(`serialize JSON (kind = ${kind}, N = ${size})`, () => {
         const json = JSON.stringify(serializeScalarSketchJson(inputs[inputIndex]))
 
@@ -83,7 +85,7 @@ for (const kind of SKETCH_KINDS) {
       }).run(options)
     })
 
-    test(`deserialize JSON (kind = ${kind}, N = ${size})`, async ({ bench }) => {
+    benchmark(`deserialize JSON (kind = ${kind}, N = ${size})`, async ({ bench }) => {
       await bench(`deserialize JSON (kind = ${kind}, N = ${size})`, () => {
         const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
         const restored = deserializeScalarSketchJson(parsed)

@@ -1,6 +1,6 @@
 import { DISJOINT_SET_KINDS } from 'knotkit/disjoint-set'
-import { benchmarkSink, layoutRows } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, layoutRows, benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
 import { DISJOINT_SET_PRESETS, exhaustive, localitySensitiveHashing } from 'src'
 import { bandCandidates } from 'src/bands'
 import { groupPairs } from 'src/detect'
@@ -10,6 +10,8 @@ import { signDocuments } from 'src/signatures'
 import { verifyCandidates } from 'src/verify'
 import { PINNED_OPTIONS } from '../support/curve'
 import { loadFixtures } from '../support/fixtures'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 const iterations = { iterations: 15, time: 0, warmupIterations: 3, warmupTime: 0 }
@@ -31,7 +33,7 @@ const verify = () =>
   )
 const { pairs } = verify()
 
-test('pinned retrieval corpus end to end', async ({ bench }) => {
+benchmark('pinned retrieval corpus end to end', async ({ bench }) => {
   const exhaustiveDetector = exhaustive(PINNED_OPTIONS)
   const bandedDetector = localitySensitiveHashing(PINNED_OPTIONS)
 
@@ -46,13 +48,13 @@ test('pinned retrieval corpus end to end', async ({ bench }) => {
   )
 })
 
-test('sign word windows', async ({ bench }) => {
+benchmark('sign word windows', async ({ bench }) => {
   await bench('MinHash', () => {
     sink[0] = signDocuments(windowIds, createSignature(PINNED_OPTIONS)).words[0]
   }).run(iterations)
 })
 
-test('index bands and visit candidates', async ({ bench }) => {
+benchmark('index bands and visit candidates', async ({ bench }) => {
   await bench('banding', () => {
     let count = 0
     bandCandidates(
@@ -65,13 +67,13 @@ test('index bands and visit candidates', async ({ bench }) => {
   }).run(iterations)
 })
 
-test('verify precomputed candidates', async ({ bench }) => {
+benchmark('verify precomputed candidates', async ({ bench }) => {
   await bench('exact Jaccard', () => {
     sink[0] = verify().pairs.length
   }).run(iterations)
 })
 
-test('group verified pairs', async ({ bench }) => {
+benchmark('group verified pairs', async ({ bench }) => {
   const rows = layoutRows(DISJOINT_SET_KINDS, DISJOINT_SET_PRESETS).map(([kind, createDisjointSet]) =>
     bench(kind, () => {
       sink[0] = groupPairs(documents.length, pairs, createDisjointSet).length

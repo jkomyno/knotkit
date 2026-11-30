@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { restartPointSortedBlock } from '../../src'
 import { captureError, invalidInput, plain, RESTART_INTERVALS, stringEntries, text, utf8 } from './helpers/harness'
 

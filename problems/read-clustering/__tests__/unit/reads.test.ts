@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { parseFastq } from 'src'
 
 const parseError = expect.objectContaining({

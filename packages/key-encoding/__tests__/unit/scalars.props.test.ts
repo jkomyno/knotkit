@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import {
   compareBytes,
@@ -39,7 +40,7 @@ function fixedCodecProperties<T extends number | bigint>(codec: FixedCodec<T>): 
   it('preserves the value order under compareBytes', () => {
     fc.assert(
       fc.property(codec.values, codec.values, (left, right) => {
-        expect(compareBytes(codec.encode(left), codec.encode(right))).toBe(codec.compare(left, right))
+        expect(compareBytes(codec.encode(left), codec.encode(right))).toBe<unknown>(codec.compare(left, right))
       }),
       options,
     )
@@ -51,7 +52,7 @@ function fixedCodecProperties<T extends number | bigint>(codec: FixedCodec<T>): 
         const bytes = codec.encode(value)
 
         expect(bytes.byteLength).toBe(codec.width)
-        expect(codec.decode(bytes)).toBe(value === 0 ? 0 : value)
+        expect(codec.decode(bytes)).toBe<unknown>(value === 0 ? 0 : value)
       }),
       options,
     )
@@ -133,7 +134,7 @@ function escapedCodecProperties<T extends Uint8Array | string>(codec: EscapedCod
   it('preserves the value order under compareBytes, including prefixes', () => {
     fc.assert(
       fc.property(codec.values, codec.values, (left, right) => {
-        expect(compareBytes(codec.encode(left), codec.encode(right))).toBe(codec.compare(left, right))
+        expect(compareBytes(codec.encode(left), codec.encode(right))).toBe<unknown>(codec.compare(left, right))
       }),
       options,
     )

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { splitmix32 } from 'knotkit/prng'
 import { TrialCount, kargerStein } from 'src'
 import { loadFixtures } from '../support/fixtures'

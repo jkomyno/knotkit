@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { kruskalNaive } from 'src'
 import {
   SQUARE_EDGES,
@@ -18,7 +19,7 @@ describe('kruskalNaive', () => {
     const result = kruskalNaive(graphOf(4, SQUARE_EDGES))
 
     expect(result.weight).toBe(6)
-    expect(treeEdges(result)).toEqual(SQUARE_MST_EDGES)
+    expect(treeEdges(result)).toEqual<unknown>(SQUARE_MST_EDGES)
   })
 
   it('skips self-loops without consulting its connectivity search', () => {

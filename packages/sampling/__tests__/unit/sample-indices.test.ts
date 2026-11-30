@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 import { SamplingInvalidInputError, sampleIndices } from '../../src'
 import { splitmix32 } from 'knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'

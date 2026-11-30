@@ -1,5 +1,5 @@
 import { KnotkitError } from 'knotkit/errors'
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'bun:test'
 
 import { mapWireSerializationError, WireInvalidInputError, type WireSerializationCodeMap } from '../../src'
 

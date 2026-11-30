@@ -1,6 +1,8 @@
-import { benchmarkSink } from 'knotkit/testing'
-import { describe, test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
 import { prefixIndex } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 const input = Array.from(
@@ -14,7 +16,7 @@ const limit = 8
 const options = { iterations: 200, time: 0, warmupIterations: 20, warmupTime: 0 } as const
 
 describe('prefixIndex', () => {
-  test('keysWithPrefix (keys = 8192, limit = 8)', async ({ bench }) => {
+  benchmark('keysWithPrefix (keys = 8192, limit = 8)', async ({ bench }) => {
     await bench.compare(
       bench('binary search and bounded walk', () => {
         let total = 0

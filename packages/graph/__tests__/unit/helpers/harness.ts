@@ -1,6 +1,6 @@
-import { type LayoutRows, layoutRows } from 'knotkit/testing'
+import { type LayoutRows, layoutRows, replaceGlobal } from 'knotkit/testing'
 import fc from 'fast-check'
-import { expect, vi } from 'vitest'
+import { expect } from 'bun:test'
 import {
   type Adjacency,
   GRAPH_KINDS,
@@ -39,12 +39,12 @@ export function refusingInt32Arrays<T>(refuse: (length: number, ordinal: number)
     }
   }
 
-  vi.stubGlobal('Int32Array', Refusing)
+  const restore = replaceGlobal('Int32Array', Refusing)
 
   try {
     return body()
   } finally {
-    vi.unstubAllGlobals()
+    restore()
   }
 }
 

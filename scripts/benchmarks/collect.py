@@ -1,4 +1,4 @@
-"""Collect timings from Knotkit's existing Vitest benchmarks and render the gallery."""
+"""Collect timings from Knotkit's benchmarks under `bun test` and render the gallery."""
 
 import argparse
 import json
@@ -8,13 +8,13 @@ import platform
 import re
 import subprocess
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import NamedTuple
 
 from report import ROOT, save_and_render
 
 PACKAGES = ROOT / "packages"
 REPEATS = 5
+RECORD_PREFIX = "knotkit-benchmark "
 
 
 class Workload(NamedTuple):
@@ -399,7 +399,12 @@ COMPARISONS = [
 ]
 
 
-def capture(runtime, report_path, *, directory=PACKAGES, filenames=None, pattern=None, options=(), env=None):
+def capture(*, directory=PACKAGES, filenames=None, pattern=None, env=None):
+    """Run each benchmark file under `bun test` REPEATS times and read the record every comparison prints.
+
+    Returns {resolved file: {test title: {"meta", "options", "groups"}}}, where each group maps a
+    task name to its statistics, one group per `bench.compare` call and repeat, in run order.
+    """
     if filenames is None:
         filenames = list(
             {
@@ -412,58 +417,53 @@ def capture(runtime, report_path, *, directory=PACKAGES, filenames=None, pattern
             {row.test for _, _, _, workloads in COMPARISONS for row in workloads}
         )
         pattern = "(?:" + "|".join(re.escape(title) for title in test_names) + ")$"
-    subprocess.run(
-        [
-            runtime,
-            str(ROOT / "node_modules/vitest/vitest.mjs"),
-            "bench",
-            "--run",
-            "--config",
-            "./vitest.config.ts",
-            "--no-file-parallelism",
-            "--repeats",
-            str(REPEATS - 1),
-            "--testTimeout",
-            "180000",
-            "--reporter",
-            "default",
-            "--reporter",
-            "json",
-            "--outputFile",
-            str(report_path),
-            "--testNamePattern",
-            pattern,
-            *options,
-            *filenames,
-        ],
-        cwd=directory,
-        env={**os.environ, "KNOTKIT_BENCH_SUMMARY": "1", "LC_ALL": "en_US.UTF-8", **(env or {})},
-        check=True,
-    )
-    return json.loads(report_path.read_text())
+    files = {}
+    for filename in filenames:
+        completed = subprocess.run(
+            [
+                "bun",
+                "test",
+                "--conditions=@knotkit/source",
+                f"--rerun-each={REPEATS}",
+                "--test-name-pattern",
+                pattern,
+                f"./{filename}",
+            ],
+            cwd=directory,
+            env={**os.environ, "LC_ALL": "en_US.UTF-8", **(env or {})},
+            check=True,
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        tests = {}
+        for line in completed.stdout.splitlines():
+            if not line.startswith(RECORD_PREFIX):
+                print(line)
+                continue
+            record = json.loads(line[len(RECORD_PREFIX) :])
+            test = tests.setdefault(
+                record["title"],
+                {"meta": record["meta"], "options": record["options"], "groups": []},
+            )
+            test["groups"].append({task["name"]: task for task in record["tasks"]})
+        files[(directory / filename).resolve()] = tests
+    return files
 
 
-def collect(report):
-    if not report["success"]:
-        raise ValueError("Vitest benchmark run failed")
-    files = {
-        Path(file["name"]).resolve(): file["assertionResults"]
-        for file in report["testResults"]
-    }
+def collect(files):
     charts = []
     for module, bench, title, workloads in COMPARISONS:
         source = PACKAGES / module / "__tests__" / "bench" / f"{bench}.bench.ts"
-        tests = {test["title"]: test for test in files[source]}
+        tests = files[source]
         panels = []
         for spec in workloads:
-            test = tests[spec.test]
-            if test["status"] != "passed":
-                raise ValueError(f"{source.name} did not pass {spec.test}")
+            if spec.test not in tests:
+                raise ValueError(f"{source.name} did not report {spec.test}")
             group_anchor = next(iter(spec.knotkit))
             groups = [
-                {task["name"]: task["latency"]["p50"] for task in group["tasks"]}
-                for group in test["benchmarks"]
-                if any(task["name"] == group_anchor for task in group["tasks"])
+                {name: task["p50"] for name, task in group.items()}
+                for group in tests[spec.test]["groups"]
+                if group_anchor in group
             ]
             if len(groups) != REPEATS:
                 raise ValueError(
@@ -498,8 +498,8 @@ def machine():
     return f"{cpu} · {system}" if cpu else system
 
 
-def make_report(runtime, comparisons):
-    version = subprocess.check_output([runtime, "--version"], text=True).strip()
+def make_report(comparisons):
+    version = subprocess.check_output(["bun", "--version"], text=True).strip()
     revision = subprocess.check_output(
         ["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True
     ).strip()
@@ -509,7 +509,7 @@ def make_report(runtime, comparisons):
         text=True,
     )
     return {
-        "runtime": f"{'Node.js' if runtime == 'node' else 'Bun'} {version.lstrip('v')}",
+        "runtime": f"Bun {version}",
         "machine": machine(),
         "revision": f"{revision} + local benchmark changes"
         if changed_packages
@@ -522,14 +522,11 @@ def make_report(runtime, comparisons):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runtime", choices=["node", "bun"], default="node")
     parser.add_argument(
         "--output", type=Path, default=ROOT / "evidence/benchmarks/results.json"
     )
     args = parser.parse_args()
-    with TemporaryDirectory(prefix="knotkit-bench-") as temp:
-        comparisons = collect(capture(args.runtime, Path(temp) / "vitest.json"))
-    save_and_render(make_report(args.runtime, comparisons), args.output)
+    save_and_render(make_report(collect(capture())), args.output)
 
 
 if __name__ == "__main__":

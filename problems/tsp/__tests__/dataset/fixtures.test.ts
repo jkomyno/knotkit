@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { fixtureSha256, listFixtureFiles, loadTspFixtures } from '../support/fixtures'
 
 const EXPECTED_SYNTHETIC_DIMENSIONS = [...Array.from({ length: 19 }, (_unused, index) => 10 + index * 5), 200]

@@ -1,11 +1,10 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "vitest"],
+  "plugins": ["typescript", "unicorn", "oxc", "jest"],
   "env": {
     "browser": true,
     "bun": true,
     "node": true,
-    "vitest": true,
   },
   "globals": {
     "Bun": "readonly",
@@ -31,7 +30,30 @@
     {
       "files": ["**/__tests__/bench/**/*.bench.ts"],
       "rules": {
-        "vitest/expect-expect": "off",
+        "jest/expect-expect": "off",
+      },
+    },
+    {
+      // Library source runs in browsers, Node.js, Bun, and Deno alike. `tsconfig.src.json` loads no runtime types;
+      // this names the mistake when a file reaches for one runtime's global or module anyway.
+      "files": ["packages/*/src/**/*.ts"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          { "name": "Bun", "message": "Library source must run on every runtime; Bun is not available in Node.js." },
+          { "name": "Deno", "message": "Library source must run on every runtime; Deno is not available in Node.js." },
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["bun", "bun:*"],
+                "message": "Library source must run on every runtime; import no Bun module.",
+              },
+            ],
+          },
+        ],
       },
     },
     {
@@ -139,7 +161,7 @@
         "next": "const",
       },
     ],
-    "vitest/expect-expect": [
+    "jest/expect-expect": [
       "error",
       {
         "assertFunctionNames": [

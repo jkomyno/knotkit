@@ -2,9 +2,12 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "composite": true,
-    "lib": ["ES2023"],
+    "lib": ["ES2024"],
     "module": "ESNext",
-    "target": "ES2023",
+    "target": "ES2024",
+    // No runtime type packages: source code sees ECMAScript only, so a Bun, Deno, Node.js, or DOM global fails to compile.
+    // Reach a web-interoperable API such as TextEncoder through a narrow structural view of globalThis.
+    "types": [],
     "moduleResolution": "Bundler"
   }
 }

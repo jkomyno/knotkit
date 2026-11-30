@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import manifest from '../../../package.json' with { type: 'json' }
 import { KNOTKIT_PACKAGE_VERSION } from '../../src'
 

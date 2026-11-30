@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 
 import {
   assertDecodeBudget,
@@ -19,14 +19,11 @@ describe('assertStableBuffer', () => {
     expect(() => assertStableBuffer(new Uint8Array(shared), failureFactories)).toThrow(/fixed-length/i)
   })
 
-  it.runIf(typeof ArrayBuffer.prototype.resize === 'function')(
-    'rejects a resizable ArrayBuffer before decoding',
-    () => {
-      const resizable = new ArrayBuffer(8, { maxByteLength: 16 })
+  it.if(typeof ArrayBuffer.prototype.resize === 'function')('rejects a resizable ArrayBuffer before decoding', () => {
+    const resizable = new ArrayBuffer(8, { maxByteLength: 16 })
 
-      expect(() => assertStableBuffer(new Uint8Array(resizable), failureFactories)).toThrow(/fixed-length/i)
-    },
-  )
+    expect(() => assertStableBuffer(new Uint8Array(resizable), failureFactories)).toThrow(/fixed-length/i)
+  })
 
   it('rejects work beyond the caller budget', () => {
     expect(() => assertDecodeBudget(11, 10, failureFactories)).toThrow(/budget/i)

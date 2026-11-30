@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { type WordDictionary, edgeCount, implicitWordGraph, parseWords } from 'src'
 import { oracleNeighbors } from '../support/oracle'
 

@@ -1,3 +1,4 @@
+import { describe, expect, expectTypeOf, it } from 'bun:test'
 import { type IndexedDisjointSet, DisjointSetInvalidInputError, indexedDisjointSet } from '../../src'
 import { captureError } from './helpers/harness'
 

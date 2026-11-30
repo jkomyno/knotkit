@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { binaryFuse16StaticFilter, binaryFuse8StaticFilter } from '../../src'
 import { serializeStaticFilter } from '../../src/wire'
 import { captureError, distinctCount, factories, invalidInput, keys, utf8 } from './helpers/harness'

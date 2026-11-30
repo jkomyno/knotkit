@@ -1,3 +1,4 @@
+import { describe, expect, expectTypeOf, it } from 'bun:test'
 import { type DiscreteDistribution, type Probability, uniformDistribution } from 'knotkit/distribution'
 import { captureError } from 'knotkit/testing'
 import {

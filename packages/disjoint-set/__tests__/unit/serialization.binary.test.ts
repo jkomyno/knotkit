@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { readFile } from 'node:fs/promises'
 import { captureError, editArtifact, wireConformanceRows } from 'knotkit/testing'
 import { inspectEnvelope, stringCodec } from 'knotkit/wire'
@@ -96,9 +97,7 @@ describe('binary disjoint-set serialization', () => {
       decode: () => ({ value: 'decoded', bytesRead: 1 }),
     }
 
-    expect(() => serializeDisjointSet(source, codec)).toThrow(
-      expect.objectContaining<Partial<DisjointSetInvalidInputError>>({ code: 'NON_INJECTIVE_CODEC' }),
-    )
+    expect(() => serializeDisjointSet(source, codec)).toThrow(expect.objectContaining({ code: 'NON_INJECTIVE_CODEC' }))
   })
 
   it('maps a codec decode failure before constructing a structure', () => {
@@ -148,9 +147,7 @@ describe('binary disjoint-set serialization', () => {
     const bytes = serializeDisjointSet(source, stringCodec)
 
     expect(() => deserializeDisjointSet(bytes)).toThrow(DisjointSetInvalidInputError)
-    expect(() => deserializeDisjointSet(bytes)).toThrow(
-      expect.objectContaining<Partial<DisjointSetInvalidInputError>>({ code: 'MISSING_ELEMENT_CODEC' }),
-    )
+    expect(() => deserializeDisjointSet(bytes)).toThrow(expect.objectContaining({ code: 'MISSING_ELEMENT_CODEC' }))
   })
 
   it('enforces the decode budget before reading sections', () => {

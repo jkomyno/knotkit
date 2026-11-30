@@ -1,9 +1,11 @@
 import { xxh64 } from 'knotkit/hash'
 import { serializeEnvelope } from 'knotkit/wire'
-import { describe, test } from 'vitest'
+import { describe, test } from 'bun:test'
 import { type Artifact, contentAddressedStore } from '../../src'
-import { benchmarkSink } from 'knotkit/testing'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
 import { inMemoryBackend } from '../unit/helpers/in-memory-backend'
+
+const benchmark = benchmarkTest(test)
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x43, 0x53)
 
@@ -37,7 +39,7 @@ const benchOptions = {
 describe(`addressOf (framings = ${ADDRESSES.toLocaleString()}, payload = 4 KiB)`, () => {
   const store = contentAddressedStore({ backend: inMemoryBackend(), hash, magic: MAGIC })
 
-  test('framing plus content hash versus framing alone', async ({ bench }) => {
+  benchmark('framing plus content hash versus framing alone', async ({ bench }) => {
     await bench.compare(
       bench('addressOf', () => {
         let checksum = 0
@@ -63,7 +65,7 @@ describe(`addressOf (framings = ${ADDRESSES.toLocaleString()}, payload = 4 KiB)`
 })
 
 describe(`add (writes per iteration = 1, payload = 4 KiB)`, () => {
-  test('idempotent re-add versus a first write', async ({ bench }) => {
+  benchmark('idempotent re-add versus a first write', async ({ bench }) => {
     const warm = inMemoryBackend()
     const warmStore = contentAddressedStore({ backend: warm, hash, magic: MAGIC })
 
@@ -87,7 +89,7 @@ describe(`add (writes per iteration = 1, payload = 4 KiB)`, () => {
 })
 
 describe(`get (reads = ${ADDRESSES.toLocaleString()}, payload = 4 KiB)`, () => {
-  test('verified read versus an unverified backend read', async ({ bench }) => {
+  benchmark('verified read versus an unverified backend read', async ({ bench }) => {
     const backend = inMemoryBackend()
     const store = contentAddressedStore({ backend, hash, magic: MAGIC })
     const address = await store.add(artifact)

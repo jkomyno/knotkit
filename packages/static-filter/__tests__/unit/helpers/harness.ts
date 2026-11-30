@@ -1,7 +1,7 @@
 import { xxh64 } from 'knotkit/hash'
 import { type LayoutRows, layoutRows } from 'knotkit/testing'
 import { inspectEnvelope } from 'knotkit/wire'
-import { expect } from 'vitest'
+import { expect } from 'bun:test'
 import {
   STATIC_FILTER_KINDS,
   __STATIC_FILTER_LAYOUTS,

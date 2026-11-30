@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { NeighborCount } from 'src'
 import { captureError } from 'knotkit/testing'
 import fc from 'fast-check'

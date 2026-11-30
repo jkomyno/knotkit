@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { LocalSearchAttempts, inversionTourMutation, sampledBestOfFourLocalSearch, tourCost, tspInstance } from 'src'
 
 describe('sampled best-of-four local search', () => {

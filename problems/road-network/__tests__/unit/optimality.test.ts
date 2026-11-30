@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { networkOf } from './helpers/networks'
 import { distanceViolations } from '../support/optimality'
 

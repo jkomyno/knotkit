@@ -18,7 +18,7 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
 - **Formally verified.** 25 TLA+ models are replayed against the actual implementations
   ([`verification/`](./verification)).
 - **Browser verified.** All 43 subpaths (33 modules and 10 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
-- **Small and tree-shakable.** One ESM-only package targeting ES2023. Every module is its own entrypoint, such as
+- **Small and tree-shakable.** One ESM-only package targeting ES2024. Every module is its own entrypoint, such as
   `knotkit/heap`, so a bundle carries only the modules it imports.
 
 Read the documentation at [knotkit.jkomyno.dev](https://knotkit.jkomyno.dev): guides that run in the browser, a page per

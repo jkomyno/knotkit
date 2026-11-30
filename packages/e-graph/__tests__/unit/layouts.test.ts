@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { E_GRAPH_KINDS, __E_GRAPH_LAYOUTS } from '../../src'
 
 describe('__E_GRAPH_LAYOUTS', () => {

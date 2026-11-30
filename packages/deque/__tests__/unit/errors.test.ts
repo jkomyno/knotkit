@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { isInvalidInputError } from 'knotkit/errors'
 import { DEQUE_ERROR_CODES, DEQUE_INVALID_INPUT_ERROR_CODES, DequeInvalidInputError } from '../../src'
 

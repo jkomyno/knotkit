@@ -6,11 +6,17 @@ import { InvalidInputError } from 'knotkit/errors'
  * `NOT_THROWN` covers a probe that was expected to throw and returned instead;
  * `NOT_JSON` covers a value the JSON round trip cannot carry, such as one with
  * a circular reference; `INVALID_ARTIFACT` covers a conformance sample that is
- * not a valid envelope to begin with. All are harness mistakes, which is why
+ * not a valid envelope to begin with; `NON_CONFIGURABLE_GLOBAL` covers a global
+ * `replaceGlobal` cannot redefine. All are harness mistakes, which is why
  * they are invalid input rather than a parse failure: the sample is the
  * suite's own fixture, not untrusted bytes.
  */
-export const TESTING_INVALID_INPUT_ERROR_CODES = ['NOT_THROWN', 'NOT_JSON', 'INVALID_ARTIFACT'] as const
+export const TESTING_INVALID_INPUT_ERROR_CODES = [
+  'NOT_THROWN',
+  'NOT_JSON',
+  'INVALID_ARTIFACT',
+  'NON_CONFIGURABLE_GLOBAL',
+] as const
 
 /** A machine-readable code emitted by `knotkit/testing`. */
 export type TestingInvalidInputErrorCode = (typeof TESTING_INVALID_INPUT_ERROR_CODES)[number]

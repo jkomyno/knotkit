@@ -1,7 +1,9 @@
-import { benchmarkSink } from 'knotkit/testing'
-import { describe, test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
 import { uint32HyperLogLog } from '../../src'
 import { createScalarStream, evaluationCase } from '../../evaluation/cases'
+
+const benchmark = benchmarkTest(test)
 
 const publicationCase = evaluationCase('hyperloglog', 'uint32')
 const VALUES_PER_SAMPLE = publicationCase.batchSize
@@ -33,7 +35,7 @@ const benchOptions = {
 } as const
 
 describe(`uint32 HyperLogLog (${VALUES_PER_SAMPLE.toLocaleString()} updates per sample)`, () => {
-  test('updates, estimates, merges, and reductions', async ({ bench }) => {
+  benchmark('updates, estimates, merges, and reductions', async ({ bench }) => {
     await bench.compare(
       bench('update', () => {
         for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {

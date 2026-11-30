@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { regularizedGammaLower, regularizedGammaUpper } from '../../src/internal/special/incomplete-gamma'
 import fixtures from '../fixtures/reference-values.json'
 

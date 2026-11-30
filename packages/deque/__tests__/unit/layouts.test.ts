@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { DEQUE_KINDS, __DEQUE_LAYOUTS } from '../../src'
 
 describe('__DEQUE_LAYOUTS', () => {

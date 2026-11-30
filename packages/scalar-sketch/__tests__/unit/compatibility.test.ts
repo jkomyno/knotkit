@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { KNOTKIT_PACKAGE_VERSION } from 'knotkit/wire'
 import { HASH_IDENTITY_VERSION, HashInvalidInputError, HashParseError } from 'knotkit/hash'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../../src'

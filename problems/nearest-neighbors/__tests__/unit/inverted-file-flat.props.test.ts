@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { NeighborCount } from 'src'
 import fc from 'fast-check'
 import { invertedFileFlat, invertedFileFlatClustered } from 'src/inverted-file-flat'

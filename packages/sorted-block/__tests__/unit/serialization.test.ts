@@ -1,6 +1,6 @@
 import { editArtifact, wireConformanceRows } from 'knotkit/testing'
 import { inspectEnvelope } from 'knotkit/wire'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { ViewBytes } from '../../../__tests__/view-bytes'
 import { restartPointSortedBlock } from '../../src'
 import { deserializeSortedBlock, serializeSortedBlock } from '../../src/wire'

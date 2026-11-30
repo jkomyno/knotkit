@@ -9,7 +9,7 @@ import {
   prepareReplaySource,
   replay,
 } from 'src/index'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 
 const scope = { snapshotId: 'replay-1', topicCount: 3, rangeCount: 1 }
 

@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { HashInvalidInputError, xxh64 } from '../../src'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 import createReferenceXxh64 from 'xxhash-wasm'
 
 const { h64Raw: referenceXxh64 } = await createReferenceXxh64()

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { captureError } from 'knotkit/testing'
 import {
   COMBINATORICS_MAX_COUNT,

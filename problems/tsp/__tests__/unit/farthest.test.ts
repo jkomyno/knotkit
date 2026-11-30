@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'bun:test'
 import { farthestInsertion, tourCost, tspInstance } from 'src'
 
 describe('farthestInsertion', () => {

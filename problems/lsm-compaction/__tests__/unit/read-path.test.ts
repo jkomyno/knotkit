@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { READ_FILTERS, replayReadPath } from 'src/read-path'
 import { compactionTrace } from 'src/trace'
 

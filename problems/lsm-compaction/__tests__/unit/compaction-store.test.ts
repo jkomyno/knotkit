@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { captureError, layoutRows } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { COMPACTION_KINDS, COMPACTION_PRESETS, LsmCompactionInvalidInputError, compactionStore } from 'src'
 
 const layouts = layoutRows(COMPACTION_KINDS, COMPACTION_PRESETS)

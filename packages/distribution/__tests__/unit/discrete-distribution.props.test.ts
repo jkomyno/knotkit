@@ -1,3 +1,4 @@
+import { expect, it } from 'bun:test'
 import { splitmix32 } from 'knotkit/prng'
 import { scriptedRandomSource } from 'knotkit/testing'
 import fc from 'fast-check'
@@ -66,11 +67,11 @@ it('reports exact finite support and zero variance for point masses', () => {
     expect(law.mean).toBe(value)
     expect(law.variance).toBe(0)
     expect(law.rawMoment(DISTRIBUTION_MAX_MOMENT_ORDER)).toBe(value ** DISTRIBUTION_MAX_MOMENT_ORDER)
-    expect(law.probability(value)).toBe(1)
-    expect(law.cumulativeProbability(value - 1)).toBe(0)
-    expect(law.cumulativeProbability(value)).toBe(1)
-    expect(law.survivalProbability(value - 1)).toBe(1)
-    expect(law.survivalProbability(value)).toBe(0)
+    expect(law.probability(value)).toBe<unknown>(1)
+    expect(law.cumulativeProbability(value - 1)).toBe<unknown>(0)
+    expect(law.cumulativeProbability(value)).toBe<unknown>(1)
+    expect(law.survivalProbability(value - 1)).toBe<unknown>(1)
+    expect(law.survivalProbability(value)).toBe<unknown>(0)
     expect(law.quantile(Probability.make(0.75))).toBe(value)
     expect(law.draw(random.source)).toBe(value)
     expect(random.drawsConsumed()).toBe(2)
@@ -118,14 +119,14 @@ it('evaluates at non-integers and support limits', () => {
     const law = create()
     const { lowerBound, upperBound } = law.support
 
-    expect(law.probability(lowerBound - 1)).toBe(0)
-    expect(law.probability(lowerBound + 0.5)).toBe(0)
-    expect(law.probability(Infinity)).toBe(0)
+    expect(law.probability(lowerBound - 1)).toBe<unknown>(0)
+    expect(law.probability(lowerBound + 0.5)).toBe<unknown>(0)
+    expect(law.probability(Infinity)).toBe<unknown>(0)
     expect(law.logProbability(lowerBound + 0.5)).toBe(-Infinity)
-    expect(law.cumulativeProbability(-Infinity)).toBe(0)
-    expect(law.survivalProbability(-Infinity)).toBe(1)
-    expect(law.cumulativeProbability(upperBound)).toBe(1)
-    expect(law.survivalProbability(upperBound)).toBe(0)
+    expect(law.cumulativeProbability(-Infinity)).toBe<unknown>(0)
+    expect(law.survivalProbability(-Infinity)).toBe<unknown>(1)
+    expect(law.cumulativeProbability(upperBound)).toBe<unknown>(1)
+    expect(law.survivalProbability(upperBound)).toBe<unknown>(0)
     expect(law.cumulativeProbability(lowerBound + 0.5)).toBe(law.cumulativeProbability(lowerBound))
     expect(law.survivalProbability(lowerBound + 0.5)).toBe(law.survivalProbability(lowerBound))
     expect(law.quantile(Probability.make(0))).toBe(lowerBound)

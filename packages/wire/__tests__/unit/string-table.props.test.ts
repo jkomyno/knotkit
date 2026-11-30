@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { decodeStringTable, encodeStringTable } from '../../src'
-import { test } from 'vitest'
+import { test } from 'bun:test'
 
 import { failureFactories } from '../test-support'
 

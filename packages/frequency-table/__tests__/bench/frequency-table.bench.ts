@@ -1,12 +1,14 @@
-import { benchmarkSink, layoutRows } from 'knotkit/testing'
+import { benchmarkSink, layoutRows, benchmarkTest } from 'knotkit/testing'
 import { FREQUENCY_TABLE_KINDS, __FREQUENCY_TABLE_LAYOUTS } from '../../src'
-import { test } from 'vitest'
+import { test } from 'bun:test'
+
+const benchmark = benchmarkTest(test)
 
 const capacity = 4096
 const keys = Array.from({ length: 512 }, (_, i) => (i * 1543) % capacity)
 const sink = benchmarkSink()
 
-test('prefixSum (capacity = 4096, point updates and reads = 512)', async ({ bench }) => {
+benchmark('prefixSum (capacity = 4096, point updates and reads = 512)', async ({ bench }) => {
   const counts = new Uint32Array(capacity)
   const baseline = bench('flat histogram', () => {
     let sum = 0
@@ -41,7 +43,7 @@ test('prefixSum (capacity = 4096, point updates and reads = 512)', async ({ benc
   await bench.compare(baseline, ...rows)
 })
 
-test('count (capacity = 4096, point reads = 512)', async ({ bench }) => {
+benchmark('count (capacity = 4096, point reads = 512)', async ({ bench }) => {
   const counts = Uint32Array.from({ length: capacity }, (_, key) => key % 7)
   const baseline = bench('flat histogram', () => {
     let sum = 0

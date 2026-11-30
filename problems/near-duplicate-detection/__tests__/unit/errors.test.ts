@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { exhaustive } from 'src'
 
 test('identifies the index of a short document and accepts documents with a single word window', () => {

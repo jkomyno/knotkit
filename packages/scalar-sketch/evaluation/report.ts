@@ -525,7 +525,6 @@ export async function sourceConfigFiles(): Promise<string[]> {
     resolve(packagesRoot, 'tsconfig.json'),
     resolve(packagesRoot, 'tsconfig.build.json'),
     resolve(packagesRoot, 'tsdown.config.mts'),
-    resolve(packagesRoot, 'vitest.config.ts'),
     resolve(moduleRoot, '__tests__/runtime/webview.test.ts'),
     resolve(moduleRoot, '__tests__/runtime/webview-page.ts'),
     resolve(moduleRoot, '__tests__/runtime/webview.d.ts'),

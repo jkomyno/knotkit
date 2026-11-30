@@ -1,3 +1,4 @@
+import { describe, expect, expectTypeOf, it } from 'bun:test'
 import { type SegmentedTrie, TrieParseError, uncompressedSegmentedTrie, compressedSegmentedTrie } from '../../src'
 import { deserializeSegmentedTrieJson, serializeSegmentedTrieJson } from '../../src/wire'
 import { captureError, entry, factories, throughJson } from './helpers/harness'

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { SnapshotSetInvalidInputError, snapshotSet } from '../../src'
 import { captureError } from './helpers/harness'
 

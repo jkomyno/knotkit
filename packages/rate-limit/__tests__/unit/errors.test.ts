@@ -1,5 +1,5 @@
 import { isInvalidInputError } from 'knotkit/errors'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { RATE_LIMIT_ERROR_CODES, RATE_LIMIT_INVALID_INPUT_ERROR_CODES, RateLimitInvalidInputError } from '../../src'
 
 describe('RateLimitInvalidInputError', () => {

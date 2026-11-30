@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { BITSET_KINDS, __BITSET_LAYOUTS, type Bitset, roaringBitset } from '../../src'
 import { factories, sortedIds } from './helpers/harness'
 
@@ -300,7 +300,9 @@ describe.each(factories)('%s container promotion and cross-layout operands', (_,
         const middle = expected.length >>> 1
         const ends = expected.length === 0 ? [] : [bitset.at(0), bitset.at(-1), bitset.at(middle)]
 
-        expect(ends).toStrictEqual(expected.length === 0 ? [] : [expected[0], expected.at(-1), expected[middle]])
+        expect(ends).toStrictEqual<unknown>(
+          expected.length === 0 ? [] : [expected[0], expected.at(-1), expected[middle]],
+        )
       }),
       { numRuns: 25 },
     )

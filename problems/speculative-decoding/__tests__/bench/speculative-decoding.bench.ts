@@ -1,7 +1,9 @@
 import { splitmix32 } from 'knotkit/prng'
-import { benchmarkSink } from 'knotkit/testing'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
 import { type ProbabilityRows, sampleSpeculative, sampleTarget } from 'src'
-import { test } from 'vitest'
+import { test } from 'bun:test'
+
+const benchmark = benchmarkTest(test)
 
 const vocabulary = [0, 1, 2]
 const targetRows = [
@@ -22,7 +24,7 @@ const draftLengths = [2, 4, 6]
 const sink = benchmarkSink()
 const iterations = { iterations: 400, time: 0, warmupIterations: 100, warmupTime: 0 }
 
-test('sampling (vocabulary = 3, continuation = 64)', async ({ bench }) => {
+benchmark('sampling (vocabulary = 3, continuation = 64)', async ({ bench }) => {
   const targetOptions = { vocabulary, continuationLimit, target, random: splitmix32(seed) }
   const baseline = bench('target only', () => {
     sink[0] = sampleTarget(targetOptions)[continuationLimit - 1]

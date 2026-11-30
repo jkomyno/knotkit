@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'bun:test'
 import results from '../bench/results.json' with { type: 'json' }
 import {
   type BenchmarkResults,

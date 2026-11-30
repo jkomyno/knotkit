@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'bun:test'
 import { readFile } from 'node:fs/promises'
 import { captureError, editArtifact, wireConformanceRows } from 'knotkit/testing'
 import { inspectEnvelope, stringCodec, uint32Codec } from 'knotkit/wire'
@@ -210,7 +211,7 @@ describe('binary round trip', () => {
     }
 
     expect(() => serializeSnapshotSet(snapshotSet(['a', 'b']), codec)).toThrow(
-      expect.objectContaining<Partial<SnapshotSetInvalidInputError>>({ code: 'NON_INJECTIVE_CODEC' }),
+      expect.objectContaining({ code: 'NON_INJECTIVE_CODEC' }),
     )
   })
 
@@ -250,10 +251,10 @@ describe('binary round trip', () => {
     const bytes = serializeSnapshotSet(set, stringCodec)
 
     expect(() => serializeSnapshotSet(set, undefined as unknown as typeof stringCodec)).toThrow(
-      expect.objectContaining<Partial<SnapshotSetInvalidInputError>>({ code: 'MISSING_ELEMENT_CODEC' }),
+      expect.objectContaining({ code: 'MISSING_ELEMENT_CODEC' }),
     )
     expect(() => deserializeSnapshotSet(bytes, {} as unknown as { codec: typeof stringCodec })).toThrow(
-      expect.objectContaining<Partial<SnapshotSetInvalidInputError>>({ code: 'MISSING_ELEMENT_CODEC' }),
+      expect.objectContaining({ code: 'MISSING_ELEMENT_CODEC' }),
     )
     expect(() => deserializeSnapshotSet(bytes, {} as unknown as { codec: typeof stringCodec })).toThrow(
       SnapshotSetInvalidInputError,

@@ -1,3 +1,4 @@
+import { describe, expect, expectTypeOf, it } from 'bun:test'
 import { HYPERGEOMETRIC_MAX_POPULATION_SIZE, type Probability } from 'knotkit/distribution'
 import { type FisherExactTestTable, fisherExactTest } from '../../src/fisher-exact-test'
 import type { HypothesisTestAlternative } from '../../src/hypothesis-test-result'
@@ -49,7 +50,7 @@ describe('fisherExactTest', () => {
         [0, 0],
         [2, 3],
       ]).pValue,
-    ).toBe(1)
+    ).toBe<unknown>(1)
     expect(
       fisherExactTest(
         [
@@ -58,7 +59,7 @@ describe('fisherExactTest', () => {
         ],
         { alternative: 'less' },
       ).pValue,
-    ).toBe(1)
+    ).toBe<unknown>(1)
   })
 
   it('rejects a table that is not 2×2', () => {

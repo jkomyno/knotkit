@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fc from 'fast-check'
 import { layoutRows, scriptedClock } from 'knotkit/testing'
-import { describe, it } from 'vitest'
+import { describe, it } from 'bun:test'
 import {
   __RATE_LIMITER_LAYOUTS,
   keyedRateLimitTable,

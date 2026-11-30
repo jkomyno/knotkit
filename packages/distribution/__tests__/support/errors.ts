@@ -1,3 +1,4 @@
+import { expect } from 'bun:test'
 import type { DistributionInvalidInputErrorCode } from '../../src/errors'
 
 export function invalidInput(code: DistributionInvalidInputErrorCode): unknown {

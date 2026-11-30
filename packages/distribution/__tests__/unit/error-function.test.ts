@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { erfc } from '../../src/internal/special/error-function'
 import fixtures from '../fixtures/reference-values.json'
 import { tailError } from '../support/accuracy'

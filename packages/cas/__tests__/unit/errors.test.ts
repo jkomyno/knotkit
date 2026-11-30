@@ -1,5 +1,5 @@
 import { WIRE_FAILURE_REASONS } from 'knotkit/wire'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 
 import {
   CAS_ERROR_CODES,

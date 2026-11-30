@@ -1501,7 +1501,9 @@ async function checkTower(records) {
 
   for (const [directory, siblings] of imports) {
     for (const sibling of siblings) {
-      if (!layerOf.has(sibling)) {
+      if (sibling === 'testing' && directory !== 'testing') {
+        problem(`packages/${directory}/src: imports knotkit/testing, which only tests and benchmarks may import`)
+      } else if (!layerOf.has(sibling)) {
         problem(`packages/${directory}/src: imports knotkit/${sibling}, which is not a module`)
       } else if (LAYERS.indexOf(layerOf.get(sibling)) > LAYERS.indexOf(layerOf.get(directory))) {
         problem(

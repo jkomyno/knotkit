@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { PROBABILITY_TABLE_SUM_TOLERANCE, isProbabilityVector } from '../../src'
 
 describe('isProbabilityVector', () => {

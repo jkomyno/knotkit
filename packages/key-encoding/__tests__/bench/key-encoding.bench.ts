@@ -1,7 +1,9 @@
 import type { KeyTuplePart } from '../../src'
-import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
 import { compareBytes, decodeKeyTuple, encodeKeyTuple, encodeStringKey, encodeUint64Key } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const ROWS = 10_000
 const sink = benchmarkSink()
@@ -20,7 +22,7 @@ const tuples: readonly KeyTuplePart[][] = rows.map(([userKey, sequence]) => [
 ])
 const encoded: readonly Uint8Array[] = tuples.map((parts) => encodeKeyTuple(parts))
 
-test(`encodeKeyTuple (rows = ${ROWS.toLocaleString()}, parts = string + uint64 descending)`, async ({ bench }) => {
+benchmark(`encodeKeyTuple (rows = ${ROWS.toLocaleString()}, parts = string + uint64 descending)`, async ({ bench }) => {
   await bench.compare(
     bench('encodeKeyTuple', () => {
       let bytes = 0
@@ -50,7 +52,7 @@ test(`encodeKeyTuple (rows = ${ROWS.toLocaleString()}, parts = string + uint64 d
   )
 })
 
-test(`decodeKeyTuple (rows = ${ROWS.toLocaleString()}, parts = string + uint64 descending)`, async ({ bench }) => {
+benchmark(`decodeKeyTuple (rows = ${ROWS.toLocaleString()}, parts = string + uint64 descending)`, async ({ bench }) => {
   await bench('decodeKeyTuple', () => {
     let parts = 0
 
@@ -62,7 +64,7 @@ test(`decodeKeyTuple (rows = ${ROWS.toLocaleString()}, parts = string + uint64 d
   }).run(benchOptions)
 })
 
-test(`compareBytes sort (rows = ${ROWS.toLocaleString()})`, async ({ bench }) => {
+benchmark(`compareBytes sort (rows = ${ROWS.toLocaleString()})`, async ({ bench }) => {
   await bench.compare(
     bench('encoded keys sorted with compareBytes', () => {
       sink[0] = encoded.toSorted(compareBytes)[0].byteLength

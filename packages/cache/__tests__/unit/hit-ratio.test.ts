@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { CACHE_KINDS, __CACHE_LAYOUTS, type Cache, type CacheKind } from '../../src'
 import { oneHitTrace, replay, scanTrace, type Trace, zipfTrace } from './helpers/traces'
 

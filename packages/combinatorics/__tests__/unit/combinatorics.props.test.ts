@@ -1,3 +1,4 @@
+import { expect, it } from 'bun:test'
 import fc from 'fast-check'
 import {
   COMBINATORICS_MAX_COUNT,

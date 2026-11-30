@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { createDeque } from '../../src/internal/ring-buffer'
 import { arrayLayout } from '../../src/array-deque'
 import { captureError, invalidInput } from './helpers/harness'

@@ -1,7 +1,7 @@
 import { editArtifact, wireConformanceRows } from 'knotkit/testing'
 import { KNOTKIT_PACKAGE_VERSION, serializeEnvelope, writeSemver } from 'knotkit/wire'
 import fc from 'fast-check'
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'bun:test'
 import { type MutableGraph, adjacencyListGraph, compressedSparseRowGraph, gridAdjacency, type Graph } from '../../src'
 import { GRAPH_MAX_DECODE_VERTICES, deserializeGraph, serializeGraph } from '../../src/wire'
 import {

@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { splitmix32 } from '../../src'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 import { type ReferenceSplitmix32, referenceSplitmix32 } from './helpers/model'
 
 const draw = (random: () => number, count = 32): number[] => Array.from({ length: count }, random)

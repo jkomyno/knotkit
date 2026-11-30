@@ -125,16 +125,23 @@ obliges and why breaking one is more expensive than it looks.
   for a heap, `set` for a keyed store, `update` for a sketch — rather than flattening every structure to one vocabulary.
 - Document complexity, mutation, and failure behavior when consumers need them for correct use, including a `@throws`
   entry naming the error class and codes on every public function that can throw.
-- Property-test every data structure with `fast-check` under Vitest. Cover public invariants, reference-model
+- Property-test every data structure with `fast-check` under `bun test`. Cover public invariants, reference-model
   equivalence, and generated operation sequences for stateful APIs. Keep explicit edge-case and regression tests. Take
-  the layout sweep, the captured-error probe, the JSON round trip, the scripted random source, the benchmark sink, the
-  artifact edit, and the wire conformance rows from `knotkit/testing` rather than copying a fourth version into the
-  package under test.
-- Give every module a benchmark suite under `__tests__/bench`, which the package's `bench` Vitest project runs, and
-  document how to run it. Benchmark representative public workloads with deterministic inputs and a relevant baseline
-  when one exists. Keep setup outside timed bodies and treat benchmarks as performance evidence, not correctness tests.
+  the layout sweep, the captured-error probe, the JSON round trip, the scripted random source, the benchmark sink and
+  registrar, the artifact edit, the wire conformance rows, and the global replacement from `knotkit/testing` rather than
+  copying a fourth version into the package under test.
+- Give every module a benchmark suite under `__tests__/bench`, registered through `benchmarkTest(test)` from
+  `knotkit/testing` and run by the package's `bench` script under `bun test`, and document how to run it. Benchmark
+  representative public workloads with deterministic inputs and a relevant baseline when one exists. Keep setup outside
+  timed bodies and treat benchmarks as performance evidence, not correctness tests.
 - Follow the strict root TypeScript configuration and project references. Keep declaration emit valid.
-- Use Bun and existing scripts. Keep shared configuration at the root and package configuration beside its owner.
+- Use Bun for every tool: install, scripts, tests, benchmarks, and bundling. Node.js is a runtime the published package
+  supports, not a tool of this repository. Use existing scripts. Keep shared configuration at the root and package
+  configuration beside its owner.
+- Keep library source (`packages/*/src`) runnable on every runtime. It compiles against ES2024 with no runtime type
+  packages, so a Bun, Deno, Node.js, or DOM global fails to typecheck; reach a web-interoperable API such as
+  `TextEncoder` through a narrow structural view of `globalThis`. Lint rejects the `Bun` and `Deno` globals and any
+  `bun` import there.
 - Treat `.mise.toml` as the Bun source of truth. Keep `packageManager` aligned with it.
 - Keep hooks in `lefthook.yml` and staged checks in the root `lint-staged` configuration.
 - Do not edit generated output, dependency directories, or lockfile sections by hand.
@@ -219,6 +226,7 @@ Run the narrowest relevant check while iterating. Before handing off code or con
 
 ```bash
 bun --bun run lint:ci
+bun run check:unused
 bun --bun run typecheck
 bun --bun run test
 bun --bun run build
@@ -226,19 +234,19 @@ bun --bun run build
 
 The narrowest check for a change, so an agent does not run forty packages to prove one module:
 
-| Change                                     | Run while iterating                                          | Gate                                 |
-| ------------------------------------------ | ------------------------------------------------------------ | ------------------------------------ |
-| One module's source or tests               | `cd packages && bunx vitest run <name>/__tests__`            | `bun run test`, `typecheck`          |
-| A capability record                        | `bun run capabilities:build && bun run check:capabilities`   | `check:capabilities`                 |
-| A record `example`                         | `bun run check:record-examples`                              | `check:record-examples`              |
-| A module README's `## Use` fence           | `bun run check:examples`                                     | `check:examples`, `docs:check`       |
-| A public declaration or exported interface | `bun run typecheck`                                          | `typecheck`, and `test` for behavior |
-| Export map, `files`, or packed manifest    | `bun run check:packed`                                       | `check:packed`                       |
-| A vocabulary rule                          | `bun run check:vocabulary`                                   | `check:vocabulary`                   |
-| A generated docs page or routing table     | `bun --bun run capabilities:build` then `bun run docs:check` | `docs:check`                         |
-| A TLA+ model or a structure's contract     | `bun run check:structures`                                   | `check:structures`                   |
-| A Dafny proof in `verification/proofs`     | `bun run check:proofs`                                       | `check:proofs`                       |
-| Documentation only                         | `bun run lint:ci`                                            | `lint:ci`                            |
+| Change                                     | Run while iterating                                            | Gate                                 |
+| ------------------------------------------ | -------------------------------------------------------------- | ------------------------------------ |
+| One module's source or tests               | `cd packages && bun test --conditions=@knotkit/source <name>/` | `bun run test`, `typecheck`          |
+| A capability record                        | `bun run capabilities:build && bun run check:capabilities`     | `check:capabilities`                 |
+| A record `example`                         | `bun run check:record-examples`                                | `check:record-examples`              |
+| A module README's `## Use` fence           | `bun run check:examples`                                       | `check:examples`, `docs:check`       |
+| A public declaration or exported interface | `bun run typecheck`                                            | `typecheck`, and `test` for behavior |
+| Export map, `files`, or packed manifest    | `bun run check:packed`                                         | `check:packed`                       |
+| A vocabulary rule                          | `bun run check:vocabulary`                                     | `check:vocabulary`                   |
+| A generated docs page or routing table     | `bun --bun run capabilities:build` then `bun run docs:check`   | `docs:check`                         |
+| A TLA+ model or a structure's contract     | `bun run check:structures`                                     | `check:structures`                   |
+| A Dafny proof in `verification/proofs`     | `bun run check:proofs`                                         | `check:proofs`                       |
+| Documentation only                         | `bun run lint:ci`                                              | `lint:ci`                            |
 
 For documentation-only changes, run `bun --bun run lint:ci` unless the documentation describes executable behavior that
 needs another check.

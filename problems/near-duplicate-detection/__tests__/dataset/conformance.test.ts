@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'bun:test'
 import { detectNearDuplicates } from 'src'
 import { BAND_SETTINGS, measureBanding, PINNED_OPTIONS, prepareEvaluation } from '../support/curve'
 import { loadFixtures } from '../support/fixtures'

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { logBetaPrefix, regularizedBetaLower, regularizedBetaUpper } from '../../src/internal/special/incomplete-beta'
 import fixtures from '../fixtures/reference-values.json'
 

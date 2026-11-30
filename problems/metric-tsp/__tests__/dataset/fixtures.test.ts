@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { countFixtureFiles, fixtureSha256, loadFixtures } from '../support/fixtures'
 
 const fixtures = loadFixtures()

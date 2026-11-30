@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 
 import {
   chooseIntegerWidth,
@@ -92,7 +92,7 @@ describe('writeUnsigned and readUnsigned', () => {
 
     values.forEach((value, index) => writeUnsigned(view, index * 2, 2, value))
 
-    expect(new Uint8Array(view.buffer)).toEqual(writeIntegerRun(values, 2))
+    expect(new Uint8Array(view.buffer)).toEqual<unknown>(writeIntegerRun(values, 2))
   })
 })
 

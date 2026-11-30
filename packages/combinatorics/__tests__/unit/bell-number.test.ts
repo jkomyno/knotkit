@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { bellNumber, logBellNumber } from '../../src'
 import fixtures from '../fixtures/reference-values.json'
 import { assertRelative } from '../support/accuracy'

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { uniformDistribution } from 'knotkit/distribution'
 import { splitmix32, xoroshiro128StarStar } from 'knotkit/prng'
 import { Probability, chiSquaredGoodnessOfFitTest, kolmogorovSmirnovTest } from '../../src'

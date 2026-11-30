@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { test } from 'vitest'
+import { describe, test } from 'bun:test'
 import { uint32CountMinSketch } from '../../src'
 import type { CountMinSketchData } from '../../src/internal/count-min-sketch'
 import { readInternalState } from '../../src/internal/state'

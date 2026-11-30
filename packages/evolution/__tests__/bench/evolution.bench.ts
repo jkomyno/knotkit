@@ -1,8 +1,11 @@
+import { benchmarkTest } from 'knotkit/testing'
 import { splitmix32 } from 'knotkit/prng'
-import { describe, test } from 'vitest'
+import { describe, test } from 'bun:test'
 import { evolution, inversionMutation, rankSelection, tournamentSelection } from '../../src'
 import type { EvolutionContext } from '../../src'
 import { BENCH_OPTIONS, sink, displacement, LARGE_BENCH_OPTIONS, permutation, SEED } from './bench-support'
+
+const benchmark = benchmarkTest(test)
 
 type Candidate = readonly number[]
 
@@ -73,7 +76,7 @@ for (const { size, options } of POPULATIONS) {
         ),
     })
 
-    test('tournament and rank policies', async ({ bench }) => {
+    benchmark('tournament and rank policies', async ({ bench }) => {
       await bench.compare(
         bench('tournament policy (t = 3)', () => {
           sink[0] = tournamentEngine.step().best.score
@@ -87,7 +90,7 @@ for (const { size, options } of POPULATIONS) {
   })
 
   describe(`evolution.run(10) from a fresh engine (population ${label})`, () => {
-    test('tournament policy (t = 3)', async ({ bench }) => {
+    benchmark('tournament policy (t = 3)', async ({ bench }) => {
       await bench('construct and run 10 generations, tournament policy (t = 3)', () => {
         const engine = evolution<Candidate>({
           initialPopulation: population,

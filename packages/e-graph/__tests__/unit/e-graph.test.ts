@@ -1,5 +1,5 @@
 import { captureError } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { eGraph } from '../../src'
 
 const price = (op: string) => (op === 'a' ? 9 : Number(op === 'b'))

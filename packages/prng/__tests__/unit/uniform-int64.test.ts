@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { PrngInvalidInputError, uniformInt64, xoroshiro128StarStar } from '../../src'
 import type { Xoroshiro128StarStarState } from '../../src'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 
 const UINT64_RANGE = 1n << 64n
 

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { binomialCoefficient } from 'knotkit/combinatorics'
 import { Probability, uniformDistribution } from 'knotkit/distribution'
 import { splitmix32, uniformInt } from 'knotkit/prng'

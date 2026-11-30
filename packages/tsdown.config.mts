@@ -51,7 +51,7 @@ export default defineConfig({
   clean: true,
   sourcemap: false,
   minify: false,
-  target: 'es2023',
+  target: 'es2024',
 
   attw: {
     entrypoints: subpaths.map(([subpath]) => subpath),

@@ -1,6 +1,6 @@
 import { splitmix32 } from 'knotkit/prng'
-import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
 import {
   Probability,
   betaDistribution,
@@ -12,6 +12,8 @@ import {
   poissonDistribution,
   studentTDistribution,
 } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 const cases = [
@@ -49,7 +51,7 @@ const cases = [
 ] as const
 
 for (const [name, distribution] of cases) {
-  test(`${name}`, async ({ bench }) => {
+  benchmark(`${name}`, async ({ bench }) => {
     const random = splitmix32(20261119)
 
     await bench(distribution.kind, () => {

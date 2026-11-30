@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { editArtifact } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import type { StaticFilter } from '../../src'
 import { deserializeStaticFilter, serializeStaticFilter } from '../../src/wire'
 import { keyLists, seeds } from './helpers/arbitraries'

@@ -118,11 +118,13 @@ const otherFactories = {
   testing: [
     'layoutRows',
     'captureError',
+    'replaceGlobal',
     'throughJson',
     'scriptedRandomSource',
     'scriptedClock',
     'arrivalSchedules',
     'benchmarkSink',
+    'benchmarkTest',
     'sha256Hex',
     'editArtifact',
     'wireConformanceRows',

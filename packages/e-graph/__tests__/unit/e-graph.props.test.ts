@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { layoutRows } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { E_GRAPH_KINDS, __E_GRAPH_LAYOUTS } from '../../src'
 
 const price = (op: string) => (op === 'b' ? 4 : Number(op !== 'g'))

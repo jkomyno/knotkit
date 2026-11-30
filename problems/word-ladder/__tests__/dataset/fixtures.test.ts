@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { fixtureNames, fixtureSha256, fixtureText, loadFixtures } from '../support/fixtures'
 
 const fixtures = loadFixtures()

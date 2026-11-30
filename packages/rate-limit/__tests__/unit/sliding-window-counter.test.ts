@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fc from 'fast-check'
 import { type ScriptedClock, scriptedClock } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import type { RateLimitDecision, RateMeter } from '../../src'
 import { slidingWindowCounterRateLimiter } from '../../src'
 import { captureError, INVALID_WEIGHTS, invalidInput, ONE_DAY } from './helpers/harness'

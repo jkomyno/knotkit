@@ -1,7 +1,7 @@
 import { connectedComponents } from 'knotkit/graph'
 import { splitmix32, uniformInt } from 'knotkit/prng'
-import { benchmarkSink, layoutRows } from 'knotkit/testing'
-import { describe, test } from 'vitest'
+import { benchmarkSink, layoutRows, benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
 import {
   WORD_GRAPH_KINDS,
   __WORD_GRAPH_LAYOUTS,
@@ -13,6 +13,8 @@ import {
   shortestLadder,
 } from 'src'
 import { loadFixtures } from '../support/fixtures'
+
+const benchmark = benchmarkTest(test)
 
 const dictionary: WordDictionary = loadFixtures()[0].load()
 const sink = benchmarkSink()
@@ -57,7 +59,7 @@ const QUERY_OPTIONS = {
 } as const
 
 describe('__WORD_GRAPH_LAYOUTS build (words = 5757, edges = 14135)', () => {
-  test('every representation', async ({ bench }) => {
+  benchmark('every representation', async ({ bench }) => {
     const rows = LAYOUTS.map(([kind, factory]) =>
       bench(`build / ${kind}`, () => {
         sink[0] = factory(dictionary).adjacency.vertexCount
@@ -69,7 +71,7 @@ describe('__WORD_GRAPH_LAYOUTS build (words = 5757, edges = 14135)', () => {
 })
 
 describe('shortestLadder (words = 5757, pairs = 16, seed = 20261117)', () => {
-  test('every representation', async ({ bench }) => {
+  benchmark('every representation', async ({ bench }) => {
     const rows = LAYOUTS.map(([kind]) =>
       bench(`shortestLadder / ${kind}`, () => {
         let words = 0
@@ -87,7 +89,7 @@ describe('shortestLadder (words = 5757, pairs = 16, seed = 20261117)', () => {
 })
 
 describe('ladderDistribution (words = 5757, source = chaos)', () => {
-  test('every representation', async ({ bench }) => {
+  benchmark('every representation', async ({ bench }) => {
     const rows = LAYOUTS.map(([kind]) =>
       bench(`ladderDistribution / ${kind}`, () => {
         sink[0] = ladderDistribution(GRAPHS[kind], 'chaos').maxDistance
@@ -99,7 +101,7 @@ describe('ladderDistribution (words = 5757, source = chaos)', () => {
 })
 
 describe('componentSizes (words = 5757, edges = 14135)', () => {
-  test('every representation', async ({ bench }) => {
+  benchmark('every representation', async ({ bench }) => {
     const rows = LAYOUTS.map(([kind]) =>
       bench(`componentSizes / ${kind}`, () => {
         sink[0] = componentSizes(GRAPHS[kind].adjacency)[0]

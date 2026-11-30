@@ -1,9 +1,10 @@
+import { describe, expect, it } from 'bun:test'
 import { factorial, stirlingSecondKindRow } from 'knotkit/combinatorics'
 import { Probability, probabilityTableDistribution } from 'knotkit/distribution'
 import { chiSquaredGoodnessOfFitTest } from 'knotkit/hypothesis-test'
 import { type RandomSource, splitmix32, uniformInt } from 'knotkit/prng'
 import { weightedChoice } from '../../src'
-import { assert } from 'vitest'
+import assert from 'node:assert/strict'
 import { ACCEPT_P_VALUE, REJECT_P_VALUE, STUDY_SEED, countsOf, fitEvidence } from './helpers/fit'
 
 describe('weightedChoice', () => {
@@ -43,8 +44,8 @@ describe('weightedChoice', () => {
     const bad = chiSquaredGoodnessOfFitTest(biased, law.parameters.probabilities, options)
 
     expect(fit.smallestExpectedCount).toBeGreaterThanOrEqual(5)
-    assert.isAbove(fit.pValue, ACCEPT_P_VALUE, fitEvidence('equal-weight occupancy', fit))
-    assert.isBelow(bad.pValue, REJECT_P_VALUE, fitEvidence('unreachable index occupancy', bad))
+    assert.ok(fit.pValue > ACCEPT_P_VALUE, fitEvidence('equal-weight occupancy', fit))
+    assert.ok(bad.pValue < REJECT_P_VALUE, fitEvidence('unreachable index occupancy', bad))
   })
 
   it('fits unequal weights with the rare category pooled and rejects a constant source', () => {
@@ -62,7 +63,7 @@ describe('weightedChoice', () => {
 
     expect(fit.smallestExpectedCount).toBeGreaterThanOrEqual(5)
     expect(fit.degreesOfFreedom).toBe(weights.length - 2)
-    assert.isAbove(fit.pValue, ACCEPT_P_VALUE, fitEvidence('unequal-weight frequencies', fit))
-    assert.isBelow(bad.pValue, REJECT_P_VALUE, fitEvidence('constant source frequencies', bad))
+    assert.ok(fit.pValue > ACCEPT_P_VALUE, fitEvidence('unequal-weight frequencies', fit))
+    assert.ok(bad.pValue < REJECT_P_VALUE, fitEvidence('constant source frequencies', bad))
   })
 })

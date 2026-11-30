@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { float64ArrayDeque } from '../../src'
 import { captureError, invalidInput } from './helpers/harness'
 

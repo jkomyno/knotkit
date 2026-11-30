@@ -1,4 +1,4 @@
-import { test } from 'vitest'
+import { describe, test } from 'bun:test'
 import { encodeStringTable, serializeEnvelope, uint32Codec } from 'knotkit/wire'
 import fc from 'fast-check'
 import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS } from '../../src'

@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { type DisjointSet, type GrowableDisjointSet, objectDisjointSet, structOfArraysDisjointSet } from '../../src'
 import { deserializeDisjointSetJson, serializeDisjointSetJson } from '../../src/wire'
-import { expectTypeOf, test } from 'vitest'
+import { describe, expectTypeOf, it, test } from 'bun:test'
 import { factories, throughJson } from './helpers/harness'
 import { type ReferenceDisjointSet, referenceDisjointSet, samePartition } from './helpers/model'
 

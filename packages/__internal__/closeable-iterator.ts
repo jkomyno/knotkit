@@ -1,4 +1,4 @@
-// ES2023 exposes the shared iterator prototype through its built-in iterators.
+// ES2024 exposes the shared iterator prototype through its built-in iterators.
 // Inheriting it also preserves iterator helpers on runtimes which provide them.
 const iteratorPrototype = Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()))
 

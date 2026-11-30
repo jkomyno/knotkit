@@ -1,9 +1,11 @@
 import { GRAPH_KINDS } from 'knotkit/graph'
 import { splitmix32 } from 'knotkit/prng'
-import { benchmarkSink, layoutRows } from 'knotkit/testing'
-import { describe, test } from 'vitest'
+import { benchmarkSink, layoutRows, benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
 import { closestInsertion, farthestInsertion, heldKarp, METRIC_TSP_GRAPH_PRESETS, mstWalk } from 'src'
 import { type Fixture, loadFixtures } from '../support/fixtures'
+
+const benchmark = benchmarkTest(test)
 
 const fixtures = loadFixtures()
 const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
@@ -53,7 +55,7 @@ for (const name of ['kroA100', 'pcb442']) {
   const instances = layouts.map(([layout]) => ({ layout, instance: fixture.load(layout) }))
 
   describe(`mstWalk (n = ${fixture.vertexCount}, instance = ${name})`, () => {
-    test('every layout in GRAPH_KINDS', async ({ bench }) => {
+    benchmark('every layout in GRAPH_KINDS', async ({ bench }) => {
       const rows = instances.map(({ layout, instance }) =>
         bench(`mst walk / ${layout}`, () => {
           sink[0] = walkTree(instance).length
@@ -68,7 +70,7 @@ for (const name of ['kroA100', 'pcb442']) {
 const kroA100 = fixtureNamed('kroA100').load('compressed-sparse-row')
 
 describe('mstWalk, closestInsertion, farthestInsertion (n = 100, instance = kroA100)', () => {
-  test('tree walk and both insertion heuristics', async ({ bench }) => {
+  benchmark('tree walk and both insertion heuristics', async ({ bench }) => {
     await bench.compare(
       bench('mst walk', () => {
         sink[0] = walkTree(kroA100).length
@@ -88,7 +90,7 @@ const burma14 = fixtureNamed('burma14').load('compressed-sparse-row')
 const ulysses16 = fixtureNamed('ulysses16').load('compressed-sparse-row')
 
 describe('heldKarp (instance = burma14, n = 14; instance = ulysses16, n = 16)', () => {
-  test('exact solve at two vertex counts', async ({ bench }) => {
+  benchmark('exact solve at two vertex counts', async ({ bench }) => {
     await bench.compare(
       bench('held-karp (n = 14)', () => {
         sink[0] = exactTour(burma14).length
@@ -101,7 +103,7 @@ describe('heldKarp (instance = burma14, n = 14; instance = ulysses16, n = 16)', 
   })
 })
 
-test('demo heuristics on ulysses16', async ({ bench }) => {
+benchmark('demo heuristics on ulysses16', async ({ bench }) => {
   await bench.compare(
     bench('mst walk', () => {
       sink[0] = walkTree(ulysses16).length

@@ -245,7 +245,7 @@ Recall@10 is the mean fraction of the exact ten nearest IDs recovered. Run `bun 
 timing suite builds all indexes outside the timed section. On an Apple M1 Pro running macOS 14.4.1 and Bun 1.4.0, mean
 time per batch of 64 queries at four probes was 1.189 ms for IVF-Flat in input order, 0.956 ms for clustered IVF-Flat,
 and 0.858 ms for IVF-PQ. Exhaustive search took 3.077 ms per batch. These are 40 warm in-memory batch samples on one
-small synthetic corpus. The command uses the native module loader to avoid Vitest's export-getter overhead.
+small synthetic corpus. The command runs the timing script directly with Bun.
 
 ```sh
 NODE_OPTIONS=--conditions=@knotkit/source bun --bun run bench --reporter=verbose \

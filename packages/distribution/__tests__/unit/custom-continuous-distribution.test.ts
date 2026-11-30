@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { splitmix32 } from 'knotkit/prng'
 import { Probability, exponentialDistribution } from '../../src'
 import { customContinuousDistribution } from '../../src/custom-continuous-distribution'
@@ -37,8 +38,8 @@ describe('customContinuousDistribution', () => {
       quantile: () => 2,
     })
 
-    expect(law.cumulativeProbability(-1)).toBe(0)
-    expect(law.cumulativeProbability(Infinity)).toBe(1)
+    expect(law.cumulativeProbability(-1)).toBe<unknown>(0)
+    expect(law.cumulativeProbability(Infinity)).toBe<unknown>(1)
     expect(law.quantile(Probability.make(0))).toBe(0)
     expect(() => law.cumulativeProbability(0.5)).toThrowError(
       expect.objectContaining({

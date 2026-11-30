@@ -1,11 +1,11 @@
 import { parseTrace } from 'src/trace'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { assistedTrace as assisted, targetTrace as target, traceExpectation } from '../support/traces'
 
 describe('parseTrace', () => {
   it('validates both fixed-length methods and the shortened final proposal', () => {
-    expect(parseTrace(target, traceExpectation(target))).toEqual(target)
-    expect(parseTrace(assisted, traceExpectation(assisted))).toEqual(assisted)
+    expect(parseTrace(target, traceExpectation(target))).toEqual<unknown>(target)
+    expect(parseTrace(assisted, traceExpectation(assisted))).toEqual<unknown>(assisted)
   })
 
   it.each([

@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { type ScriptedClock, scriptedClock } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { fixedWindowRateLimiter } from '../../src'
 import type { RateLimitDecision, RateMeter } from '../../src'
 import { captureError, INVALID_WEIGHTS, invalidInput, ONE_DAY, retryAfterOf } from './helpers/harness'

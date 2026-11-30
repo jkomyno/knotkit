@@ -7,9 +7,9 @@ import {
   type WireFailureCode,
   WireInvalidInputError,
 } from 'knotkit/wire'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'bun:test'
 
-import { captureError, editArtifact, wireConformanceRows } from '../../src'
+import { captureError, editArtifact, replaceGlobal, wireConformanceRows } from '../../src'
 
 class ExampleParseError extends ParseError<WireFailureCode> {
   readonly moduleName = 'knotkit/testing' as const
@@ -51,8 +51,10 @@ const probes = {
 } as const
 
 describe('wireConformanceRows', () => {
+  let restore: (() => void) | undefined
+
   afterEach(() => {
-    vi.unstubAllGlobals()
+    restore?.()
   })
 
   const rows = wireConformanceRows({ sample, deserialize, probes })
@@ -68,7 +70,7 @@ describe('wireConformanceRows', () => {
   })
 
   it('leaves out UNSTABLE_BUFFER where the runtime exposes no SharedArrayBuffer', () => {
-    vi.stubGlobal('SharedArrayBuffer', undefined)
+    restore = replaceGlobal('SharedArrayBuffer', undefined)
 
     const codes = wireConformanceRows({ sample, deserialize, probes }).map(([code]) => code)
 

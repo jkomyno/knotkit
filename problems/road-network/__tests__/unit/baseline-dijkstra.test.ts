@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { baselineDijkstra, baselineGraph, type RoadNetwork, RoadNetworkInvalidInputError } from 'src'
 import { distanceViolations } from '../support/optimality'
 import { networkOf } from './helpers/networks'

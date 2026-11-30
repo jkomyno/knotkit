@@ -181,7 +181,7 @@ async function verifyInstalledConsumer(manifest, tarball, temporaryRoot) {
   await Bun.write(`${consumerDirectory}/types.mts`, consumerSource(specifiers))
   await Bun.write(
     `${consumerDirectory}/tsconfig.json`,
-    `${JSON.stringify({ compilerOptions: { lib: ['ES2023'], module: 'ESNext', moduleResolution: 'Bundler', noEmit: true, skipLibCheck: false, strict: true, target: 'ES2023' }, include: ['types.mts'] }, null, 2)}\n`,
+    `${JSON.stringify({ compilerOptions: { lib: ['ES2024'], module: 'ESNext', moduleResolution: 'Bundler', noEmit: true, skipLibCheck: false, strict: true, target: 'ES2024' }, include: ['types.mts'] }, null, 2)}\n`,
   )
   await run(
     [

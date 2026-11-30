@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { encodeUtf8 } from '../../src/internal/utf8'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 
 const string16bits = fc
   .array(fc.integer({ min: 0, max: 0xffff }), { maxLength: 128 })

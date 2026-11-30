@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { type BasicBlock, LIVENESS_SOLVERS, prepareControlFlow } from '../../src'
 
 // A variable is live when a path reaches a use before any intervening definition.

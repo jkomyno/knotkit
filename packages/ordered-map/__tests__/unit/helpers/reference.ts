@@ -1,3 +1,4 @@
+import { expect } from 'bun:test'
 import type { Order } from 'knotkit/heap'
 import type { OrderedMap } from '../../../src'
 

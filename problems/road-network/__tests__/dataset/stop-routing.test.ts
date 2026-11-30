@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { ROAD_NETWORK_PRESETS, baselineDijkstra, baselineGraph, buildRoadGraph } from 'src'
 import { STOP_SEARCH_MODES, shortestStopTour, stopDistanceTable } from '../../src/stop-routing'
 import { NEW_YORK_STOPS, ROME_STOPS } from '../support/routing-stops'

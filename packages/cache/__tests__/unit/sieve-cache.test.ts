@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import type { CacheEntry } from '../../src'
 import { sieveCache } from '../../src/sieve-cache'
 import { manualClock } from './helpers/harness'

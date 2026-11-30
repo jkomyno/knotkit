@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { logGamma } from '../../src/internal/special/log-gamma'
 import fixtures from '../fixtures/reference-values.json'
 

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { splitmix32 } from 'knotkit/prng'
 import { scriptedRandomSource } from 'knotkit/testing'
 import { betaDistribution } from '../../src/beta-distribution'

@@ -1,7 +1,8 @@
 import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/tax-build.mjs'
-import { benchmarkSink } from 'knotkit/testing'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
 import type { FrequencyTable } from 'knotkit/frequency-table'
-import { assert, test } from 'vitest'
+import { test } from 'bun:test'
+import assert from 'node:assert/strict'
 import {
   FREQUENCY_TABLE_KINDS,
   FREQUENCY_TABLE_PRESETS,
@@ -12,6 +13,8 @@ import {
 import { assertOrderedValues } from 'src/errors'
 import { boundedFixtures, loadFixtures, wideWidths, widths } from '../support/fixtures'
 import { maintainedScans, scans } from '../support/scans'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 const boundedKeyCounts = new Map(boundedFixtures().map(({ name, keyCount }) => [name, keyCount]))
@@ -48,7 +51,7 @@ for (const { name: fixture, load } of loadFixtures()) {
   const options = { iterations: 10, time: 0, warmupIterations: 3, warmupTime: 0 } as const
 
   for (const width of widths) {
-    test(`sliding-window median (input = ${fixture}, width = ${width})`, async ({ bench }) => {
+    benchmark(`sliding-window median (input = ${fixture}, width = ${width})`, async ({ bench }) => {
       const algorithms = wideWidths.includes(width) ? maintainedScans : scans
       const rows = algorithms.map(([algorithm, scan]) =>
         bench(algorithm, () => {
@@ -69,7 +72,7 @@ for (const { name: fixture, load } of loadFixtures()) {
     for (const phase of ['build', 'query'] as const) {
       const input = phase === 'build' ? firstWindowValues : values
 
-      test(`interface tax / median ${phase} (input = ${fixture}, width = ${width})`, async ({ bench, task }) => {
+      benchmark(`interface tax / median ${phase} (input = ${fixture}, width = ${width})`, async ({ bench, meta }) => {
         let firstWindow: number | undefined
         let checksum = 0
         const emit = (value: number): void => {
@@ -90,7 +93,7 @@ for (const { name: fixture, load } of loadFixtures()) {
         const expected = scanChecksum(sortedArrayMedians)
 
         if (phase === 'query') {
-          assert.isDefined(firstWindow, 'first-window timing boundary')
+          assert.ok(firstWindow !== undefined, 'first-window timing boundary')
         }
 
         if (phase === 'query' && !wideWidths.includes(width)) {
@@ -102,7 +105,7 @@ for (const { name: fixture, load } of loadFixtures()) {
           assert.strictEqual(scanChecksum(scan), expected, kind)
         }
 
-        Object.assign(task.meta, {
+        Object.assign(meta, {
           interfaceTax: {
             fixture,
             phase,

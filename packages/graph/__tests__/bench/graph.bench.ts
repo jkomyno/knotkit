@@ -1,6 +1,6 @@
 import { splitmix32, uniformInt } from 'knotkit/prng'
-import { benchmarkSink } from 'knotkit/testing'
-import { expect, test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { expect, test } from 'bun:test'
 import {
   type BreadthFirstSearchResult,
   GRAPH_KINDS,
@@ -13,6 +13,8 @@ import {
   gridAdjacency,
 } from '../../src'
 import { deserializeGraph, serializeGraph } from '../../src/wire'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 
@@ -202,7 +204,7 @@ function mapBreadthFirstSearch(rows: Map<number, number[]>): number {
 const SPARSE_VERTICES = 100_000
 
 for (const degree of [1.3, 10, 100]) {
-  test(`breadthFirstSearch (n = 100,000, m / n = ${degree})`, async ({ bench }) => {
+  benchmark(`breadthFirstSearch (n = 100,000, m / n = ${degree})`, async ({ bench }) => {
     const graphs = buildAll(SPARSE_VERTICES, randomEdges(SPARSE_VERTICES, degree, 0x5eed, false), false)
     const canonical = graphs[0][1].edges()
     const csr = rawCsr(SPARSE_VERTICES, canonical)
@@ -244,7 +246,7 @@ for (const degree of [1.3, 10, 100]) {
   })
 }
 
-test('construction (n = 100,000, m / n = 10)', async ({ bench }) => {
+benchmark('construction (n = 100,000, m / n = 10)', async ({ bench }) => {
   const edges = randomEdges(SPARSE_VERTICES, 10, 0x5eed, true)
   const tuples = Array.from(
     edges.sources,
@@ -271,7 +273,7 @@ test('construction (n = 100,000, m / n = 10)', async ({ bench }) => {
   )
 })
 
-test('dijkstra (n = 100,000, m / n = 10, weights 1 … 7)', async ({ bench }) => {
+benchmark('dijkstra (n = 100,000, m / n = 10, weights 1 … 7)', async ({ bench }) => {
   const edges = randomEdges(SPARSE_VERTICES, 10, 0x5eed, true)
   const graphs = buildAll(SPARSE_VERTICES, edges, true)
 
@@ -288,7 +290,7 @@ test('dijkstra (n = 100,000, m / n = 10, weights 1 … 7)', async ({ bench }) =>
 const DENSE_VERTICES = 2_000
 
 for (const density of [0.05, 0.25, 0.5]) {
-  test(`dense graphs (n = 2,000, density = ${density})`, async ({ bench }) => {
+  benchmark(`dense graphs (n = 2,000, density = ${density})`, async ({ bench }) => {
     const random = splitmix32(0xd15e)
     const pairs: Array<readonly [number, number]> = []
 
@@ -343,7 +345,7 @@ for (const density of [0.05, 0.25, 0.5]) {
   })
 }
 
-test('edges, conversion, serializeGraph, and deserializeGraph (n = 100,000, m / n = 10)', async ({ bench }) => {
+benchmark('edges, conversion, serializeGraph, and deserializeGraph (n = 100,000, m / n = 10)', async ({ bench }) => {
   const edges = randomEdges(SPARSE_VERTICES, 10, 0x5eed, true)
   const graphs = buildAll(SPARSE_VERTICES, edges, true)
   const artifacts = new Map(graphs.map(([kind, graph]) => [kind, serializeGraph(graph)]))
@@ -378,7 +380,7 @@ test('edges, conversion, serializeGraph, and deserializeGraph (n = 100,000, m / 
   )
 })
 
-test('gridAdjacency (rows = 1,000, columns = 1,000)', async ({ bench }) => {
+benchmark('gridAdjacency (rows = 1,000, columns = 1,000)', async ({ bench }) => {
   const random = splitmix32(0x9e1d)
   const walls = Uint8Array.from({ length: 1_000_000 }, () => (uniformInt(random, 10) < 3 ? 1 : 0))
 

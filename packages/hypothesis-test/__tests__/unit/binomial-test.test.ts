@@ -1,3 +1,4 @@
+import { describe, expect, expectTypeOf, it } from 'bun:test'
 import { BINOMIAL_MAX_TRIALS, Probability } from 'knotkit/distribution'
 import { binomialTest } from '../../src/binomial-test'
 import type { HypothesisTestAlternative } from '../../src/hypothesis-test-result'
@@ -26,21 +27,21 @@ describe('binomialTest', () => {
   })
 
   it('uses a fair null and includes the observed count in either tail', () => {
-    expect(binomialTest(1, 3).pValue).toBe(1)
+    expect(binomialTest(1, 3).pValue).toBe<unknown>(1)
     expect(binomialTest(1, 3, { alternative: 'less' }).pValue).toBeCloseTo(0.5, 14)
     expect(binomialTest(1, 3, { alternative: 'greater' }).pValue).toBeCloseTo(0.875, 14)
   })
 
   it('returns one at the only outcome of zero trials', () => {
-    expect(binomialTest(0, 0).pValue).toBe(1)
+    expect(binomialTest(0, 0).pValue).toBe<unknown>(1)
   })
 
   it('handles impossible observations when the null is a point mass', () => {
     const successProbability = Probability.make(0)
 
-    expect(binomialTest(1, 3, { successProbability }).pValue).toBe(0)
-    expect(binomialTest(1, 3, { successProbability, alternative: 'less' }).pValue).toBe(1)
-    expect(binomialTest(1, 3, { successProbability, alternative: 'greater' }).pValue).toBe(0)
+    expect(binomialTest(1, 3, { successProbability }).pValue).toBe<unknown>(0)
+    expect(binomialTest(1, 3, { successProbability, alternative: 'less' }).pValue).toBe<unknown>(1)
+    expect(binomialTest(1, 3, { successProbability, alternative: 'greater' }).pValue).toBe<unknown>(0)
   })
 
   it('keeps a tiny one-sided tail', () => {
