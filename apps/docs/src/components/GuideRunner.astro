@@ -11,9 +11,7 @@
  * cannot drift. A module page runs one example and passes nothing: its runner
  * adopts the Expressive Code block that precedes it in the generated page.
  */
-import { Code } from '@astrojs/starlight/components'
-
-import { isTextExport } from '../lib/markdown-path'
+import GuideCode from './GuideCode.astro'
 import { guideVariants, variantRunKey } from '../guides/catalog'
 
 interface Props {
@@ -86,11 +84,7 @@ const runKeys =
     {
       variants.map((variant, index) => (
         <div class="kx-run__variant" data-run-variant={index} hidden={index !== 0}>
-          {isTextExport(Astro.url.pathname) ? (
-            <pre><code class="language-ts">{variant.code.trimEnd()}</code></pre>
-          ) : (
-            <Code code={variant.code} lang="ts" meta="twoslash" />
-          )}
+          <GuideCode code={variant.code} />
         </div>
       ))
     }

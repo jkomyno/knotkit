@@ -2,7 +2,7 @@ import { describe, expect, spyOn, test } from 'bun:test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { guideVariants, guides, variantFile } from './catalog'
+import { guideVariants, runnerGuides, variantFile } from './catalog'
 import { doctest } from './doctest'
 import { runnable } from './runnable'
 
@@ -47,7 +47,7 @@ describe('runnable', () => {
 describe('guides', () => {
   mkdirSync(scratch, { recursive: true })
 
-  for (const guide of guides) {
+  for (const guide of runnerGuides) {
     for (const variant of guideVariants) {
       const file = variantFile(guide.slug, variant)
       const name = `${guide.slug}${variant.suffix || ''}`
@@ -106,7 +106,7 @@ describe('per-client-rate-limit note', () => {
 
     return line.split('|').map((cell) => cell.trim())
   }
-  const note = guides.find((guide) => guide.slug === 'per-client-rate-limit')?.note ?? ''
+  const note = runnerGuides.find((guide) => guide.slug === 'per-client-rate-limit')?.note ?? ''
 
   test('quotes the fixed-window and Map rows of the benchmark table', () => {
     const meter = row('fixed-window')
