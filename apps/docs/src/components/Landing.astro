@@ -3,7 +3,7 @@
  * The home page. Every number on it is a published benchmark result, linked to
  * the page that states its baseline.
  */
-import { Code } from '@astrojs/starlight/components'
+import GuideCode from './GuideCode.astro'
 import AgentPrompt from './AgentPrompt.astro'
 import { modules } from '../lib/catalog'
 import { domains } from '../../../../scripts/module-domains'
@@ -102,7 +102,7 @@ const conventions = [
           </a>
         </div>
         <div class="kx-hero__code">
-          <Code code={example} lang="ts" title="schedule.ts" />
+          <GuideCode snippet="landing" code={example} title="schedule.ts" twoslash={false} />
         </div>
       </div>
     </div>

@@ -25,6 +25,6 @@ The admission check takes one unit when the Effect runs. A rejection enters the 
 
 The table is bounded and lives in one process. When all slots are busy, a new client receives `503`. A quota shared across service replicas needs shared state. See [the rate-limit module](/modules/rate-limit/) for other meter choices.
 
-<GuideCode code={example} title="effect-rate-limit.ts" />
+<GuideCode snippet="effect-rate-limit" code={example} title="effect-rate-limit.ts" />
 
 **Modules:** [`knotkit/rate-limit`](/modules/rate-limit/) · [API reference](/reference/knotkit/rate-limit/)

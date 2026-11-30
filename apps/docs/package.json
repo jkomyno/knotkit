@@ -15,7 +15,7 @@
     "check:browser": "bun run scripts/check-browser.ts",
     "check:links": "bun run scripts/check-links.ts",
     "build": "bun run generate && NODE_OPTIONS=--max-old-space-size=8192 astro build",
-    "build:workers": "bun install --cwd ../.. --frozen-lockfile && bun ../../scripts/demos/setup.ts && bun run build",
+    "build:workers": "bun scripts/build-workers.ts",
     "verify": "bun run check:generated && bun run check:unused && bun run check:unit && bun run build && bun run --parallel typecheck:built check:artifacts check:links check:browser",
     "preview": "astro preview",
     "typecheck": "astro check",

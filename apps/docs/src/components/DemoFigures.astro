@@ -7,8 +7,7 @@
  * 40rem breakpoint swaps them with CSS and nothing shifts.
  */
 import { isTextExport } from '../lib/markdown-path'
-import { drawDemoFigures, loadDemo } from '../lib/demo-figures'
-import { renderProblemDemo } from '../lib/problem-figures'
+import { readStaticDemo } from '../lib/static-demo'
 
 type Props =
   | {
@@ -25,40 +24,17 @@ type Props =
       readonly figure?: string
     }
 
-async function defaultFigures(props: Props, textOnly: boolean) {
-  const selected = ({ id }: { id: string }) => props.figure === undefined || id === props.figure
-
-  if (props.problem !== undefined) {
-    const result = renderProblemDemo(props.problem)
-
-    return { result, demo: undefined, shown: textOnly ? [] : result.figures.filter(selected) }
-  }
-
-  const demo = await loadDemo(props.module)
-  const result = await demo.build()
-  // Each embed draws just the requested figures. Text exports only use the summary.
-  const shown = textOnly ? [] : drawDemoFigures(props.module, result.figures.filter(selected))
-
-  return { result, demo, shown }
-}
-
 const props = Astro.props as Props
 const { module, problem } = props
-const { result, demo, shown } = await defaultFigures(props, isTextExport(Astro.url.pathname))
-// A problem demo reads fixtures with Node APIs, so it is build-time only: its page shows the default figures and no controls.
-const inputs = demo?.inputs ?? []
-const ids = result.figures.map(({ id }) => id).join(' ')
-const scenarios: { index: number; label: string }[] = []
-
-if (inputs.length === 0 && demo !== undefined && problem === undefined) {
-  for (const [index, choice] of (demo.choices ?? []).entries()) {
-    const scenario = await choice.build()
-
-    if (scenario.figures.map(({ id }) => id).join(' ') === ids) {
-      scenarios.push({ index, label: choice.label })
-    }
-  }
-}
+const result = problem !== undefined
+  ? readStaticDemo('problems', problem)
+  : import.meta.env.DEV
+    ? await (await import('../lib/demo-figures')).liveDefaultDemo(module)
+    : readStaticDemo('packages', module)
+const shown = isTextExport(Astro.url.pathname)
+  ? []
+  : result.figures.filter(({ id }) => props.figure === undefined || props.figure === id)
+const { inputs = [], scenarios = [] } = result
 
 const name = problem ?? module
 const demoUrl = `https://github.com/jkomyno/knotkit/blob/main/${problem === undefined ? 'packages' : 'problems'}/${name}/demo.ts`

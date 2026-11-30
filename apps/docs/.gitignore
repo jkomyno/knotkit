@@ -6,6 +6,8 @@ node_modules/
 # Derived from the repository on every `bun run generate`; never edited here.
 src/data/catalog.json
 src/data/aliases.json
+src/data/module-figures/
+src/data/snippets/
 typedoc.entries.json
 .typedoc/
 public/data/
