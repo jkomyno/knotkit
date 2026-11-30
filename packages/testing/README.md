@@ -273,9 +273,9 @@ staying out of the measured body's allocations.
 
 ## References
 
-- The verification plane in [`docs/design/vocabulary.md`](../../docs/design/vocabulary.md) names the test grammar these
-  helpers support: `describe` takes the export verbatim, `it` states the behavior, and a layout sweep is what keeps a
-  closed enumeration honest.
+- The verification plane in [`contributing/design/vocabulary.md`](../../contributing/design/vocabulary.md) names the
+  test grammar these helpers support: `describe` takes the export verbatim, `it` states the behavior, and a layout sweep
+  is what keeps a closed enumeration honest.
 - [Vitest 5](https://vitest.dev/) provides `describe.each`, the `bench` fixture, and the `--repeats` reporting these
   benchmarks use.
 - [`fast-check`](https://fast-check.dev/) provides the properties the sweeps run.

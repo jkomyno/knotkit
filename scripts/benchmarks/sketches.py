@@ -122,7 +122,7 @@ def project(records):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--output", type=Path, default=ROOT / "docs/benchmarks/sketch-results.json"
+        "--output", type=Path, default=ROOT / "evidence/benchmarks/sketch-results.json"
     )
     args = parser.parse_args()
     pinned = tomllib.loads((ROOT / ".mise.toml").read_text(encoding="utf-8"))["tools"][

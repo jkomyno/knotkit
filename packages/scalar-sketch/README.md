@@ -366,7 +366,7 @@ results were 0.2686% (11 of 4,096) and 0.0977% false positives for Bloom (131,07
 Count-Min in both cases (1,024 queries per kind, 2% target), and 14.84 and 2.34 percentage points of absolute Jaccard
 error for MinHash (19/128 and 3/128, 96 draws per kind at exact Jaccard ratios 0.25, 0.5, and 0.75, 18-point target),
 all measured on this workload and environment without a correctness guarantee.
-[Evaluation report](../../docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/report.md)
+[Evaluation report](../../evidence/evaluations/scalar-sketch/0.1.0/6ab76f17031f/report.md)
 
 HyperLogLog keeps one byte per register, `2 ** precision` of them; the digest's top `precision` bits index a register
 that holds the maximum leading-zero rank of the remaining bits. Estimation applies Otmar Ertl's improved raw estimator

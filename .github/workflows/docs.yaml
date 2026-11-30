@@ -24,7 +24,7 @@ on:
       - 'problems/*/demo.ts'
       - 'problems/*/src/**'
       - 'problems/*/fixtures/**'
-      - 'docs/benchmarks/results.json'
+      - 'evidence/benchmarks/results.json'
       - 'skills/**'
       - '.github/actions/setup-mise/**'
       - '.github/workflows/docs.yaml'

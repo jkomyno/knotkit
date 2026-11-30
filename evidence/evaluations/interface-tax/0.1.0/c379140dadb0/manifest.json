@@ -161,7 +161,7 @@
       "mst": 276.848
     }
   },
-  "supersedes": "docs/evaluations/interface-tax/0.1.0/c650c8ca4030",
+  "supersedes": "evidence/evaluations/interface-tax/0.1.0/c650c8ca4030",
   "frontierTarget": {
     "preregistered": "knotkit / baseline < 1.5",
     "phase": "query",

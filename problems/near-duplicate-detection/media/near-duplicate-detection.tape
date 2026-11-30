@@ -1,4 +1,4 @@
-Output docs/media/near-duplicate-detection.mp4
+Output problems/near-duplicate-detection/media/near-duplicate-detection.mp4
 Require bun
 Set Shell "bash"
 Set Theme "Catppuccin Mocha"

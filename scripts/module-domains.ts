@@ -1,7 +1,8 @@
 /**
- * Groups modules by what a caller is doing, for the sidebar, the module index,
- * and the router. Every documented module must appear exactly once;
- * `buildCatalog` fails otherwise, so a new module cannot land ungrouped.
+ * Groups modules by what a caller is doing, for the README module lists, the
+ * docs sidebar, the module index, and the router. Every documented module must
+ * appear exactly once; `capabilities:build` and the docs `buildCatalog` fail
+ * otherwise, so a new module cannot land ungrouped.
  */
 export const domains = [
   {
@@ -56,7 +57,7 @@ export function domainOf(moduleName: string): DomainId {
 
   if (domain === undefined) {
     throw new Error(
-      `Module \`${moduleName}\` belongs to no domain. Add it to apps/docs/scripts/lib/domains.ts so the sidebar and index can place it.`,
+      `Module \`${moduleName}\` belongs to no domain. Add it to scripts/module-domains.ts so the READMEs, sidebar, and index can place it.`,
     )
   }
 

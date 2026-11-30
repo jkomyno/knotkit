@@ -14,8 +14,8 @@ contract.
 
 Knotkit's largest consumer group is coding agents working in other repositories. Five invariants hold in every package
 so that an agent who has read one can predict the rest: a capability is a factory; a variant is a `kind`; a failure is a
-code; nondeterminism is injected; a claim has an address. `docs/design/agent-interface.md` explains what each obliges
-and why breaking one is more expensive than it looks.
+code; nondeterminism is injected; a claim has an address. `contributing/design/agent-interface.md` explains what each
+obliges and why breaking one is more expensive than it looks.
 
 ## Rules
 
@@ -73,17 +73,17 @@ and why breaking one is more expensive than it looks.
   as an unqualified alias, because an alias is a second name for one kind and it pins the serialized `kind` behind a
   name that cannot follow a later layout.
 - Give every module a `knotkit.capability.json` at its root, `packages/<name>/knotkit.capability.json`, following the
-  schema in `docs/design/capability-records.md`. Write `solves` in the caller's vocabulary, make `notFor` route
+  schema in `contributing/design/capability-records.md`. Write `solves` in the caller's vocabulary, make `notFor` route
   somewhere for every entry, and write each `chooseWhen` as a predicate over facts the caller has — never "prefer",
   "consider", or "usually".
 - Treat code as upstream of the capability record and the record as upstream of every routing document. Run
-  `capabilities:build` whenever a capability record changes to regenerate `packages/capabilities.json` and
-  `skills/knotkit-select/references/routing.md`. CI runs `check:capabilities` to verify the records against the built
-  exports and check both generated files for drift.
-- Settle a name the tree has not used in `docs/design/vocabulary.md`, in the same change that introduces it. A name
-  settled locally and generalized later is already in someone's tarball by the time the second package needs it. The
-  mechanically checkable half of that document is enforced by `oxlint-plugins/knotkit-vocabulary.mjs`; when a rule in
-  the document becomes checkable, add it there and to the fixture set rather than leaving it to review.
+  `capabilities:build` whenever a capability record changes to regenerate `packages/capabilities.json`,
+  `skills/knotkit-select/references/routing.md`, and the module lists in the root README and `packages/README.md`. CI
+  runs `check:capabilities` to verify the records against the built exports and check every generated file for drift.
+- Settle a name the tree has not used in `contributing/design/vocabulary.md`, in the same change that introduces it. A
+  name settled locally and generalized later is already in someone's tarball by the time the second package needs it.
+  The mechanically checkable half of that document is enforced by `oxlint-plugins/knotkit-vocabulary.mjs`; when a rule
+  in the document becomes checkable, add it there and to the fixture set rather than leaving it to review.
 - Declare every callable member of an exported interface as a `readonly` arrow property
   (`readonly push: (value: A) => void`), never method syntax. Method-syntax parameters compare bivariantly, which lets
   an implementation widen unsoundly through a union of layouts; arrow properties stay strictly contravariant under
@@ -143,9 +143,10 @@ and why breaking one is more expensive than it looks.
   README instead of duplicating the file.
 - The contributor module `knotkit/testing` keeps its own README and capability record. Omit it from consumer module
   lists, routing guides, and the documentation site.
-- A module's canonical one-liner is the `oneLiner` of its capability record. Reuse it verbatim as the module's bullet in
-  the root README and in `packages/README.md`, which `check:capabilities` compares, and let the module README's opening
-  paragraph expand it rather than restate it differently.
+- A module's canonical one-liner is the `oneLiner` of its capability record. `capabilities:build` writes it as the
+  module's bullet in the root README and in `packages/README.md`, under the group `scripts/module-domains.ts` assigns,
+  which also groups the docs site. Let the module README's opening paragraph expand it rather than restate it
+  differently.
 - Write a producer version from `KNOTKIT_PACKAGE_VERSION` in `knotkit/wire`, which is derived from the manifest. It is
   provenance: no decoder accepts or rejects a payload by it. Version a compatibility identity on its own, as
   `HASH_IDENTITY_VERSION` does, so a serialized artifact outlives the release that wrote it.
@@ -156,16 +157,27 @@ See `CONTRIBUTING.md` for the package and problem checklists these rules compres
 
 ## Design documents
 
-`docs/design/` holds the reasoning the rules above compress. Read the relevant one before a change that would alter what
-an agent can predict about this tree.
+`contributing/design/` holds the reasoning the rules above compress. Read the relevant one before a change that would
+alter what an agent can predict about this tree.
 
 - `agent-interface.md` — the five invariants, the layer tower, the disclosure ladder, and the anti-goals.
 - `capability-records.md` — the schema and drift rules for `packages/*/knotkit.capability.json`.
 - `vocabulary.md` — the closed set of verbs, accessors, kind spellings, and test grammar, and where a new word is
   settled.
 
-`docs/CHOOSING.md` is the tier-0 routing table. `skills/` holds harness-neutral skills for agents using Knotkit in other
-repositories; `.agents/skills/` holds skills for agents changing Knotkit itself. Do not mix the two audiences.
+Tier 0, the routing table, is generated from the capability records twice: the docs site's Choose a module page and
+`skills/knotkit-select/references/routing.md`. Do not hand-write a third router. `skills/` holds harness-neutral skills
+for agents using Knotkit in other repositories; `.agents/skills/` holds skills for agents changing Knotkit itself. Do
+not mix the two audiences.
+
+## Where documents go
+
+- `apps/docs` is the one public documentation site. Do not create a top-level `docs/` directory.
+- `contributing/design/` holds the reasoning behind the rules; `CONTRIBUTING.md` holds the checklists.
+- `evidence/` holds recorded benchmark timings, figures, and evaluation reports that a claim links to.
+- `ROADMAP.md` holds known gaps, each with the trigger that would justify closing it.
+- Write plans, research notes, brainstorms, and other working documents under `.notes/`, which Git ignores. They are not
+  committed; anything worth keeping becomes a design document, a roadmap entry, a test, or code.
 
 ## Local skills
 
@@ -183,8 +195,8 @@ and its own scripts. Root `bun run test` and `bun run typecheck` do not reach it
 
 - Pages are generated, not transcribed. `apps/docs/scripts/generate.ts` writes the module pages, the catalog, the
   TypeDoc stubs, the copied figures, and the benchmark JSON from `packages/*/knotkit.capability.json`, the export map,
-  `docs/benchmarks/results.json`, and the problem READMEs. `bun --bun run docs:check` fails when a committed generated
-  page drifted. Only `modules/heap.mdx` and `modules/sorted-merge.mdx` are hand-written.
+  `evidence/benchmarks/results.json`, and the problem READMEs. `bun --bun run docs:check` fails when a committed
+  generated page drifted. Only `modules/heap.mdx` and `modules/sorted-merge.mdx` are hand-written.
 - The API reference is `starlight-typedoc` over `packages/*/src`, reached through the `@knotkit/source` condition. Never
   document a build artifact: a `.d.ts` under `build/` is a copy that can be stale.
 - `llms.txt`, `llms-full.txt`, `llms-small.txt` come from `starlight-llms-txt`, and every page has a `.md` twin served

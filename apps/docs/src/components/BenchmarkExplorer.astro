@@ -2,7 +2,7 @@
 /**
  * The recorded timings, made selectable.
  *
- * The numbers are the ones in `docs/benchmarks/results.json`: the median of five
+ * The numbers are the ones in `evidence/benchmarks/results.json`: the median of five
  * within-run p50s per row, with the whisker spanning the smallest to largest.
  * The island fetches `/data/benchmarks.json`, which `scripts/generate.ts` writes
  * from that file, so this page cannot show a number the repository did not
@@ -41,7 +41,7 @@ const initial = Astro.props.initial ?? benchmarks.comparisons[0]?.id ?? 'heap'
     <noscript>
       <p>
         The explorer needs JavaScript. The same numbers are in
-        <a href="https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/results.json">results.json</a>.
+        <a href="https://github.com/jkomyno/knotkit/blob/main/evidence/benchmarks/results.json">results.json</a>.
       </p>
     </noscript>
   </div>

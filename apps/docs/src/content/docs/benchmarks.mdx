@@ -8,7 +8,7 @@ import BenchmarkExplorer from '../../components/BenchmarkExplorer.astro'
 Recorded timings for each comparison. A bar is the median of five within-run p50s, and the whisker spans the smallest to
 largest of those five. Rows in grey are the reference implementation the README names. Pick a comparison and a workload;
 the same numbers are in
-[`docs/benchmarks/results.json`](https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/results.json).
+[`evidence/benchmarks/results.json`](https://github.com/jkomyno/knotkit/blob/main/evidence/benchmarks/results.json).
 
 <BenchmarkExplorer initial="heap" />
 
@@ -33,7 +33,7 @@ traversal against a typed-array loop — a gap reflects layout and call overhead
 array reads in the ordered-map and frequency-table panels are faster than the structures, and the gallery records that.
 
 The
-[interface-tax study](https://github.com/jkomyno/knotkit/blob/main/docs/evaluations/interface-tax/0.1.0/c379140dadb0/report.md)
+[interface-tax study](https://github.com/jkomyno/knotkit/blob/main/evidence/evaluations/interface-tax/0.1.0/c379140dadb0/report.md)
 marks every panel `yes` or `no` for "same algorithm as the baseline", including the losses.
 
 ## How these are measured

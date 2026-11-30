@@ -83,7 +83,7 @@ retained snapshot-set optimization and the trie benchmark control have separate 
 new survey of the current checkout.
 
 ```sh
-survey=docs/benchmarks/profiles/survey
+survey=evidence/benchmarks/profiles/survey
 mkdir -p /tmp/knotkit-profiles/raw
 for module in deque heap cache bitset disjoint-set frequency-table graph inverted-index snapshot-set trie; do
   LC_ALL=en_US.UTF-8 bun --conditions=@knotkit/source scripts/benchmarks/profile-case.mjs \

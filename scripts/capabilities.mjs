@@ -2,7 +2,7 @@
 /**
  * Build and verify the capability index.
  *
- * Tier 1 of the disclosure ladder (`docs/design/agent-interface.md`) is one
+ * Tier 1 of the disclosure ladder (`contributing/design/agent-interface.md`) is one
  * machine-readable record per publishable package, and `packages/capabilities.json`
  * is their concatenation. This script is the only producer of that file, and the
  * only consumer that proves a record still describes the package beside it.
@@ -17,8 +17,8 @@
  * - a `chooseWhen` is advice rather than a predicate, or a `notFor` entry does
  *   not route;
  * - the record is not listed in the package's `files`, or its evidence is missing or differs from the artifact;
- * - the capability index or the selection skill's preinstall routing guide is stale;
- * - `docs/CHOOSING.md` does not mention every package.
+ * - the capability index, the selection skill's preinstall routing guide, or a
+ *   README module list is stale.
  *
  * Usage:
  *   bun scripts/capabilities.mjs build [--package=<name>]
@@ -31,18 +31,24 @@ import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod/mini'
+import { domains } from './module-domains.ts'
 import { isDocumentedModule } from './package-modules.ts'
 
 const repositoryRoot = Bun.fileURLToPath(new URL('..', import.meta.url)).replace(/\/+$/, '')
 const packagesRoot = `${repositoryRoot}/packages`
 const indexPath = `${packagesRoot}/capabilities.json`
-const readmePaths = [`${repositoryRoot}/README.md`, `${packagesRoot}/README.md`]
-const choosingPath = `${repositoryRoot}/docs/CHOOSING.md`
+/** Each README with a generated module list, and how it links a module directory. */
+const moduleListReadmes = [
+  { path: `${repositoryRoot}/README.md`, link: (directory) => `./packages/${directory}` },
+  { path: `${packagesRoot}/README.md`, link: (directory) => `./${directory}/README.md` },
+]
+const MODULE_LIST_START = '<!-- Generated from the capability records. Run `bun run capabilities:build` to update. -->'
+const MODULE_LIST_END = '<!-- End of generated module list. -->'
 const skillRoutingPath = `${repositoryRoot}/skills/knotkit-select/references/routing.md`
 
 const SCHEMA_VERSION = 1
 
-/** The layer tower in `docs/design/agent-interface.md`, kept in one place so an unplaced package fails. */
+/** The layer tower in `contributing/design/agent-interface.md`, kept in one place so an unplaced package fails. */
 const EXPECTED_LAYER = {
   'knotkit/errors': 'substrate',
   'knotkit/prng': 'substrate',
@@ -131,7 +137,7 @@ const REPEATED_EVALUATION_AGGREGATION = 'maximum-across-repetitions-overlaps-and
 const REPEATED_EVALUATION_KEYS = ['repetitions', 'median', 'worstRepetition']
 const MINHASH_JACCARD_RATIOS = [0.25, 0.5, 0.75]
 const EVALUATION_REVISION = /^[0-9a-f]{7,64}$/
-const EVALUATION_ARTIFACT_PATH = /^docs\/evaluations\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)+claims\.json$/
+const EVALUATION_ARTIFACT_PATH = /^evidence\/evaluations\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)+claims\.json$/
 
 const args = process.argv.slice(2)
 const command = args.find((argument) => !argument.startsWith('-'))
@@ -557,7 +563,7 @@ function validateEvaluationMeasurements(measurements, runtimes, scope, label) {
     }
 
     if (typeof measurement.artifact !== 'string' || !EVALUATION_ARTIFACT_PATH.test(measurement.artifact)) {
-      problem(`${entryLabel}.artifact: expected a repository-relative claims.json path under docs/evaluations/`)
+      problem(`${entryLabel}.artifact: expected a repository-relative claims.json path under evidence/evaluations/`)
     }
 
     if (!runtimes.has(measurement.runtime)) {
@@ -647,7 +653,7 @@ function evaluationRuntimeFromManifest(entry, artifact) {
 /** Project the retained claims and the adjoining manifest onto the capability schema. */
 async function evaluationFromArtifact(record, artifact, { replaceRevision = false, replacementRevision } = {}) {
   if (typeof artifact !== 'string' || !EVALUATION_ARTIFACT_PATH.test(artifact)) {
-    throw new Error('Expected a repository-relative claims.json path under docs/evaluations/')
+    throw new Error('Expected a repository-relative claims.json path under evidence/evaluations/')
   }
 
   const pathRevision = artifact.split('/').at(-2)
@@ -1351,6 +1357,47 @@ function formatGeneratedText(text, filename) {
   }
 }
 
+/** One heading per domain in `scripts/module-domains.ts`, one bullet per module, the bullet text its `oneLiner`. */
+function renderModuleList(records, link) {
+  const byDirectory = new Map(records.map((record) => [record.module.slice('knotkit/'.length), record]))
+  const placed = new Set(domains.flatMap((domain) => domain.modules))
+
+  for (const directory of byDirectory.keys()) {
+    if (!placed.has(directory)) {
+      throw new Error(`knotkit/${directory} belongs to no domain. Add it to scripts/module-domains.ts.`)
+    }
+  }
+
+  const sections = domains.map((domain) => {
+    const bullets = domain.modules.map((directory) => {
+      const record = byDirectory.get(directory)
+
+      if (record === undefined) {
+        throw new Error(`scripts/module-domains.ts lists ${directory}, which has no documented capability record`)
+      }
+
+      return `- [\`${record.module}\`](${link(directory)}): ${record.oneLiner}`
+    })
+
+    return [`### ${domain.label}`, '', ...bullets].join('\n')
+  })
+
+  return sections.join('\n\n')
+}
+
+/** Replace the text between the module-list markers, keeping the rest of the README as written. */
+function spliceModuleList(path, list) {
+  const text = readFileSync(path, 'utf8')
+  const start = text.indexOf(MODULE_LIST_START)
+  const end = text.indexOf(MODULE_LIST_END)
+
+  if (start < 0 || end < start) {
+    throw new Error(`${path}: expected the module-list markers ${MODULE_LIST_START} and ${MODULE_LIST_END}`)
+  }
+
+  return `${text.slice(0, start + MODULE_LIST_START.length)}\n\n${list}\n\n${text.slice(end)}`
+}
+
 function generatedFiles(records, manifest) {
   const modules = records.toSorted((left, right) => left.module.localeCompare(right.module))
   const routed = modules.filter((record) => isDocumentedModule(record.module))
@@ -1361,42 +1408,25 @@ function generatedFiles(records, manifest) {
       path: skillRoutingPath,
       text: formatGeneratedText(renderSkillRouting(routed, manifest), 'routing.md'),
     },
+    ...moduleListReadmes.map(({ path, link }) => ({
+      path,
+      text: formatGeneratedText(spliceModuleList(path, renderModuleList(routed, link)), 'README.md'),
+    })),
   ]
 }
 
 /**
- * The human router stays hand-written so its rows can select particular exports
- * for a task. Check that it covers the published modules.
+ * Check what the generated documents cannot: every module README links the
+ * license, and every `notFor` route that names a module resolves to a record.
  */
 async function checkRoutingCoverage(records) {
-  const choosing = await Bun.file(choosingPath).text()
-  const readmes = await Promise.all(
-    readmePaths.map(async (path) => ({
-      name: path.slice(repositoryRoot.length + 1),
-      text: (await Bun.file(path).text()).replaceAll(/\s+/g, ' '),
-    })),
-  )
-
   for (const record of records) {
-    if (isDocumentedModule(record.module) && !choosing.includes(record.module)) {
-      problem(`docs/CHOOSING.md: does not mention ${record.module}`)
-    }
-
     const moduleReadmePath = `${packagesRoot}/${record.module.slice('knotkit/'.length)}/README.md`
     const moduleReadme = await Bun.file(moduleReadmePath).text()
     const licenseTargets = [...moduleReadme.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1])
 
     if (!licenseTargets.some((target) => resolve(dirname(moduleReadmePath), target) === `${packagesRoot}/LICENSE`)) {
       problem(`${record.module}: README.md must link the license as ../LICENSE (packages/LICENSE)`)
-    }
-
-    for (const readme of readmes) {
-      if (
-        isDocumentedModule(record.module) &&
-        (!readme.text.includes(`\`${record.module}\``) || !readme.text.includes(record.oneLiner))
-      ) {
-        problem(`${readme.name}: must list ${record.module} with its oneLiner verbatim`)
-      }
     }
 
     for (const { use } of record.notFor) {
@@ -1408,23 +1438,6 @@ async function checkRoutingCoverage(records) {
         }
       }
     }
-  }
-
-  const moduleOrders = readmes.map((readme) => {
-    const section = readme.text.slice(readme.text.indexOf('## Modules'))
-    const positions = records.map((record) => ({
-      module: record.module,
-      index: section.indexOf(`\`${record.module}\``),
-    }))
-
-    return positions
-      .filter((entry) => entry.index >= 0)
-      .toSorted((left, right) => left.index - right.index)
-      .map((entry) => entry.module)
-  })
-
-  if (moduleOrders[0].join() !== moduleOrders[1].join()) {
-    problem(`${readmes[0].name} and ${readmes[1].name}: must list modules in the same order`)
   }
 
   await checkProblemInventory()
@@ -1462,7 +1475,7 @@ async function checkProblemInventory() {
 const SIBLING_IMPORT = /^(?:\}|import|export)[^\n]*?\bfrom\s+'knotkit\/([a-z0-9-]+)(?:\/wire)?'/gm
 
 /**
- * The tower in `docs/design/agent-interface.md`: a module names modules in its own
+ * The tower in `contributing/design/agent-interface.md`: a module names modules in its own
  * layer or below, and no chain of imports returns to where it started. One manifest
  * no longer declares who may import whom, so the sources are read instead.
  */
@@ -1847,11 +1860,11 @@ async function publishEvaluation() {
 
   if (
     subcommand !== 'publish-evaluation' ||
-    !artifact?.startsWith('docs/evaluations/scalar-sketch/') ||
+    !artifact?.startsWith('evidence/evaluations/scalar-sketch/') ||
     (args.length !== 2 && !(replaceRevision && (args.length === 3 || args.length === 4)))
   ) {
     throw new Error(
-      'Usage: bun scripts/capabilities.mjs publish-evaluation docs/evaluations/scalar-sketch/<version>/<revision>/claims.json [--replace-revision [<revision>]]',
+      'Usage: bun scripts/capabilities.mjs publish-evaluation evidence/evaluations/scalar-sketch/<version>/<revision>/claims.json [--replace-revision [<revision>]]',
     )
   }
 

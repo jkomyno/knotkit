@@ -6,8 +6,8 @@ this tree. This document defines the layer that answers such an agent correctly,
 
 It is a design document, not a checklist. The obligations it creates live in [`AGENTS.md`](../../AGENTS.md) and
 [`CONTRIBUTING.md`](../../CONTRIBUTING.md); the artifacts it specifies live in
-[`capability-records.md`](./capability-records.md), [`vocabulary.md`](./vocabulary.md), and
-[`../CHOOSING.md`](../CHOOSING.md).
+[`capability-records.md`](./capability-records.md), [`vocabulary.md`](./vocabulary.md), and the routing guide generated
+from the records, [`routing.md`](../../skills/knotkit-select/references/routing.md).
 
 ## The five invariants
 
@@ -44,7 +44,7 @@ L4  evidence     problems/*, packages/*/__tests__/bench
 L3  policy       sampling, evolution, cas, distance, distribution, hypothesis-test
 L2  structure    heap, disjoint-set, e-graph, trie, snapshot-set, scalar-sketch, cache, rate-limit, deque, bitset, graph, inverted-index, prefix-index, term-index, ordered-map, frequency-table, sorted-merge, sorted-block, interval-index, static-filter
 L1  substrate    errors, prng, hash, wire, testing, combinatorics, key-encoding
-L0  vocabulary   AGENTS.md, docs/design/vocabulary.md
+L0  vocabulary   AGENTS.md, contributing/design/vocabulary.md
 ```
 
 - **L0 vocabulary** is not code. It is the closed set of words the tree is allowed to use — verbs, accessor names, kind
@@ -76,12 +76,12 @@ once, and keep the algorithm body free of layout names.
 An agent arriving with a task asks at most four questions. Each has exactly one canonical answer site, and each site is
 budgeted so the agent can afford to read it whole.
 
-| #   | Question                   | Canonical answer                                          | Budget    |
-| --- | -------------------------- | --------------------------------------------------------- | --------- |
-| 1   | Which package solves this? | [`docs/CHOOSING.md`](../CHOOSING.md) router table         | ~1 screen |
-| 2   | Which variant, and why?    | package README `Choose an implementation`, plus `*_KINDS` | ~1 screen |
-| 3   | How do I call it?          | package README `API`, plus the emitted `.d.ts`            | as needed |
-| 4   | Will it hold up?           | package README `Performance`, plus `__tests__/bench`      | as needed |
+| #   | Question                   | Canonical answer                                                                                                                              | Budget    |
+| --- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| 1   | Which package solves this? | generated router: [Choose a module](https://knotkit.jkomyno.dev/choosing/), [`routing.md`](../../skills/knotkit-select/references/routing.md) | ~1 screen |
+| 2   | Which variant, and why?    | package README `Choose an implementation`, plus `*_KINDS`                                                                                     | ~1 screen |
+| 3   | How do I call it?          | package README `API`, plus the emitted `.d.ts`                                                                                                | as needed |
+| 4   | Will it hold up?           | package README `Performance`, plus `__tests__/bench`                                                                                          | as needed |
 
 Two rules keep those sites honest. First, **an answer appears once**: the router table routes and does not explain, the
 `Choose an implementation` section discriminates and does not re-teach the API, and the `Performance` section cites
@@ -98,7 +98,7 @@ precisely, and it never leaves the agent to guess.
 
 | Tier | Artifact                                  | Reader                      | Cost   |
 | ---- | ----------------------------------------- | --------------------------- | ------ |
-| 0    | `docs/CHOOSING.md` router table           | any agent, any repository   | tiny   |
+| 0    | router generated from tier 1              | any agent, any repository   | tiny   |
 | 1    | `packages/<name>/knotkit.capability.json` | agent or tool, machine-read | small  |
 | 2    | package `README.md` section               | agent or human              | medium |
 | 3    | emitted `.d.ts` and doc comments          | agent writing the call      | medium |
