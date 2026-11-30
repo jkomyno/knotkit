@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { splitmix32 } from 'knotkit/prng'
 import {
   TrialCount,
@@ -57,7 +58,7 @@ describe('karger', () => {
       [0, 1],
     ])
 
-    expect(karger(graph, { trials: TrialCount.make(3), random: splitmix32(1) })).toEqual({
+    expect(karger(graph, { trials: TrialCount.make(3), random: splitmix32(1) })).toEqual<unknown>({
       cutSize: 3,
       partitions: [[0], [1]],
       trials: 3,
@@ -108,7 +109,7 @@ describe('kargerStein', () => {
     ])
     const result = kargerStein(graph, { trials: TrialCount.make(4), random: splitmix32(7) })
 
-    expect(result).toEqual({
+    expect(result).toEqual<unknown>({
       cutSize: 1,
       partitions: [
         [0, 1, 2],

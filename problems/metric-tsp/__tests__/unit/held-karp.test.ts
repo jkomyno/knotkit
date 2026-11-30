@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { HELD_KARP_MAX_VERTEX_COUNT, heldKarp, MetricTspInvalidInputError, tourLength } from 'src'
 import { buildInstance, LINE, SQUARE } from '../support/instances'
 import { bruteForceOptimal, walkLength } from '../support/oracles'

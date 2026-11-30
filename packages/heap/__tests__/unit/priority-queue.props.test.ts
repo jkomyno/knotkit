@@ -12,7 +12,7 @@ import {
   type PriorityQueue,
   stringOrder,
 } from '../../src'
-import { expectTypeOf, test } from 'vitest'
+import { describe, expect, expectTypeOf, it, test } from 'bun:test'
 import { captureError, drainEntries, isNondecreasing, pqFactories } from './helpers/harness'
 import {
   type ReferenceEntry,

@@ -1,6 +1,6 @@
 import { splitmix32 } from 'knotkit/prng'
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import type { Cache, CacheOptions } from '../../src'
 import { createCache } from '../../src/internal/kernel'
 import { SLOT_GHOST, SLOT_LIVE, type SlotStore } from '../../src/internal/slot-store'

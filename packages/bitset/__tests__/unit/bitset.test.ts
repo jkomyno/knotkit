@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import {
   BITSET_MAX_BOUND,
   BITSET_MAX_ID,

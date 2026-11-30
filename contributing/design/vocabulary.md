@@ -141,9 +141,15 @@ evicts next.
 - `it` states the behavior in the third person, positively, and names the mechanism when the mechanism is the point:
   `it('retains the largest logarithmic keys')`, `it('surfaces invalid random-source values from knotkit/prng')`. Not
   `it('should work')`, not `it('test 3')`.
-- Benchmark `describe` names the export and its axes as `name (axis = value, axis = value)`:
-  `describe('sampleIndices (N = 1,000,000, k = 1,000)')`. The axes are the ones a reader would need to reproduce the
+- A benchmark title names the export and its axes as `name (axis = value, axis = value)`:
+  `benchmark('sampleIndices (N = 1,000,000, k = 1,000)', …)`. The axes are the ones a reader would need to reproduce the
   row.
+- `replaceGlobal(name, value)` from `knotkit/testing` replaces one global and returns its restore function: `replace`
+  because the original comes back, not `stub` or `mock`, which name a recording double.
+- `benchmarkTest(test)` from `knotkit/testing` turns a runner's `test` into the `benchmark` registrar. Its body receives
+  `bench`, which creates a `BenchmarkTask` from a name and a body, and `meta`, the record every comparison reports.
+  `bench.compare(...tasks, options)` returns a `BenchmarkComparison`; `task.run(options)` measures one task alone. A
+  sample is one timed call; a phase is the warmup or the measurement, bounded by `iterations` and `time`.
 - A regression test names the fixed defect in its `it`, so the reason it exists survives the person who wrote it.
 - A package with layout tables carries `__tests__/unit/layouts.test.ts`, asserting that the table's keys equal the
   `*_KINDS` array, that each factory produces the kind it is keyed by, and that the table is frozen. That test is what

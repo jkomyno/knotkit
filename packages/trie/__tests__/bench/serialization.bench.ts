@@ -1,7 +1,8 @@
 import { splitmix32 } from 'knotkit/prng'
-import { benchmarkSink } from 'knotkit/testing'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
 import { uint32Codec } from 'knotkit/wire'
-import { assert, test } from 'vitest'
+import { test } from 'bun:test'
+import assert from 'node:assert/strict'
 import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS, type SegmentedTrie, type SegmentedTrieEntry } from '../../src'
 import {
   deserializeSegmentedTrie,
@@ -9,6 +10,8 @@ import {
   serializeSegmentedTrie,
   serializeSegmentedTrieJson,
 } from '../../src/wire'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 const utf8 = new TextEncoder()
@@ -68,10 +71,10 @@ for (const kind of SEGMENTED_TRIE_KINDS) {
     const sizeRatios = binaryInputs.map((bytes, index) => bytes.byteLength / utf8.encode(jsonInputs[index]).byteLength)
     const maximumSizeRatio = Math.max(...sizeRatios)
 
-    assert.isAtMost(maximumSizeRatio, 0.5)
+    assert.ok(maximumSizeRatio <= 0.5)
     let inputIndex = 0
 
-    test(`serialize formats (kind = ${kind}, N = ${size})`, async ({ bench }) => {
+    benchmark(`serialize formats (kind = ${kind}, N = ${size})`, async ({ bench }) => {
       await bench.compare(
         bench(`serialize JSON (kind = ${kind}, N = ${size})`, () => {
           const json = JSON.stringify(serializeSegmentedTrieJson(inputs[inputIndex]))
@@ -89,7 +92,7 @@ for (const kind of SEGMENTED_TRIE_KINDS) {
       )
     })
 
-    test(`deserialize formats (kind = ${kind}, N = ${size})`, async ({ bench }) => {
+    benchmark(`deserialize formats (kind = ${kind}, N = ${size})`, async ({ bench }) => {
       await bench.compare(
         bench(`deserialize JSON (kind = ${kind}, N = ${size})`, () => {
           const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
@@ -108,12 +111,13 @@ for (const kind of SEGMENTED_TRIE_KINDS) {
       )
     })
 
-    test(`size binary / JSON (kind = ${kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`, async ({
-      bench,
-    }) => {
-      await bench(`size binary / JSON (kind = ${kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`, () => {
-        sink[0] = maximumSizeRatio
-      }).run(SIZE_OPTIONS)
-    })
+    benchmark(
+      `size binary / JSON (kind = ${kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`,
+      async ({ bench }) => {
+        await bench(`size binary / JSON (kind = ${kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`, () => {
+          sink[0] = maximumSizeRatio
+        }).run(SIZE_OPTIONS)
+      },
+    )
   }
 }

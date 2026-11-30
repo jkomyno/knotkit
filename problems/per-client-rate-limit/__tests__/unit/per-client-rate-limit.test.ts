@@ -1,3 +1,4 @@
+import { expect, it } from 'bun:test'
 import { splitmix32 } from 'knotkit/prng'
 import { captureError, scriptedClock } from 'knotkit/testing'
 import { fixedWindowRateLimiter, type RateMeter } from 'knotkit/rate-limit'

@@ -1,3 +1,4 @@
+import { expect } from 'bun:test'
 import type { Order } from 'knotkit/heap'
 import type { BTreeLeaf, BTreeNode } from '../../../src/b-tree-ordered-map'
 
@@ -60,7 +61,7 @@ export function expectValidBTree<K, V>(
       expect(node.sizes[i]).toBe(summary.count)
 
       if (i > 0) {
-        expect(node.keys[i - 1]).toBe(summary.first)
+        expect(node.keys[i - 1]).toBe<unknown>(summary.first)
       }
     }
 

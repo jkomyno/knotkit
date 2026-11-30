@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { __CACHE_LAYOUTS, type Cache, type CacheEntry, type CacheKind, type CacheOptions } from '../../src'
 import { factories, type ManualClock, manualClock } from './helpers/harness'
 import { type ReferenceLeastRecentlyUsedCache, referenceLeastRecentlyUsedCache } from './helpers/models'

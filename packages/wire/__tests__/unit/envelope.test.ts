@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'bun:test'
+import { replaceGlobal } from 'knotkit/testing'
 
 import { ViewBytes } from '../../../__tests__/view-bytes'
 import {
@@ -181,12 +182,14 @@ describe('tamperEnvelope', () => {
     ],
   }
 
+  let restore: (() => void) | undefined
+
   afterEach(() => {
-    vi.unstubAllGlobals()
+    restore?.()
   })
 
   it('refuses unstable-buffer where the runtime exposes no SharedArrayBuffer', () => {
-    vi.stubGlobal('SharedArrayBuffer', undefined)
+    restore = replaceGlobal('SharedArrayBuffer', undefined)
 
     expect(() => tamperEnvelope(serializeEnvelope(input), 'unstable-buffer')).toThrow(
       expect.objectContaining({ moduleName: 'knotkit/wire', code: 'INVALID_ARGUMENT' }),

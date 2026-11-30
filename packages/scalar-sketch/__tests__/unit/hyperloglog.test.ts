@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { HASH_IDENTITY_VERSION, HashInvalidInputError, xxh64 } from 'knotkit/hash'
 import {
   bytesHyperLogLog,

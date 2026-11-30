@@ -1,7 +1,9 @@
-import { benchmarkSink } from 'knotkit/testing'
-import { describe, test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
 import { uint32MinHash } from '../../src'
 import { createScalarStream, evaluationCase } from '../../evaluation/cases'
+
+const benchmark = benchmarkTest(test)
 
 const publicationCase = evaluationCase('minhash', 'uint32')
 const VALUES_PER_SAMPLE = publicationCase.batchSize
@@ -34,7 +36,7 @@ const benchOptions = {
 } as const
 
 describe(`uint32 MinHash (${VALUES_PER_SAMPLE.toLocaleString()} updates per sample)`, () => {
-  test('updates, similarities, merges, and reductions', async ({ bench }) => {
+  benchmark('updates, similarities, merges, and reductions', async ({ bench }) => {
     await bench.compare(
       bench('update', () => {
         for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {

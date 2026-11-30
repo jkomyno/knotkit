@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { splitmix32 } from 'knotkit/prng'
 import { gammaDistribution } from '../../src/gamma-distribution'
 import fixtures from '../fixtures/reference-values.json'

@@ -1,9 +1,12 @@
-import { benchmarkSink } from 'knotkit/testing'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
 import { LRUCache } from 'lru-cache'
-import { assert, test } from 'vitest'
+import { test } from 'bun:test'
+import assert from 'node:assert/strict'
 import { CACHE_KINDS, __CACHE_LAYOUTS, customCache, type CacheKind } from '../../src'
 import { leastRecentlyUsedPolicy } from '../unit/helpers/policies'
 import { type ReadThroughTarget, replay, scanTrace, type Trace, zipfTrace } from '../unit/helpers/traces'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 
@@ -60,7 +63,7 @@ for (const { label, trace } of WORKLOADS) {
   const runCustomLru = () =>
     replay(customCache<number, number>({ capacity: CAPACITY, policy: leastRecentlyUsedPolicy }), trace)
 
-  test(`read-through replay (trace = ${label}, capacity = ${CAPACITY.toLocaleString()})`, async ({ bench }) => {
+  benchmark(`read-through replay (trace = ${label}, capacity = ${CAPACITY.toLocaleString()})`, async ({ bench }) => {
     const expectedHits = runMapLru()
 
     assert.strictEqual(runBuiltIn('least-recently-used'), expectedHits, 'least-recently-used')

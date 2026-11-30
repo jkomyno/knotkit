@@ -1,11 +1,11 @@
 import { layoutRows } from 'knotkit/testing'
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { CANDIDATE_GENERATION_KINDS, __CANDIDATE_GENERATION_LAYOUTS } from 'src'
 
 test('constructs each kind through its frozen layout table', () => {
   expect(Object.isFrozen(CANDIDATE_GENERATION_KINDS)).toBe(true)
   expect(Object.isFrozen(__CANDIDATE_GENERATION_LAYOUTS)).toBe(true)
-  expect(Object.keys(__CANDIDATE_GENERATION_LAYOUTS)).toEqual(CANDIDATE_GENERATION_KINDS)
+  expect(Object.keys(__CANDIDATE_GENERATION_LAYOUTS)).toEqual<unknown>(CANDIDATE_GENERATION_KINDS)
   const options = {
     wordWindowLength: 1,
     similarityThreshold: 0.5,

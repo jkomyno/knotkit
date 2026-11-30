@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { reverseOrder, numberOrder } from 'knotkit/heap'
 import { captureError } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { mergeSorted } from '../../src'
 
 const orderWithUndefined = (left: number | undefined, right: number | undefined): number =>

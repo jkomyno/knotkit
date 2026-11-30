@@ -62,7 +62,7 @@ export interface EvaluationCase {
     readonly coldPath: 'construction'
     readonly warmPath: 'update-and-query'
     readonly budgetMilliseconds: 250
-    readonly productionBundleArtifact: 'vite-esm-browser-bundle'
+    readonly productionBundleArtifact: 'bun-esm-browser-bundle'
   }
 }
 
@@ -75,7 +75,7 @@ const browserWorkload = {
   coldPath: 'construction',
   warmPath: 'update-and-query',
   budgetMilliseconds: 250,
-  productionBundleArtifact: 'vite-esm-browser-bundle',
+  productionBundleArtifact: 'bun-esm-browser-bundle',
 } as const
 
 function accuracyFor(family: EvaluationFamily): EvaluationCase['accuracy'] {

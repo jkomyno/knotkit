@@ -1,6 +1,8 @@
-import { benchmarkSink } from 'knotkit/testing'
-import { describe, test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
 import { invertedIndex } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 const records = Array.from({ length: 8192 }, (_, id) => [id % 32, 32 + (id % 409), 512 + id])
@@ -29,7 +31,7 @@ const index = invertedIndex(records, (keys) => keys)
 const map = buildMap()
 
 describe('invertedIndex', () => {
-  test('build (records = 8192, keys per record = 3)', async ({ bench }) => {
+  benchmark('build (records = 8192, keys per record = 3)', async ({ bench }) => {
     await bench.compare(
       bench('packed', () => {
         sink[0] = invertedIndex(records, (keys) => keys).size
@@ -41,7 +43,7 @@ describe('invertedIndex', () => {
     )
   })
 
-  test('postings (records = 8192, matching records = 256)', async ({ bench }) => {
+  benchmark('postings (records = 8192, matching records = 256)', async ({ bench }) => {
     await bench.compare(
       bench('packed', () => {
         let sum = 0
@@ -65,7 +67,7 @@ describe('invertedIndex', () => {
     )
   })
 
-  test('forEachAny (records = 8192, query keys = 5)', async ({ bench }) => {
+  benchmark('forEachAny (records = 8192, query keys = 5)', async ({ bench }) => {
     await bench.compare(
       bench('packed', () => {
         let sum = 0

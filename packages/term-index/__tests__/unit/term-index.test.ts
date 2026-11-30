@@ -1,5 +1,5 @@
 import { captureError } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { termIndex, TermIndexInvalidInputError } from '../../src'
 
 describe('termIndex', () => {

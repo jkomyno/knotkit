@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { captureError } from 'knotkit/testing'
 import {
   type HypothesisTestAlternative,
@@ -36,7 +37,7 @@ describe('twoSampleKolmogorovSmirnovTest', () => {
   it('advances both empirical CDFs before comparing a pooled tie', () => {
     const result = twoSampleKolmogorovSmirnovTest([0, 1], [0, 1])
 
-    expect(result).toEqual({ statistic: 0, pValue: 1, alternative: 'two-sided', method: 'asymptotic' })
+    expect(result).toEqual<unknown>({ statistic: 0, pValue: 1, alternative: 'two-sided', method: 'asymptotic' })
   })
 
   it('selects asymptotic evaluation for a tie inside one sample', () => {

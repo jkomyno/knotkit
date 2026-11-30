@@ -22,17 +22,15 @@
     "lint:fix": "bun run lint",
     "test": "bun run --parallel test:packages test:problems test:lint-rules",
     "test:lint-rules": "bun test oxlint-plugins/*.test.mjs",
-    "test:packages": "cd packages && bun --bun run test --maxWorkers=2",
+    "test:packages": "cd packages && bun run test",
     "test:problems": "bun test --only-failures --parallel=4 --conditions=@knotkit/source --preload ./scripts/problem-test-preload.ts ./problems",
     "ci:local": "bun run --parallel verify docs:verify",
     "docs:verify": "bun run demo:setup && cd apps/docs && bun run verify",
-    "test:node": "bun run --workspaces --sequential test",
     "test:unit": "bun run --workspaces --sequential --bun --if-present test:unit",
     "test:integration": "bun run --workspaces --sequential --bun --if-present test:integration",
     "bench": "bun run --workspaces --parallel --bun --if-present bench",
     "bench:figures": "python3 -B scripts/benchmarks/collect.py",
     "bench:tax": "python3 -B scripts/benchmarks/interface_tax.py",
-    "bench:watch": "bun run --workspaces --parallel --bun --if-present bench:watch",
     "demo": "bun --conditions=@knotkit/source scripts/demos/run.ts",
     "demo:setup": "bun scripts/demos/setup.ts",
     "demo:figures": "bun --conditions=@knotkit/source scripts/demos/figures.ts",
@@ -98,9 +96,10 @@
     "check:vocabulary": "bun scripts/verify-vocabulary-rules.mjs",
     "check:proofs": "dafny verify --standard-libraries verification/proofs/*.dfy",
     "check:structures": "bun --conditions=@knotkit/source verification/check.mjs",
-    "verify": "bun run lint:ci && bun run check:vocabulary && bun run typecheck && bun run test && bun run check:structures && bun run build && bun run check:capabilities && bun run check:exports",
+    "verify": "bun run lint:ci && bun run check:unused && bun run check:vocabulary && bun run typecheck && bun run test && bun run check:structures && bun run build && bun run check:capabilities && bun run check:exports",
     "verify:release": "bun run verify && bun run check:packed",
-    "release": "bun run verify:release && changeset publish"
+    "release": "bun run verify:release && changeset publish",
+    "check:unused": "knip"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
@@ -108,6 +107,7 @@
     "@clack/prompts": "1.9.0",
     "@stylistic/eslint-plugin": "6.0.1",
     "@types/bun": "catalog:",
+    "knip": "6.49.0",
     "knotkit": "workspace:*",
     "lefthook": "catalog:",
     "lint-staged": "catalog:",
@@ -122,8 +122,6 @@
     "tla-ts": "0.0.10",
     "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:",
-    "vitest": "catalog:",
     "zod": "catalog:"
   },
   "lint-staged": {
@@ -157,9 +155,7 @@
       "publint": "^0.3.25",
       "rimraf": "^6.1.4",
       "tsdown": "0.23.7",
-      "typescript": "^7.0.2",
-      "vite": "^8.3.8",
-      "vitest": "^5.1.1"
+      "typescript": "^7.0.2"
     }
   },
   "overrides": {

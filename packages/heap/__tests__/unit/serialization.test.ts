@@ -25,7 +25,7 @@ import {
   serializeHeapJson,
   serializePriorityQueueJson,
 } from '../../src/wire'
-import { expectTypeOf } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'bun:test'
 import { captureError, throughJson } from './helpers/harness'
 
 const isNumber = (value: unknown): value is number => typeof value === 'number'

@@ -1,5 +1,6 @@
+import { benchmarkTest } from 'knotkit/testing'
 import { splitmix32 } from 'knotkit/prng'
-import { describe, test } from 'vitest'
+import { describe, test } from 'bun:test'
 import {
   reservoirSampler,
   sampleConstrainedPair,
@@ -11,6 +12,8 @@ import {
   weightedSampleFromLogWeights,
 } from '../../src'
 import { BENCH_OPTIONS, sink, POPULATIONS, SEED, values, weights } from './bench-support'
+
+const benchmark = benchmarkTest(test)
 
 function sortByRandomKey<T>(random: () => number, source: readonly T[]): readonly T[] {
   return source
@@ -29,7 +32,7 @@ for (const { size, options } of POPULATIONS) {
   describe(`shuffled (N = ${label})`, () => {
     const random = splitmix32(SEED)
 
-    test('Fisher-Yates and sort-by-random-key', async ({ bench }) => {
+    benchmark('Fisher-Yates and sort-by-random-key', async ({ bench }) => {
       await bench.compare(
         bench('shuffled (Fisher-Yates)', () => {
           sink[0] = shuffled(random, payload).length
@@ -45,7 +48,7 @@ for (const { size, options } of POPULATIONS) {
   describe(`sampleIndices (N = ${label}, k = ${sampleSize.toLocaleString()})`, () => {
     const random = splitmix32(SEED)
 
-    test('Floyd and shuffle-and-take', async ({ bench }) => {
+    benchmark('Floyd and shuffle-and-take', async ({ bench }) => {
       await bench.compare(
         bench('sampleIndices (Floyd)', () => {
           sink[0] = sampleIndices(random, size, sampleSize).length
@@ -61,7 +64,7 @@ for (const { size, options } of POPULATIONS) {
   describe(`weightedChoice (N = ${label}, one index per call)`, () => {
     const random = splitmix32(SEED)
 
-    test('weightedChoice', async ({ bench }) => {
+    benchmark('weightedChoice', async ({ bench }) => {
       await bench('weightedChoice', () => {
         sink[0] = weightedChoice(random, positiveWeights)
       }).run(options)
@@ -71,7 +74,7 @@ for (const { size, options } of POPULATIONS) {
   describe(`weighted sampling without replacement (N = ${label}, k = ${sampleSize.toLocaleString()})`, () => {
     const random = splitmix32(SEED)
 
-    test('linear weights and log-weights', async ({ bench }) => {
+    benchmark('linear weights and log-weights', async ({ bench }) => {
       await bench.compare(
         bench('weightedSample (weights)', () => {
           sink[0] = weightedSample(random, positiveWeights, sampleSize).length
@@ -85,7 +88,7 @@ for (const { size, options } of POPULATIONS) {
   })
 
   describe(`reservoirSampler over a ${label}-value stream`, () => {
-    test('capacity 16 and 1,024', async ({ bench }) => {
+    benchmark('capacity 16 and 1,024', async ({ bench }) => {
       const capacities = [16, 1_024].map((capacity) =>
         bench(`capacity ${capacity.toLocaleString()}`, () => {
           const random = splitmix32(SEED)
@@ -113,7 +116,7 @@ for (const { size, options } of POPULATIONS) {
       maximumGap: 64,
     } as const
 
-    test('unconstrained and constrained gaps', async ({ bench }) => {
+    benchmark('unconstrained and constrained gaps', async ({ bench }) => {
       await bench.compare(
         bench('samplePair (unconstrained)', () => {
           const random = splitmix32(SEED)

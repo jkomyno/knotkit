@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 
 import { arrivalSchedules, scriptedRandomSource } from '../../src'
 import type { Arrival, ArrivalScheduleKind, ArrivalSchedules } from '../../src'

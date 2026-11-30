@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { test } from 'vitest'
+import { describe, test } from 'bun:test'
 import { edgeOrder } from 'src/internal/edge-order'
 import { lightestRepresentatives } from 'src/internal/representatives'
 

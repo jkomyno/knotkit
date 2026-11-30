@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import {
   breadthFirstSearch,
   connectedComponents,
@@ -246,7 +246,7 @@ describe('connectedComponents', () => {
             firstLabel.set(roots[vertex], firstLabel.size)
           }
 
-          expect(reference.component[vertex]).toBe(firstLabel.get(roots[vertex]))
+          expect(reference.component[vertex]).toBe<unknown>(firstLabel.get(roots[vertex]))
         }
 
         for (const [, graph] of everyLayout(spec)) {

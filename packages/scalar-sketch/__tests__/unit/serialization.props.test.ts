@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { test } from 'vitest'
+import { describe, test } from 'bun:test'
 import { uint32CountMinSketch, uint32HyperLogLog, uint32MinHash, uint32SplitBlockBloomFilter } from '../../src'
 import {
   serializeScalarSketchJson,

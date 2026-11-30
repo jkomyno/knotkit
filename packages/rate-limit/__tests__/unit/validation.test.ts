@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { assertExactProducts, assertWeight, assertWhenFull } from '../../src/internal/validation'
 import { captureError, INVALID_WEIGHTS, invalidInput } from './helpers/harness'
 

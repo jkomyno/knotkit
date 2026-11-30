@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { splitmix32 } from 'knotkit/prng'
 import {
   type Order,
@@ -576,7 +577,7 @@ describe('internal state bridge and restore path', () => {
     expect(getInternalState(pq).nodes).toBe(entries)
     expect(pq.has('m')).toBe(true)
     expect(pq.keyOf('m')).toBe(5)
-    expect(drainEntries(pq)).toEqual(MIN_DRAIN)
+    expect(drainEntries(pq)).toEqual<unknown>(MIN_DRAIN)
   })
 
   it('restoreKPriorityQueue adopts the layout, rebuilds the overlay, and validates arity', () => {

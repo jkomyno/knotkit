@@ -1,5 +1,5 @@
 import { deserializeEnvelope, serializeEnvelope, wireFailureFactories, WireInvalidInputError } from 'knotkit/wire'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 
 import { captureError, editArtifact } from '../../src'
 

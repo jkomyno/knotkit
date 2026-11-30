@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { PrngInvalidInputError, xoroshiro128StarStar } from '../../src'
 import type { Xoroshiro128StarStar, Xoroshiro128StarStarState } from '../../src'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 import { type ReferenceXoroshiro128StarStar, referenceXoroshiro128StarStar } from './helpers/model'
 
 const BIGINT_REFERENCE_MODEL_TIMEOUT = 30_000

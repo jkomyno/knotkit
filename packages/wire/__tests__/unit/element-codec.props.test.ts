@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { describe, expect, it, test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 import {
   decodeElements,
   type ElementCodec,
@@ -179,7 +179,7 @@ describe('encodeInjectiveElements', () => {
     }
 
     expect(() => encodeInjectiveElements([1, 2], constantCodec)).toThrow(
-      expect.objectContaining<Partial<WireInvalidInputError>>({ code: 'NON_INJECTIVE_CODEC' }),
+      expect.objectContaining({ code: 'NON_INJECTIVE_CODEC' }),
     )
   })
 
@@ -199,7 +199,7 @@ describe('encodeInjectiveElements', () => {
     }
 
     expect(() => encodeInjectiveElements([1], emptyCodec)).toThrow(
-      expect.objectContaining<Partial<WireInvalidInputError>>({ code: 'NON_INJECTIVE_CODEC' }),
+      expect.objectContaining({ code: 'NON_INJECTIVE_CODEC' }),
     )
   })
 
@@ -216,23 +216,21 @@ describe('encodeInjectiveElements', () => {
     }
 
     expect(() => encodeInjectiveElements([1], foreignCodec)).toThrow(
-      expect.objectContaining<Partial<WireInvalidInputError>>({ code: 'INVALID_CODEC_RESULT' }),
+      expect.objectContaining({ code: 'INVALID_CODEC_RESULT' }),
     )
     expect(() => encodeInjectiveElements([1], throwingCodec)).toThrow(/foreign failure/i)
   })
 
   it('propagates a knotkit error thrown by the codec unchanged', () => {
     expect(() => encodeInjectiveElements([-1], uint32Codec)).toThrow(
-      expect.objectContaining<Partial<WireInvalidInputError>>({ code: 'INVALID_ARGUMENT' }),
+      expect.objectContaining({ code: 'INVALID_ARGUMENT' }),
     )
   })
 })
 
 describe('stringCodec', () => {
   it('propagates INVALID_STRING for an unpaired surrogate', () => {
-    expect(() => stringCodec.encode('\ud800')).toThrow(
-      expect.objectContaining<Partial<WireInvalidInputError>>({ code: 'INVALID_STRING' }),
-    )
+    expect(() => stringCodec.encode('\ud800')).toThrow(expect.objectContaining({ code: 'INVALID_STRING' }))
   })
 })
 

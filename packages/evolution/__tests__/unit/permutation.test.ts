@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 import { inversionMutation, orderCrossover, rotateLeftMutation, rotateRightMutation, swapMutation } from '../../src'
 import { splitmix32 } from 'knotkit/prng'
 import { shuffled } from 'knotkit/sampling'

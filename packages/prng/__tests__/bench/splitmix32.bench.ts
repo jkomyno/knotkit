@@ -1,6 +1,8 @@
-import { benchmarkSink } from 'knotkit/testing'
-import { describe, test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
 import { splitmix32 } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const SEED = 42
 const CREATION_BATCH_SIZE = 10_000
@@ -35,13 +37,16 @@ function drawBatch(random: () => number, count: number): number {
 }
 
 describe('splitmix32', () => {
-  test(`create ${CREATION_BATCH_SIZE.toLocaleString()} generators and draw their first values`, async ({ bench }) => {
-    await bench('splitmix32', () => {
-      sink[0] = createAndDrawGenerators(CREATION_BATCH_SIZE)
-    }).run(benchOptions)
-  })
+  benchmark(
+    `create ${CREATION_BATCH_SIZE.toLocaleString()} generators and draw their first values`,
+    async ({ bench }) => {
+      await bench('splitmix32', () => {
+        sink[0] = createAndDrawGenerators(CREATION_BATCH_SIZE)
+      }).run(benchOptions)
+    },
+  )
 
-  test(`draw ${DRAW_BATCH_SIZE.toLocaleString()} values from an existing source`, async ({ bench }) => {
+  benchmark(`draw ${DRAW_BATCH_SIZE.toLocaleString()} values from an existing source`, async ({ bench }) => {
     const random = splitmix32(SEED)
 
     await bench.compare(

@@ -1,7 +1,9 @@
-import { benchmarkSink } from 'knotkit/testing'
-import { describe, test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
 import { uint32CountMinSketch } from '../../src'
 import { createScalarStream, evaluationCase } from '../../evaluation/cases'
+
+const benchmark = benchmarkTest(test)
 
 const publicationCase = evaluationCase('count-min-sketch', 'uint32')
 const VALUES_PER_SAMPLE = publicationCase.batchSize
@@ -36,7 +38,7 @@ const benchOptions = {
 } as const
 
 describe(`uint32 Count-Min (${VALUES_PER_SAMPLE.toLocaleString()} operations per sample)`, () => {
-  test('updates, estimates, merges, and reductions', async ({ bench }) => {
+  benchmark('updates, estimates, merges, and reductions', async ({ bench }) => {
     await bench.compare(
       bench('update weight 1', () => {
         for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {

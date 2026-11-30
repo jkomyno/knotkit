@@ -1,4 +1,4 @@
-import { benchmarkSink, layoutRows } from 'knotkit/testing'
+import { benchmarkSink, layoutRows, benchmarkTest } from 'knotkit/testing'
 import {
   FREQUENCY_TABLE_KINDS,
   FREQUENCY_TABLE_PRESETS,
@@ -7,8 +7,10 @@ import {
   prepareReplaySource,
   replay,
 } from 'src/index'
-import { test } from 'vitest'
+import { test } from 'bun:test'
 import { deliveryCap, loadRotatedFixtures, rangeCounts, topicCount } from '../support/fixtures'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 const iterations = { iterations: 40, time: 0, warmupIterations: 15, warmupTime: 0 }
@@ -16,7 +18,7 @@ const fixtures = loadRotatedFixtures()
 const { name, eventTopics, subscriptionTopics } = fixtures[8]
 const scope = { snapshotId: name, topicCount, rangeCount: 100 }
 
-test('build two source profiles (ranges = 100)', async ({ bench }) => {
+benchmark('build two source profiles (ranges = 100)', async ({ bench }) => {
   const layouts = layoutRows(FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_PRESETS).map(([kind]) =>
     bench(kind, () => {
       const events = prepareReplaySource(scope, eventTopics, kind)
@@ -29,7 +31,7 @@ test('build two source profiles (ranges = 100)', async ({ bench }) => {
   await bench.compare(...layouts, iterations)
 })
 
-test('count or bound deliveries from precomputed inputs', async ({ bench }) => {
+benchmark('count or bound deliveries from precomputed inputs', async ({ bench }) => {
   const prepared = rangeCounts.map((rangeCount) => {
     const caseScope = { ...scope, rangeCount }
 
@@ -52,7 +54,7 @@ test('count or bound deliveries from precomputed inputs', async ({ bench }) => {
   await bench.compare(exact, ...bounds, iterations)
 })
 
-test('stream a certified replay (deliveries = 12000)', async ({ bench }) => {
+benchmark('stream a certified replay (deliveries = 12000)', async ({ bench }) => {
   const result = replay(
     prepareReplaySource(scope, eventTopics),
     prepareReplaySource(scope, subscriptionTopics),

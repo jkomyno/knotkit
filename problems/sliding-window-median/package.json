@@ -20,13 +20,12 @@
   "scripts": {
     "clean": "rimraf build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run",
-    "test:unit": "vitest run --project unit",
-    "test:integration": "vitest run --project dataset",
-    "bench": "vitest bench --run",
+    "test": "bun test --conditions=@knotkit/source --preload ../../scripts/problem-test-preload.ts __tests__/unit/ __tests__/dataset/",
+    "test:unit": "bun test --conditions=@knotkit/source --preload ../../scripts/problem-test-preload.ts __tests__/unit/",
+    "test:integration": "bun test --conditions=@knotkit/source --preload ../../scripts/problem-test-preload.ts __tests__/dataset/",
+    "bench": "bun test --conditions=@knotkit/source ./__tests__/bench/*.bench.ts",
     "bench:bounded:build": "bun __tests__/wasm/build.ts",
-    "bench:bounded": "bun run bench:bounded:build && bun build/bounded-median/bounded-median.js",
-    "bench:watch": "vitest bench"
+    "bench:bounded": "bun run bench:bounded:build && bun build/bounded-median/bounded-median.js"
   },
   "devDependencies": {
     "fast-check": "catalog:",

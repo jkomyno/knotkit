@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import * as entrypoint from '../../src'
 import { SORTED_BLOCK_KINDS, __SORTED_BLOCK_LAYOUTS } from '../../src'
 import { factories, stringEntries } from './helpers/harness'

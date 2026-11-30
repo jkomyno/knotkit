@@ -1,8 +1,10 @@
 import { bytesSplitBlockBloomFilter } from 'knotkit/scalar-sketch'
-import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { expect, test } from 'bun:test'
 import { STATIC_FILTER_KINDS, type StaticFilter, __STATIC_FILTER_LAYOUTS } from '../../src'
 import { serializeStaticFilter } from '../../src/wire'
+
+const benchmark = benchmarkTest(test)
 
 const KEY_COUNTS = [10_000, 50_000] as const
 const PROBES = 10_000
@@ -75,7 +77,7 @@ for (const count of KEY_COUNTS) {
     }),
   ]
 
-  test(`build (keys = ${count.toLocaleString()})`, async ({ bench }) => {
+  benchmark(`build (keys = ${count.toLocaleString()})`, async ({ bench }) => {
     await bench.compare(
       ...STATIC_FILTER_KINDS.map((kind, index) =>
         bench(labels[index], () => {
@@ -91,23 +93,24 @@ for (const count of KEY_COUNTS) {
     )
   })
 
-  test(`mightContain present (keys = ${count.toLocaleString()}, probes = ${PROBES.toLocaleString()})`, async ({
-    bench,
-    expect,
-  }) => {
-    for (const [kind, filter] of filters) {
-      expect(
-        presentProbes.every((key) => filter.mightContain(key)),
-        kind,
-      ).toBe(true)
-    }
+  benchmark(
+    `mightContain present (keys = ${count.toLocaleString()}, probes = ${PROBES.toLocaleString()})`,
+    async ({ bench }) => {
+      for (const [kind, filter] of filters) {
+        expect(
+          presentProbes.every((key) => filter.mightContain(key)),
+          kind,
+        ).toBe(true)
+      }
 
-    await bench.compare(...probeAll(presentProbes).map((probe, index) => bench(labels[index], probe)), benchOptions)
-  })
+      await bench.compare(...probeAll(presentProbes).map((probe, index) => bench(labels[index], probe)), benchOptions)
+    },
+  )
 
-  test(`mightContain absent (keys = ${count.toLocaleString()}, probes = ${PROBES.toLocaleString()})`, async ({
-    bench,
-  }) => {
-    await bench.compare(...probeAll(absent).map((probe, index) => bench(labels[index], probe)), benchOptions)
-  })
+  benchmark(
+    `mightContain absent (keys = ${count.toLocaleString()}, probes = ${PROBES.toLocaleString()})`,
+    async ({ bench }) => {
+      await bench.compare(...probeAll(absent).map((probe, index) => bench(labels[index], probe)), benchOptions)
+    },
+  )
 }

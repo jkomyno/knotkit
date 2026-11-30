@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { isInvalidInputError } from 'knotkit/errors'
 import {
   FREQUENCY_TABLE_ERROR_CODES,

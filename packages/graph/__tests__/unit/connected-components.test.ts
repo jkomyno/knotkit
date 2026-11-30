@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { compressedSparseRowGraph, connectedComponents, gridAdjacency } from '../../src'
 import { captureError, factories, invalidInput } from './helpers/harness'
 

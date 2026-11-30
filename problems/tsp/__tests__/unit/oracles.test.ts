@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 import { tourCost, tspInstance } from 'src'
 import { bruteForceOptimalCost, heldKarpOptimalCost, oracleTourCost } from '../support/oracles'
 

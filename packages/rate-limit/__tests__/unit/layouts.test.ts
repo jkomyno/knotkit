@@ -1,5 +1,5 @@
 import { layoutRows } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { __RATE_LIMITER_LAYOUTS, RATE_LIMITER_KINDS } from '../../src'
 import { buildMeter } from './helpers/presets'
 

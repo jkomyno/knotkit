@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { normalDistribution } from '../../src/normal-distribution'
 import fixtures from '../fixtures/reference-values.json'
 import { continuousEvaluationError, continuousQuantileError } from '../support/continuous-accuracy'

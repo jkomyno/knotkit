@@ -132,7 +132,7 @@ Lower is better. Run the following command on the target hardware to measure the
 bun --bun run --filter @knotkit/problem-min-cut bench:record
 ```
 
-`bench` runs the per-run and layout comparisons on `input_random_20_75.txt` under `vitest bench` for interactive use.
+`bench` runs the per-run and layout comparisons on `input_random_20_75.txt` under `bun test` for interactive use.
 
 The Karger and Karger–Stein rows measure **one run each, not equal-confidence solutions**. Their success probabilities
 differ, so the timing ratio is a cost comparison between algorithmic units. The right panel of the figure above is the

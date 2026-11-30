@@ -38,8 +38,8 @@ marks every panel `yes` or `no` for "same algorithm as the baseline", including 
 
 ## How these are measured
 
-Each point is the median of five within-run p50s; each whisker spans the smallest to largest. Vitest warms the
-implementations and repeats each comparison in the same worker in registration order. Times cover a whole workload
+Each point is the median of five within-run p50s; each whisker spans the smallest to largest. The harness warms the
+implementations and repeats each comparison in the same process in registration order. Times cover a whole workload
 invocation, including construction where the panel says build, fill, or heapify. Read-only lookups use prebuilt
 structures.
 

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { poolExpectedCounts } from '../../src/internal/pooling'
 
 describe('poolExpectedCounts', () => {

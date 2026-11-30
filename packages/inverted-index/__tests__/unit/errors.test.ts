@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { isInvalidInputError } from 'knotkit/errors'
 import { INVERTED_INDEX_ERROR_CODES, InvertedIndexInvalidInputError } from '../../src'
 

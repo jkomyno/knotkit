@@ -8,7 +8,7 @@ interface TextDecoderLike {
   readonly decode: (value: Uint8Array) => string
 }
 
-// The source configuration targets ES2023 without DOM types, so the WHATWG
+// The source configuration targets ES2024 without DOM types, so the WHATWG
 // codecs are reached through a narrow structural view of `globalThis`.
 const constructors = globalThis as unknown as {
   readonly TextEncoder: new () => TextEncoderLike

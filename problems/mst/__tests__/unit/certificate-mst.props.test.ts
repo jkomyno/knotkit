@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { splitmix32 } from 'knotkit/prng'
-import { test } from 'vitest'
+import { describe, test } from 'bun:test'
 import { certificateMst, kruskalNaive } from 'src'
 import { connectedGraphArb, toGraph } from './helpers/connected-graph'
 

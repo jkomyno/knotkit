@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { hypergeometricDistribution } from 'knotkit/distribution'
 import { loadFixtures } from '../support/fixtures'

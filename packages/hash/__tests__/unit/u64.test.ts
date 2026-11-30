@@ -10,7 +10,7 @@ import {
   subtract64,
   xor64,
 } from '../../src/internal/u64'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 import {
   addReference,
   multiply64LowReference,

@@ -1,7 +1,9 @@
 import { DISTANCE_KINDS, DISTANCE_RULES } from 'knotkit/distance'
 import { splitmix32 } from 'knotkit/prng'
-import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
+
+const benchmark = benchmarkTest(test)
 
 const size = 768
 const random = splitmix32(26_112_101)
@@ -17,7 +19,7 @@ const options = { time: 100, warmupTime: 50 }
 for (const kind of DISTANCE_KINDS) {
   const rule = DISTANCE_RULES[kind]
 
-  test(`${kind} (input size = ${size})`, async ({ bench }) => {
+  benchmark(`${kind} (input size = ${size})`, async ({ bench }) => {
     if (rule.inputDomain === 'set') {
       await bench(kind, () => {
         sink[0] = rule.compare(firstSet, secondSet)
@@ -33,13 +35,13 @@ for (const kind of DISTANCE_KINDS) {
   })
 }
 
-test(`Math.hypot baseline (input size = ${size})`, async ({ bench }) => {
+benchmark(`Math.hypot baseline (input size = ${size})`, async ({ bench }) => {
   await bench('Math.hypot with a difference array', () => {
     sink[0] = Math.hypot(...first.map((value, index) => value - second[index]))
   }).run(options)
 })
 
-test(`materialized Jaccard baseline (input size = ${size})`, async ({ bench }) => {
+benchmark(`materialized Jaccard baseline (input size = ${size})`, async ({ bench }) => {
   await bench('Jaccard with materialized set operations', () => {
     sink[0] = 1 - firstSet.intersection(secondSet).size / firstSet.union(secondSet).size
   }).run(options)

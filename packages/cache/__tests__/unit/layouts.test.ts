@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { CACHE_KINDS, __CACHE_LAYOUTS, CUSTOM_CACHE_KINDS, __CUSTOM_CACHE_LAYOUTS } from '../../src'
 import { manualClock } from './helpers/harness'
 import { leastRecentlyUsedPolicy } from './helpers/policies'

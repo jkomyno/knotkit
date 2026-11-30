@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import { trainKMeans } from 'src/coarse'
 import { exactNeighbors } from '../support/exact-neighbors'

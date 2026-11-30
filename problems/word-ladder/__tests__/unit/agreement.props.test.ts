@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import { layoutRows } from 'knotkit/testing'
 import {
@@ -57,7 +58,7 @@ describe('__WORD_GRAPH_LAYOUTS', () => {
   it('sizes every component the pairwise scan sizes, largest first, on every representation', () => {
     fc.assert(
       fc.property(smallDictionaries, (dictionary) => {
-        expect(answers(dictionary, (graph) => [...componentSizes(graph.adjacency)])).toEqual(
+        expect(answers(dictionary, (graph) => [...componentSizes(graph.adjacency)])).toEqual<unknown>(
           expectedForEvery(oracleComponentSizes(dictionary)),
         )
       }),

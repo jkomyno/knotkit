@@ -1,3 +1,4 @@
+import { describe, expect, expectTypeOf, it } from 'bun:test'
 import { Probability as DistributionProbability, uniformDistribution } from 'knotkit/distribution'
 import {
   HYPOTHESIS_TEST_ERROR_CODES,

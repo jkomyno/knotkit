@@ -1,7 +1,7 @@
 import { prefixIndex } from 'knotkit/prefix-index'
 import { termIndex } from 'knotkit/term-index'
 import { captureError } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { PrefixIndexInvalidInputError } from '../../src'
 
 describe('prefixIndex', () => {

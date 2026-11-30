@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { HASH_IDENTITY_VERSION, HashInvalidInputError } from 'knotkit/hash'
 import {
   ScalarSketchInvalidInputError,

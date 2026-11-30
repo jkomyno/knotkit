@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { test } from 'vitest'
+import { describe, test } from 'bun:test'
 import { xxh64 } from 'knotkit/hash'
 import {
   bytesSplitBlockBloomFilter,

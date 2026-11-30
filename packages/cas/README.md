@@ -153,12 +153,11 @@ in-memory backend's `has` and `write` are both constant time; a remote backend s
 Run it from `packages/cas`:
 
 ```bash
-node ../../node_modules/vitest/vitest.mjs bench --run __tests__/bench/cas.bench.ts \
-  --repeats 3 --no-file-parallelism --reporter=json --outputFile=cas-bench.json
+bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/cas.bench.ts
 ```
 
-Invoke Node directly for V8 measurements; wrapping the command in `bun --bun run` can launch Bun benchmark workers.
-Re-measure on your deployment hardware and keep generated reports local.
+Each `bench.compare` prints a table and a `knotkit-benchmark` JSON line; set `KNOTKIT_BENCH_SAMPLES=1` to include the
+raw samples. Re-measure on your deployment hardware and keep generated reports local.
 
 ## How it works
 

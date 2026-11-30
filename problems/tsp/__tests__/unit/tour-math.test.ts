@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { test } from 'vitest'
+import { describe, test } from 'bun:test'
 import { inversionDelta, rotateLeftDelta, rotateRightDelta, swapDelta, uncheckedTourCost } from 'src/internal/tour-math'
 import {
   inversionTourMutation,

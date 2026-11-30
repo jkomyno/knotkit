@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { __GRAPH_LAYOUTS, GRAPH_KINDS } from 'knotkit/graph'
 import { METRIC_TSP_GRAPH_PRESETS } from 'src'
 import { buildInstance, SQUARE } from '../support/instances'

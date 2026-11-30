@@ -1,12 +1,15 @@
 import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/tax-build.mjs'
 import { dijkstra, path } from 'knotkit/graph'
-import { benchmarkSink } from 'knotkit/testing'
-import { assert, test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
+import assert from 'node:assert/strict'
 import { baselineDijkstra, baselineGraph, buildRoadGraph, ROAD_NETWORK_PRESETS } from 'src'
 import { frontierDijkstra } from 'src/frontier-dijkstra'
 import { ROAD_FRONTIER_PRESETS } from 'src/injectables'
 import { fixtureNamed } from '../support/fixtures'
 import { SEEDED_QUERY_SEED, seededQueries } from '../support/seeded-queries'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 const emit = (value: number): void => {
@@ -29,7 +32,7 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
   const label = `fixture = ${fileName}, vertices = ${vertices}, edges = ${edges}`
   const metadata = { fixture: fileName, vertices, edges, options, order: 'baseline-first' }
 
-  test(`interface tax / graph build (${label})`, async ({ bench, task }) => {
+  benchmark(`interface tax / graph build (${label})`, async ({ bench, meta }) => {
     let expected = 0
 
     for (let vertex = 0; vertex < vertices; vertex++) {
@@ -52,7 +55,7 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
     }
 
     assert.strictEqual(baselineRows.offsets[vertices], edges)
-    Object.assign(task.meta, {
+    Object.assign(meta, {
       interfaceTax: {
         ...metadata,
         phase: 'build',
@@ -81,7 +84,7 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
       emit(query.target === undefined ? answer.distance[vertices - 1] : answer.distance[query.target])
     }
 
-    test(`interface tax / dijkstra ${workload} (${label})`, async ({ bench, task }) => {
+    benchmark(`interface tax / dijkstra ${workload} (${label})`, async ({ bench, meta }) => {
       const expected = baselineDijkstra(baselineRows, query)
 
       for (const [kind, graph] of graphs) {
@@ -101,7 +104,7 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
         }
       }
 
-      Object.assign(task.meta, {
+      Object.assign(meta, {
         interfaceTax: {
           ...metadata,
           phase: 'query',
@@ -119,7 +122,7 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
 
       await bench.compare(baseline, ...rows, options)
     })
-    test(`interface tax / frontier control ${workload} (${label})`, async ({ bench, task }) => {
+    benchmark(`interface tax / frontier control ${workload} (${label})`, async ({ bench, meta }) => {
       const rows = [
         ['baseline', () => baselineDijkstra(baselineRows, query)],
         ['generic-checked', () => frontierDijkstra(baselineRows, query, ROAD_FRONTIER_PRESETS.generic, true)],
@@ -129,7 +132,7 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
       const expected = rows[0][1]()
 
       // The trusted arm uses only the vended, parsed networks with nonnegative weights.
-      assert.isTrue(baselineRows.weights.every((weight) => weight >= 0 && Number.isFinite(weight)))
+      assert.ok(baselineRows.weights.every((weight) => weight >= 0 && Number.isFinite(weight)))
 
       for (const [name, run] of rows.slice(1)) {
         const result = run()
@@ -141,7 +144,7 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
         }
       }
 
-      Object.assign(task.meta, {
+      Object.assign(meta, {
         interfaceTax: {
           ...metadata,
           phase: 'frontier',

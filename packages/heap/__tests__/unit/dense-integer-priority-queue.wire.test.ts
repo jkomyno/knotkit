@@ -1,6 +1,6 @@
 import { editArtifact, throughJson } from 'knotkit/testing'
 import { float64Codec, uint32Codec } from 'knotkit/wire'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { denseIntegerMinPriorityQueue, numberOrder } from '../../src'
 import {
   deserializePriorityQueue,

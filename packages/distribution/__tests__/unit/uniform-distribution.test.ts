@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { scriptedRandomSource } from 'knotkit/testing'
 import { uniformDistribution } from '../../src/uniform-distribution'
 import fixtures from '../fixtures/reference-values.json'

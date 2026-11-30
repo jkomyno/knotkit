@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { admitEvaluationRecord, expectedHashCost, expectedTimedBoundary } from '../../evaluation/admission'
 import { EVALUATION_ACCURACY_REPETITIONS, EVALUATION_CASES, evaluationCase } from '../../evaluation/cases'
 import {
@@ -347,7 +347,7 @@ describe('publication evaluation contract', () => {
       evaluationCase('minhash', 'uint32'),
     )
 
-    expect(draws).toEqual(
+    expect(draws).toEqual<unknown>(
       Array.from({ length: 32 }, (_, index) => [0.25, 0.5, 0.75].map((ratio) => [index * 256, ratio])).flat(),
     )
     expect(accuracy).toMatchObject({

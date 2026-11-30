@@ -1,6 +1,8 @@
-import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
 import { objectDisjointSet, structOfArraysDisjointSet, indexedDisjointSet } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 
@@ -108,7 +110,7 @@ for (const { size, options } of CONFIGS) {
   const elements = range(size)
   const halfSize = size >>> 1
 
-  test(`construct (N = ${label})`, async ({ bench }) => {
+  benchmark(`construct (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('objectDisjointSet', () => {
         sink[0] = objectDisjointSet(elements).size
@@ -129,7 +131,7 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  test(`unite ascending pairs (N = ${label})`, async ({ bench }) => {
+  benchmark(`unite ascending pairs (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('objectDisjointSet', () => {
         const structure = objectDisjointSet(elements)
@@ -190,7 +192,7 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  test(`unite scattered (N = ${label})`, async ({ bench }) => {
+  benchmark(`unite scattered (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('objectDisjointSet', () => {
         const structure = objectDisjointSet(elements)
@@ -251,7 +253,7 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  test(`find after balanced merges (N = ${label})`, async ({ bench }) => {
+  benchmark(`find after balanced merges (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('objectDisjointSet', () => {
         const structure = objectDisjointSet(elements)
@@ -328,7 +330,7 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  test(`areConnected after balanced merges (N = ${label})`, async ({ bench }) => {
+  benchmark(`areConnected after balanced merges (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('objectDisjointSet', () => {
         const structure = objectDisjointSet(elements)
@@ -413,7 +415,7 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  test(`sets over ${(size / 10).toLocaleString()} sets (N = ${label})`, async ({ bench }) => {
+  benchmark(`sets over ${(size / 10).toLocaleString()} sets (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('objectDisjointSet', () => {
         const structure = objectDisjointSet(elements)

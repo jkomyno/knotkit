@@ -1,3 +1,4 @@
+import { expect, it } from 'bun:test'
 import { layoutRows, sha256Hex } from 'knotkit/testing'
 import { MINIMIZER_INDEX_KINDS, __MINIMIZER_INDEX_LAYOUTS, NANOPORE_CLUSTER_OPTIONS, clusterReads } from 'src'
 import { agreement } from '../support/agreement'

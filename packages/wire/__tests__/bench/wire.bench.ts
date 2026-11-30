@@ -1,4 +1,5 @@
-import { test } from 'vitest'
+import { benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
 
 import {
   artifactFormat,
@@ -12,6 +13,8 @@ import {
 
 import { failureFactories } from '../test-support'
 
+const benchmark = benchmarkTest(test)
+
 const magic = Uint8Array.of(0x4b, 0x4b, 0x57, 0x52)
 const sections = Array.from({ length: 32 }, (_unused, tag) => ({
   tag,
@@ -20,7 +23,7 @@ const sections = Array.from({ length: 32 }, (_unused, tag) => ({
 const encoded = serializeEnvelope({ magic, payloadVersion: 1, packageHeader: new Uint8Array(16), sections })
 let sink = 0
 
-test('wire envelope (sections = 32, bytes = 32,768)', async ({ bench }) => {
+benchmark('wire envelope (sections = 32, bytes = 32,768)', async ({ bench }) => {
   await bench.compare(
     bench('encode', () => {
       sink ^= serializeEnvelope({ magic, payloadVersion: 1, packageHeader: new Uint8Array(16), sections }).byteLength
@@ -50,7 +53,7 @@ const payload = { packageHeader: new Uint8Array(16), sections }
 const retainedTags = new Set(sections.map((section) => section.tag))
 const retainKnown = { retainSection: (tag: number) => retainedTags.has(tag) }
 
-test('artifactFormat (sections = 32, bytes = 32,768)', async ({ bench }) => {
+benchmark('artifactFormat (sections = 32, bytes = 32,768)', async ({ bench }) => {
   await bench.compare(
     bench('serializeEnvelope', () => {
       sink ^= serializeEnvelope({ magic, payloadVersion: 1, ...payload }).byteLength
@@ -69,7 +72,7 @@ test('artifactFormat (sections = 32, bytes = 32,768)', async ({ bench }) => {
 
 const uint32Values = Array.from({ length: 100_000 }, (_unused, index) => index)
 
-test('encodeInjectiveElements (codec = uint32Codec, values = 100,000)', async ({ bench }) => {
+benchmark('encodeInjectiveElements (codec = uint32Codec, values = 100,000)', async ({ bench }) => {
   await bench.compare(
     bench('encodeElements', () => {
       sink ^= encodeElements(uint32Values, uint32Codec).byteLength

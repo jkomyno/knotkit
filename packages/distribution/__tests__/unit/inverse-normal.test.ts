@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { inverseNormal } from '../../src/internal/special/inverse-normal'
 import fixtures from '../fixtures/reference-values.json'
 

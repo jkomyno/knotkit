@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { scriptedRandomSource } from 'knotkit/testing'
 import { openUnitUniform } from '../../src/internal/uniform'
 
@@ -8,7 +9,7 @@ describe('openUnitUniform', () => {
   ] as const)('maps %j inside the open interval using exactly two words', (words, probability) => {
     const random = scriptedRandomSource(words)
 
-    expect(openUnitUniform(random.source)).toBe(probability)
+    expect(openUnitUniform(random.source)).toBe<unknown>(probability)
     expect(random.drawsConsumed()).toBe(2)
   })
 

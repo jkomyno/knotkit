@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { captureError, layoutRows } from 'knotkit/testing'
 import { NeighborCount, exhaustiveFlat, NEAREST_NEIGHBOR_KINDS, __NEAREST_NEIGHBOR_LAYOUTS } from 'src'
 

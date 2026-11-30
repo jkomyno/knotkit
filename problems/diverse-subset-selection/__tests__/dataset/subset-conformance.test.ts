@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { binomialCoefficient } from 'knotkit/combinatorics'
 import { splitmix32, uniformInt } from 'knotkit/prng'
 import { greedyDeterminantSubset } from 'src'

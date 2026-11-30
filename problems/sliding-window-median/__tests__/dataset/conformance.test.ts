@@ -1,3 +1,4 @@
+import { expect, it } from 'bun:test'
 import { sha256Hex } from 'knotkit/testing'
 import { sortWindowMedians } from 'src'
 import { loadFixtures, widths } from '../support/fixtures'

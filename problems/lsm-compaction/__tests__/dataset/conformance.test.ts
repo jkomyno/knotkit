@@ -1,5 +1,5 @@
 import { layoutRows, sha256Hex } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { COMPACTION_KINDS, COMPACTION_PRESETS } from 'src'
 import { FANOUTS, FLUSH_ENTRIES, replayTrace } from 'src/trace'
 import { loadFixtures } from '../support/fixtures'

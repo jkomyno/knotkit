@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { type SnapshotSet, snapshotSet } from '../../src'
 import { deserializeSnapshotSetJson, serializeSnapshotSetJson } from '../../src/wire'
-import { expectTypeOf, test } from 'vitest'
+import { describe, expectTypeOf, it, test } from 'bun:test'
 import { type ReferenceSnapshotSet, referenceSnapshotSet } from './helpers/model'
 
 const valueArb = fc.integer({ min: 0, max: 16 })

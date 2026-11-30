@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { DEQUE_MAX_CAPACITY } from '../../src'
 import { captureError, factories, invalidInput } from './helpers/harness'
 import { applyToModel, dequeModel } from './helpers/model'
@@ -47,7 +48,7 @@ describe.each(factories)('%s', (kind, create) => {
     for (let value = 0; value < 30; value += 1) {
       const op = value % 2 === 0 ? 'pushBack' : 'pushFront'
 
-      expect({ value: deque[op](value) }).toEqual(applyToModel(model, { op, value }))
+      expect({ value: deque[op](value) }).toEqual<unknown>(applyToModel(model, { op, value }))
     }
 
     expect([...deque]).toEqual(model.items)

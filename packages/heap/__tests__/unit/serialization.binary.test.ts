@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'bun:test'
 import { readFile } from 'node:fs/promises'
 import { captureError, editArtifact, wireConformanceRows } from 'knotkit/testing'
 import { inspectEnvelope, stringCodec, uint32Codec } from 'knotkit/wire'
@@ -221,7 +222,7 @@ describe('binary heap serialization', () => {
     }
 
     expect(() => serializeHeap(minBinaryHeap(numberOrder, [1, 2]), codec)).toThrow(
-      expect.objectContaining<Partial<HeapInvalidInputError>>({ code: 'NON_INJECTIVE_CODEC' }),
+      expect.objectContaining({ code: 'NON_INJECTIVE_CODEC' }),
     )
   })
 
@@ -362,7 +363,7 @@ describe('binary heap serialization', () => {
     const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
     expect(bytes()).toEqual(withCurrentProducerVersion(fixture))
-    expect(restore(fixture)).toBe(kind)
+    expect(restore(fixture)).toBe<unknown>(kind)
   })
 })
 

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { HashParseError } from 'knotkit/hash'
 import { deserializeDisjointSet } from 'knotkit/disjoint-set/wire'
 import { numberOrder } from 'knotkit/heap'
@@ -86,8 +87,8 @@ describe('logical JSON shape', () => {
       state: { updateCount: '0', words: [0, 0, 0, 0, 0, 0, 0, 0] },
     }
 
-    expect(serializeScalarSketchJson(filter)).toEqual(expectedJson)
-    expect(serializeScalarSketchJson(deserializeScalarSketchJson(expectedJson))).toEqual(expectedJson)
+    expect(serializeScalarSketchJson(filter)).toEqual<unknown>(expectedJson)
+    expect(serializeScalarSketchJson(deserializeScalarSketchJson(expectedJson))).toEqual<unknown>(expectedJson)
   })
 })
 
@@ -737,14 +738,14 @@ describe('reviewed fixtures', () => {
       enrolledFactory.populate(sketch)
       expect(vector.operationTrace).toHaveLength(2)
       expect(toHex(serializeScalarSketch(sketch))).toBe(vector.binaryHex)
-      expect(serializeScalarSketchJson(sketch)).toEqual(vector.json)
+      expect(serializeScalarSketchJson(sketch)).toEqual<unknown>(vector.json)
       expect(jsonSafe(enrolledFactory.observe(sketch))).toEqual(vector.queryExpectation)
 
       const fromBinary = deserializeScalarSketch(fromHex(vector.binaryHex))
       const fromJson = deserializeScalarSketchJson(vector.json)
 
       expect(toHex(serializeScalarSketch(fromBinary))).toBe(vector.binaryHex)
-      expect(serializeScalarSketchJson(fromJson)).toEqual(vector.json)
+      expect(serializeScalarSketchJson(fromJson)).toEqual<unknown>(vector.json)
       expect(jsonSafe(enrolledFactory.observe(fromBinary))).toEqual(vector.queryExpectation)
       expect(jsonSafe(enrolledFactory.observe(fromJson))).toEqual(vector.queryExpectation)
     }

@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { expect, it, describe } from 'vitest'
+import { expect, it, describe } from 'bun:test'
 import { DOT_PRODUCTS, packWeights } from 'src'
 
 describe('packWeights', () => {

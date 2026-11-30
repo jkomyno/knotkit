@@ -1,6 +1,6 @@
 import { fstatSync, ftruncateSync } from 'node:fs'
 import { NeighborCount, diskAnn } from 'src'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import { exactNeighbors } from '../support/exact-neighbors'
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import * as entrypoint from '../../src'
 import { STATIC_FILTER_KINDS, __STATIC_FILTER_LAYOUTS } from '../../src'
 import { factories, keys } from './helpers/harness'

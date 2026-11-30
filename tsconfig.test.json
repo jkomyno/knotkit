@@ -7,7 +7,7 @@
     "target": "ESNext",
     "moduleResolution": "Bundler",
 
-    // Include Bun and test-specific types.
-    "types": ["bun", "vitest/globals"]
+    // Tests and tooling run on Bun.
+    "types": ["bun"]
   }
 }

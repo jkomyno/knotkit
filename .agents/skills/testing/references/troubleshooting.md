@@ -9,7 +9,7 @@ Classify a failure before changing the test or product:
 
 Check common causes before weakening an assertion:
 
-- A mock misses because of import timing or Vitest hoisting.
+- A `mock.module` call misses because the module was imported before it ran.
 - A test leaks modules, stores, files, globals, environment variables, or timers.
 - A hanging test owns an unresolved promise, open handle, server, timer, or callback.
 - Ordering is flaky because fixtures share mutable state.

@@ -1,5 +1,5 @@
 import { scriptedClock } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { clampClock } from '../../src/internal/clamped-clock'
 import { invalidInput } from './helpers/harness'
 

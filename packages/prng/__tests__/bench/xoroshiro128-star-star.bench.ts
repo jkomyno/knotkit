@@ -1,6 +1,9 @@
-import { describe, test } from 'vitest'
+import { benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
 import { xoroshiro128StarStar } from '../../src'
 import type { Xoroshiro128StarStar } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const INITIAL_STATE = [1n, 2n] as const
 const CREATION_BATCH_SIZE = 10_000
@@ -37,13 +40,16 @@ function drawBatch(random: Xoroshiro128StarStar, count: number): bigint {
 }
 
 describe('xoroshiro128StarStar', () => {
-  test(`create ${CREATION_BATCH_SIZE.toLocaleString()} generators and draw their first values`, async ({ bench }) => {
-    await bench('xoroshiro128StarStar', () => {
-      benchmarkSink[0] = createAndDrawGenerators(CREATION_BATCH_SIZE)
-    }).run(benchOptions)
-  })
+  benchmark(
+    `create ${CREATION_BATCH_SIZE.toLocaleString()} generators and draw their first values`,
+    async ({ bench }) => {
+      await bench('xoroshiro128StarStar', () => {
+        benchmarkSink[0] = createAndDrawGenerators(CREATION_BATCH_SIZE)
+      }).run(benchOptions)
+    },
+  )
 
-  test(`draw ${DRAW_BATCH_SIZE.toLocaleString()} values from one generator`, async ({ bench }) => {
+  benchmark(`draw ${DRAW_BATCH_SIZE.toLocaleString()} values from one generator`, async ({ bench }) => {
     const random = xoroshiro128StarStar(INITIAL_STATE)
 
     await bench('xoroshiro128StarStar', () => {

@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { PrngInvalidInputError, splitmix32, uniformInt } from '../../src'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 
 function sequencesMatch(seed: number, upperExclusive: number, count: number): boolean {
   const left = splitmix32(seed)

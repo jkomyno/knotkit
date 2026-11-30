@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { expect, it } from 'vitest'
+import { expect, it } from 'bun:test'
 import { dynamicAllocation, greedyAllocation } from 'src'
 import { loadFixtures } from '../support/fixtures'
 

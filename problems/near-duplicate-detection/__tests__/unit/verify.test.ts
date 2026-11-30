@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { exhaustive } from 'src'
 
 test('uses inclusive Jaccard on distinct word windows', () => {

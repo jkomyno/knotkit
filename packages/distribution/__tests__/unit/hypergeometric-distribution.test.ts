@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { hypergeometricDistribution } from '../../src/hypergeometric-distribution'
 import { Probability } from '../../src/probability'
 import fixtures from '../fixtures/reference-values.json'

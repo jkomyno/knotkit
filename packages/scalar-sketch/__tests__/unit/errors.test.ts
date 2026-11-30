@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import {
   SCALAR_SKETCH_ERROR_CODES,
   SCALAR_SKETCH_INVALID_INPUT_ERROR_CODES,

@@ -1,6 +1,6 @@
 import type { Clock } from 'knotkit/cache'
 import { scriptedClock } from 'knotkit/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import {
   fixedWindowRateLimiter,
   keyedRateLimitTable,

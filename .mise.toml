@@ -3,7 +3,7 @@ min_version = "2026.1.0"
 [tools]
 bun = "1.4.4"
 # First entry is the default Node.js on PATH; the second is the supported
-# Node.js floor that CI additionally tests against (see .github/workflows/ci.yaml).
+# Node.js floor that CI imports the packed package under (see .github/workflows/ci.yaml).
 node = ["26.13.1", "22.12.0"]
 
 [settings]

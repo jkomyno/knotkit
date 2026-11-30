@@ -1,5 +1,5 @@
 import { type LayoutRows, layoutRows } from 'knotkit/testing'
-import { expect } from 'vitest'
+import { expect } from 'bun:test'
 import { CACHE_KINDS, __CACHE_LAYOUTS, type CacheFactory, type CacheKind, type Clock } from '../../../src'
 
 export const factories: LayoutRows<CacheKind, CacheFactory> = layoutRows(CACHE_KINDS, __CACHE_LAYOUTS)

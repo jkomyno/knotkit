@@ -1,8 +1,11 @@
+import { benchmarkTest } from 'knotkit/testing'
 import { splitmix32 } from 'knotkit/prng'
-import { describe, test } from 'vitest'
+import { describe, test } from 'bun:test'
 import { LocalSearchAttempts, MUTATION_PRESETS, PARENT_SELECTION_PRESETS, disabledLocalSearch, tspEvolution } from 'src'
 import type { TspEvolutionOptions, TspInstance } from 'src'
 import { loadTspFixtures } from '../support/fixtures'
+
+const benchmark = benchmarkTest(test)
 
 const attempts = LocalSearchAttempts.make(4)
 const noAttempts = LocalSearchAttempts.make(0)
@@ -61,7 +64,7 @@ const COMPLETE_RUN_OPTIONS = {
 } as const
 
 describe('One-generation policy cost on sim-grid-B-050, including population construction', () => {
-  test('all parent-selection and mutation presets', async ({ bench }) => {
+  benchmark('all parent-selection and mutation presets', async ({ bench }) => {
     const parentSelectionBenchmarks = Object.entries(PARENT_SELECTION_PRESETS).map(([preset, parentSelection]) =>
       bench(`parent selection / ${preset}`, () => {
         recordRun(medium, {
@@ -94,7 +97,7 @@ describe('One-generation policy cost on sim-grid-B-050, including population con
 })
 
 describe('Bounded complete runs with identical policy budgets', () => {
-  test('10-city and 50-city fixtures', async ({ bench }) => {
+  benchmark('10-city and 50-city fixtures', async ({ bench }) => {
     const fixtureBenchmarks = [small, medium].map((instance) =>
       bench(`${instance.name} / at most ${GENERATION_BUDGET} generations`, () => {
         recordRun(instance, baseOptions())

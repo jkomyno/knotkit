@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import { DISTANCE_KINDS, DISTANCE_RULES, euclideanDistance, geographicDistance } from 'src'
 

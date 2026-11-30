@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { HASH_IDENTITY_VERSION, HashParseError, hashFromIdentity, xxh64 } from '../../src'
 import { deserializeHashIdentity, serializeHashIdentity } from '../../src/wire'
 

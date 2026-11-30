@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { compressedSparseRowGraph } from 'knotkit/graph'
 import { captureError } from 'knotkit/testing'
 import { shortestStopTour, stopDistanceTable } from '../../src/stop-routing'

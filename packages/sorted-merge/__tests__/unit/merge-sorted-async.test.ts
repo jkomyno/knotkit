@@ -1,5 +1,5 @@
 import { numberOrder } from 'knotkit/heap'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { mergeSortedAsync } from '../../src'
 
 async function collect<A>(stream: AsyncIterable<A>): Promise<A[]> {

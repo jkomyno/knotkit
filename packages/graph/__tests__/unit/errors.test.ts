@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import {
   GRAPH_ERROR_CODES,
   GRAPH_INVALID_INPUT_ERROR_CODES,
@@ -25,7 +25,7 @@ describe('error surface', () => {
 
   it('lists every shared wire failure reason beside its own parse codes', () => {
     for (const code of ['INVALID_MAGIC', 'TRUNCATED_PAYLOAD', 'DECODE_BUDGET_EXCEEDED', 'UNSTABLE_BUFFER']) {
-      expect(GRAPH_PARSE_ERROR_CODES).toContain(code)
+      expect(GRAPH_PARSE_ERROR_CODES).toContain<unknown>(code)
     }
   })
 })

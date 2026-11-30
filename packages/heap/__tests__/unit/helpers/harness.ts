@@ -1,3 +1,4 @@
+import { expect } from 'bun:test'
 import { captureError, throughJson } from 'knotkit/testing'
 import {
   HeapInvalidInputError,

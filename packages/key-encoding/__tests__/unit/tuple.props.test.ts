@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import type { KeyTuplePart } from '../../src'
 import { compareBytes, decodeKeyTuple, encodeKeyTuple } from '../../src'
@@ -27,7 +28,9 @@ describe('encodeKeyTuple', () => {
           .array(partSchema, { minLength: 1, maxLength: 4 })
           .chain((schema) => fc.tuple(tupleFor(schema), tupleFor(schema))),
         ([left, right]) => {
-          expect(compareBytes(encodeKeyTuple(left), encodeKeyTuple(right))).toBe(referenceTupleCompare(left, right))
+          expect(compareBytes(encodeKeyTuple(left), encodeKeyTuple(right))).toBe<unknown>(
+            referenceTupleCompare(left, right),
+          )
         },
       ),
       options,

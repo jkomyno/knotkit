@@ -29,7 +29,6 @@ PANELS = {
 PHASES = ("build", "query")
 DIRECTIONS = {"knotkit-slower", "knotkit-faster"}
 PROTOCOL = "packages/scalar-sketch/evaluation/protocol.ts"
-SOURCE_LOADER = "scripts/benchmarks/native-source.mjs"
 SUPERSEDED = ROOT / "evidence/evaluations/interface-tax/0.1.0/c650c8ca4030"
 BUILD_CONSTANT = "EVALUATION_MINHASH_CONSTRUCTION_INVOCATIONS_PER_SAMPLE"
 # Each audit describes the algorithm at the timed boundary.
@@ -190,14 +189,14 @@ def protocol():
 
 
 def environment(version, revision):
-    node = json.loads(
+    bun = json.loads(
         subprocess.check_output(
             [
-                "node",
-                "-p",
+                "bun",
+                "-e",
                 (
-                    "JSON.stringify({version: process.versions.node, v8: process.versions.v8, "
-                    "cpu: require('node:os').cpus()[0]?.model})"
+                    "console.log(JSON.stringify({version: Bun.version, webkit: process.versions.webkit, "
+                    "cpu: require('node:os').cpus()[0]?.model}))"
                 ),
             ],
             text=True,
@@ -207,7 +206,6 @@ def environment(version, revision):
         "package.json",
         "bun.lock",
         ".mise.toml",
-        "vitest.config.base.ts",
         PROTOCOL,
         "scripts/benchmarks",
         *(f"problems/{panel}" for panel in PANELS),
@@ -230,7 +228,6 @@ def environment(version, revision):
     tracked = git("ls-files", "--", *inputs).splitlines()
     added = [
         str(Path(__file__).resolve().relative_to(ROOT)),
-        SOURCE_LOADER,
         "packages/heap/src/dense-integer-priority-queue.ts",
         "problems/road-network/src/frontier-dijkstra.ts",
         "scripts/benchmarks/tax-build.mjs",
@@ -242,11 +239,11 @@ def environment(version, revision):
     for path in sorted(set(tracked + added)):
         harness.update(f"{path}\0{digest(ROOT / path)}\n".encode())
     return {
-        "runtime": "Node.js",
-        "runtimeVersion": node["version"],
-        "engine": f"V8 {node['v8']}",
+        "runtime": "Bun",
+        "runtimeVersion": bun["version"],
+        "engine": f"JavaScriptCore (WebKit {bun['webkit']})",
         "os": f"{platform.system()} {platform.release()}",
-        "machine": f"{node.get('cpu', platform.machine())} · {platform.machine()}",
+        "machine": f"{bun.get('cpu', platform.machine())} · {platform.machine()}",
         "logicalCores": os.cpu_count(),
         "revision": revision,
         "workingTree": "dirty" if git("status", "--porcelain") else "clean",
@@ -305,30 +302,27 @@ def probe(module, metadata):
 
 
 def comparisons(raw, expected_order, rules):
-    if not raw["success"] or len(raw["testResults"]) != 1:
-        raise ValueError("Expected one passing benchmark file per panel")
+    if len(raw) != 1:
+        raise ValueError("Expected one benchmark file per panel")
     groups = {}
-    for test in raw["testResults"][0]["assertionResults"]:
-        if not test["title"].startswith("interface tax / "):
+    for title, test in next(iter(raw.values())).items():
+        if not title.startswith("interface tax / "):
             continue
-        if test["status"] != "passed" or len(test["benchmarks"]) != REPEATS:
-            raise ValueError(f"Missing passing repeats for {test['title']}")
+        if len(test["groups"]) != REPEATS:
+            raise ValueError(f"Missing repeats for {title}")
         metadata = test["meta"]["interfaceTax"]
         if metadata["order"] != expected_order:
-            raise ValueError(f"Unexpected registration order for {test['title']}")
+            raise ValueError(f"Unexpected registration order for {title}")
         if metadata["options"]["time"] or metadata["options"]["warmupTime"]:
-            raise ValueError(f"Expected fixed-count timers for {test['title']}")
+            raise ValueError(f"Expected fixed-count timers for {title}")
         expected_invocations = rules[f"{metadata['phase']}InvocationsPerSample"]
         if metadata["invocationsPerSample"] != expected_invocations:
-            raise ValueError(f"Unexpected batch size for {test['title']}")
+            raise ValueError(f"Unexpected batch size for {title}")
         key = tuple(metadata.get(field) for field in ("fixture", "width", "workload", "phase"))
-        runs = [
-            {task["name"]: task["latency"] for task in group["tasks"]}
-            for group in test["benchmarks"]
-        ]
+        runs = test["groups"]
         labels = set(runs[0])
         if len(labels) < 2 or "baseline" not in labels or any(run.keys() != labels for run in runs):
-            raise ValueError(f"Missing comparison rows for {test['title']}")
+            raise ValueError(f"Missing comparison rows for {title}")
         if key in groups:
             raise ValueError(f"Duplicate comparison {key}")
         groups[key] = (metadata, {label: [run[label] for run in runs] for label in runs[0]})
@@ -1101,9 +1095,8 @@ def markdown(
         "## Boundaries and verdict rules",
         "",
         (
-            "Node runs native ESM and resolves public Knotkit subpaths with the `@knotkit/source` condition. "
-            "TypeScript transpilation runs at module load. This avoids the export getters added by the Vite "
-            "module runner. [Vitest benchmark guidance](https://vitest.dev/guide/benchmarking#module-runner-overhead)"
+            f"{run['runtime']} resolves public Knotkit subpaths with the `@knotkit/source` condition and "
+            "transpiles TypeScript at module load, so a sample times the module's own code."
         ),
         "",
         (
@@ -1122,8 +1115,8 @@ def markdown(
             "Rule 6 excludes it from scoring because it copies each window before sorting. Wide widths retain the existing exclusion."
         ),
         (
-            "4. MST builds seed an eager heap or singleton sets from the shared parsed graph. Vitest prepares a fresh "
-            "structure before each query sample. Both sides run the same Prim or Kruskal solver, including Kruskal's "
+            "4. MST builds seed an eager heap or singleton sets from the shared parsed graph. An untimed `beforeEach` hook "
+            "prepares a fresh structure before each query sample. Both sides run the same Prim or Kruskal solver, including Kruskal's "
             "edge sort and tree orientation. The old naive Kruskal row stays outside the tax comparison and retains its vertex limit."
         ),
         (
@@ -1366,19 +1359,10 @@ def main():
             print(f"Measuring {panel} ({PANELS[panel]})", flush=True)
             started = monotonic()
             raw = capture(
-                "node",
-                staging / "vitest.json",
                 directory=ROOT / "problems" / panel,
                 filenames=[f"__tests__/bench/{panel}.bench.ts"],
                 pattern=r"interface tax / ",
-                options=(
-                    "--experimental.viteModuleRunner=false",
-                    "--experimental.nodeLoader=false",
-                ),
-                env={
-                    "NODE_OPTIONS": f"--conditions=@knotkit/source --import=../../{SOURCE_LOADER}",
-                    "KNOTKIT_TAX_BUILD_INVOCATIONS": str(rules["buildInvocationsPerSample"]),
-                },
+                env={"KNOTKIT_TAX_BUILD_INVOCATIONS": str(rules["buildInvocationsPerSample"])},
             )
             times[panel] = round(monotonic() - started, 3)
             if panel == "road-network":

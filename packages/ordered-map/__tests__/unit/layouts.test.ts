@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { splitmix32 } from 'knotkit/prng'
 import { numberOrder } from 'knotkit/heap'
 import { ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS } from '../../src'

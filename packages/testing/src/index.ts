@@ -7,8 +7,21 @@ export { scriptedClock } from './scripted-clock'
 export type { Arrival, ArrivalScheduleKind, ArrivalScheduleOptions, ArrivalSchedules } from './arrival-schedules'
 export { arrivalSchedules } from './arrival-schedules'
 export { captureError } from './capture-error'
+export { replaceGlobal } from './replace-global'
 export { throughJson } from './through-json'
 export { benchmarkSink } from './bench-sink'
+export type {
+  Bench,
+  BenchmarkComparison,
+  BenchmarkContext,
+  BenchmarkOptions,
+  BenchmarkTask,
+  BenchmarkTaskOptions,
+  BenchmarkTaskResult,
+  BenchmarkTest,
+  TestRegistrar,
+} from './benchmark'
+export { benchmarkTest } from './benchmark'
 export { sha256Hex } from './sha256-hex'
 export type { ArtifactEdits } from './edit-artifact'
 export { editArtifact } from './edit-artifact'

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { greedyDeterminantSubset } from 'src'
 
 describe('greedyDeterminantSubset', () => {

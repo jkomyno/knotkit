@@ -1,6 +1,8 @@
-import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { expect, test } from 'bun:test'
 import { BITSET_KINDS, __BITSET_LAYOUTS, type Bitset } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 
@@ -70,7 +72,7 @@ function orderedChecksum(values: Iterable<number>): number {
 
 const MEMBERSHIP_UNIVERSE = 4_000_000
 
-test('membership and insertion', async ({ bench, expect }) => {
+benchmark('membership and insertion', async ({ bench }) => {
   for (const size of [1_000, 100_000, 1_000_000]) {
     const scattered = ids(size, MEMBERSHIP_UNIVERSE)
     const platform = asSet(scattered)
@@ -125,7 +127,7 @@ test('membership and insertion', async ({ bench, expect }) => {
   }
 })
 
-test('ascending iteration and rank', async ({ bench, expect }) => {
+benchmark('ascending iteration and rank', async ({ bench }) => {
   for (const size of [100_000, 1_000_000]) {
     const scattered = ids(size, MEMBERSHIP_UNIVERSE * 2)
     const platform = asSet(scattered)
@@ -168,7 +170,7 @@ test('ascending iteration and rank', async ({ bench, expect }) => {
   }
 })
 
-test('set algebra and range writes', async ({ bench, expect }) => {
+benchmark('set algebra and range writes', async ({ bench }) => {
   const leftRun = run(0, 100_000)
   const rightRun = run(50_000, 100_000)
   const leftSet = asSet(leftRun)
@@ -218,7 +220,7 @@ test('set algebra and range writes', async ({ bench, expect }) => {
   )
 })
 
-test('density sweep', async ({ bench }) => {
+benchmark('density sweep', async ({ bench }) => {
   const universe = 1 << 24
 
   for (const density of [0.0001, 0.0625, 0.5]) {
@@ -245,7 +247,7 @@ test('density sweep', async ({ bench }) => {
   }
 })
 
-test('stated-cost guards', async ({ bench }) => {
+benchmark('stated-cost guards', async ({ bench }) => {
   const sparse = run(0, 2_000).map((index) => index * 65_536 + 7)
   const large = ids(2_000_000, 1 << 22)
   const keep = Array.from(ids(10, 1 << 22))

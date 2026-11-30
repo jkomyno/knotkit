@@ -12,7 +12,7 @@ import {
   numberOrder,
   stringOrder,
 } from '../../src'
-import { expectTypeOf, test } from 'vitest'
+import { describe, expect, expectTypeOf, it, test } from 'bun:test'
 import { captureError, drain, factories, isNondecreasing } from './helpers/harness'
 import { type ReferenceHeap, referenceHeap, sameMultiset } from './helpers/model'
 

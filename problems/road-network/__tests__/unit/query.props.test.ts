@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import { dijkstra } from 'knotkit/graph'
 import { baselineDijkstra, baselineGraph, buildRoadGraph, layoutsFor, type RoadNetwork } from 'src'

@@ -1,5 +1,5 @@
 import { type LayoutRows, layoutRows } from 'knotkit/testing'
-import { expect } from 'vitest'
+import { expect } from 'bun:test'
 import {
   DEQUE_KINDS,
   __DEQUE_LAYOUTS,

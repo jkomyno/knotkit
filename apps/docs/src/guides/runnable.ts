@@ -94,7 +94,7 @@ export function runnable(snippet: string): RunnableSnippet {
   const { outputText } = transpileModule(instrumented, {
     compilerOptions: {
       module: ModuleKind.ESNext,
-      target: ScriptTarget.ES2023,
+      target: ScriptTarget.ES2024,
       isolatedModules: true,
       removeComments: false,
     },
@@ -152,7 +152,7 @@ export function runnableModule(snippet: string): RunnableSnippet {
   const { outputText } = transpileModule(instrumented, {
     compilerOptions: {
       module: ModuleKind.ESNext,
-      target: ScriptTarget.ES2023,
+      target: ScriptTarget.ES2024,
       isolatedModules: true,
       removeComments: false,
     },

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { breadthFirstSearch, compressedSparseRowGraph, path } from '../../src'
 import { captureError, invalidInput } from './helpers/harness'
 

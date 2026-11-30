@@ -1,6 +1,8 @@
-import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
 import { eGraph } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const graph = eGraph()
 const depth = 32
@@ -16,7 +18,7 @@ for (let level = 0; level < depth; level++) {
 const price = (op: string) => (op === 'double' ? 4 : 1)
 const sink = benchmarkSink()
 
-test('eGraph (workload = extract nested doubles, depth = 32)', async ({ bench }) => {
+benchmark('eGraph (workload = extract nested doubles, depth = 32)', async ({ bench }) => {
   await bench.compare(
     bench('extract expression', () => {
       sink[0] = graph.extract(root, price).cost

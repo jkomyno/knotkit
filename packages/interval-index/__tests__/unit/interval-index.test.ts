@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { numberOrder } from 'knotkit/heap'
 import { compareBytes } from 'knotkit/key-encoding'
 import { captureError, layoutRows } from 'knotkit/testing'
@@ -140,7 +141,7 @@ describe.each(layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS))('%s', 
     const entry = index.get(id)
 
     expect(Object.isFrozen(entry)).toBe(true)
-    expect([...index.atPoint(1)][0]).toBe(entry)
+    expect([...index.atPoint(1)][0]).toBe<unknown>(entry)
   })
 
   it('routes Uint8Array fence keys ordered by compareBytes', () => {

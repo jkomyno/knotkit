@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { connectedComponents } from 'knotkit/graph'
 import { splitmix32, uniformInt } from 'knotkit/prng'
 import { layoutRows } from 'knotkit/testing'

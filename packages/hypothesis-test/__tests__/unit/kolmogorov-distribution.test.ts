@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { binomialCoefficient } from 'knotkit/combinatorics'
 import type { HypothesisTestAlternative } from '../../src/hypothesis-test-result'
 import {

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { buildVamana } from 'src/vamana'
 import fc from 'fast-check'
 

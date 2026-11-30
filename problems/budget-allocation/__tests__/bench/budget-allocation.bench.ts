@@ -1,6 +1,6 @@
 import { splitmix32 } from 'knotkit/prng'
-import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
 import {
   type AllocationSolver,
   Budget,
@@ -12,6 +12,8 @@ import {
 } from 'src'
 import { budgets, exactBudgets, loadExactFixtures, loadFixtures } from '../support/instances'
 
+const benchmark = benchmarkTest(test)
+
 const sink = benchmarkSink()
 const iterations = { iterations: 30, time: 0, warmupIterations: 5, warmupTime: 0 }
 const fixtures = loadFixtures()
@@ -20,7 +22,7 @@ for (const fixture of fixtures) {
   const instance = fixture.load()
 
   for (const budget of budgets) {
-    test(`solvers (instance = ${fixture.name}, budget = ${budget})`, async ({ bench }) => {
+    benchmark(`solvers (instance = ${fixture.name}, budget = ${budget})`, async ({ bench }) => {
       const solvers: [string, () => AllocationSolver][] = [
         ['greedy', () => greedyAllocation],
         ['lazy-greedy', () => lazyGreedyAllocation(GAIN_HEAP_PRESETS.binary)],
@@ -38,7 +40,7 @@ for (const fixture of fixtures) {
     })
   }
 
-  test(`lazyGreedyAllocation heaps (instance = ${fixture.name}, budget = 300)`, async ({ bench }) => {
+  benchmark(`lazyGreedyAllocation heaps (instance = ${fixture.name}, budget = 300)`, async ({ bench }) => {
     const budget = Budget.make(300)
     const rows = Object.entries(GAIN_HEAP_PRESETS).map(([name, createHeap]) => {
       const solve = lazyGreedyAllocation(createHeap)
@@ -51,7 +53,7 @@ for (const fixture of fixtures) {
     await bench.compare(...rows, iterations)
   })
 
-  test(`greedyAllocation graph layouts (instance = ${fixture.name}, budget = 75)`, async ({ bench }) => {
+  benchmark(`greedyAllocation graph layouts (instance = ${fixture.name}, budget = 75)`, async ({ bench }) => {
     const budget = Budget.make(75)
     const rows = (['compressed-sparse-row', 'adjacency-list'] as const).map((layout) => {
       const stored = fixture.load(layout)
@@ -70,7 +72,7 @@ const exactInstance = saturating.load()
 const searchIterations = { iterations: 10, time: 0, warmupIterations: 2, warmupTime: 0 }
 
 for (const budget of exactBudgets) {
-  test(`exact search (instance = ${saturating.name}, budget = ${budget})`, async ({ bench }) => {
+  benchmark(`exact search (instance = ${saturating.name}, budget = ${budget})`, async ({ bench }) => {
     const solvers: [string, AllocationSolver][] = [
       ['greedy', greedyAllocation],
       ['lazy-greedy', lazyGreedyAllocation(GAIN_HEAP_PRESETS.binary)],

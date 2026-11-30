@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import { DISTANCE_RULES } from 'knotkit/distance'
 

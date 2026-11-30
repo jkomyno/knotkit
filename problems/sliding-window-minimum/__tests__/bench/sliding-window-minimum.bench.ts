@@ -1,9 +1,12 @@
 import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/tax-build.mjs'
-import { benchmarkSink } from 'knotkit/testing'
-import { assert, test } from 'vitest'
+import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
+import { test } from 'bun:test'
+import assert from 'node:assert/strict'
 import type { MinimumScan } from 'src'
 import { loadFixtures, widths } from '../support/fixtures'
 import { scans } from '../support/scans'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 const compare = (a: number, b: number): number => a - b
@@ -13,7 +16,7 @@ for (const { name: fixture, load } of loadFixtures()) {
   const forwardOnly = values.every((value, index) => index === 0 || compare(values[index - 1], value) <= 0)
 
   for (const width of widths) {
-    test(`sliding-window minimum (input = ${fixture}, width = ${width})`, async ({ bench }) => {
+    benchmark(`sliding-window minimum (input = ${fixture}, width = ${width})`, async ({ bench }) => {
       const rows = scans.map(([layout, scan]) => {
         let comparisons = 0
         scan(
@@ -44,7 +47,7 @@ for (const { name: fixture, load } of loadFixtures()) {
     for (const phase of ['build', 'query'] as const) {
       const input = phase === 'build' ? firstWindowValues : values
 
-      test(`interface tax / minimum ${phase} (input = ${fixture}, width = ${width})`, async ({ bench, task }) => {
+      benchmark(`interface tax / minimum ${phase} (input = ${fixture}, width = ${width})`, async ({ bench, meta }) => {
         let firstWindow: number | undefined
         let checksum = 0
         const emit = (value: number, position: number): void => {
@@ -66,7 +69,7 @@ for (const { name: fixture, load } of loadFixtures()) {
         const expected = scanChecksum(baseline[1])
 
         if (phase === 'query') {
-          assert.isDefined(firstWindow, 'first-window timing boundary')
+          assert.ok(firstWindow !== undefined, 'first-window timing boundary')
         }
 
         assert.strictEqual(scanChecksum(rescan[1]), expected, 'rescan')
@@ -75,7 +78,7 @@ for (const { name: fixture, load } of loadFixtures()) {
           assert.strictEqual(scanChecksum(scan), expected, kind)
         }
 
-        Object.assign(task.meta, {
+        Object.assign(meta, {
           interfaceTax: {
             fixture,
             phase,

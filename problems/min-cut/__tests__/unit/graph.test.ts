@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { graphFromEdges, MinCutInvalidInputError, MinCutParseError, parseGraph } from 'src'
 
 const INVALID_GRAPH_INPUTS: ReadonlyArray<

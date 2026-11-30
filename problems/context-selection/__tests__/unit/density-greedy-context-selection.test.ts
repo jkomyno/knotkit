@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import { scriptedRandomSource } from 'knotkit/testing'
 import { type ContextItem, densityGreedyContextSelection, type PrefixCacheCost } from 'src'

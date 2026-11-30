@@ -1,7 +1,9 @@
-import { benchmarkSink, scriptedClock } from 'knotkit/testing'
-import { describe, test } from 'vitest'
+import { benchmarkSink, scriptedClock, benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
 import { type ClientDeciderFactory, PresetParameters } from '../../src/index'
 import { loadTrace, parameters, presetRows } from '../support/fixtures'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 const trace = loadTrace()
@@ -41,7 +43,7 @@ function replay(rowParameters: PresetParameters, preset: ClientDeciderFactory): 
 }
 
 describe(`Per-client rate limit (trace = pinned, arrivals = ${trace.length})`, () => {
-  test(`every preset (maxKeyCount = ${parameters.maxKeyCount})`, async ({ bench }) => {
+  benchmark(`every preset (maxKeyCount = ${parameters.maxKeyCount})`, async ({ bench }) => {
     const rows = presetRows.map(([kind, preset]) =>
       bench(kind, () => {
         sink[0] = replay(parameters, preset)
@@ -51,7 +53,7 @@ describe(`Per-client rate limit (trace = pinned, arrivals = ${trace.length})`, (
     await bench.compare(...rows, OPTIONS)
   })
 
-  test(`every preset (maxKeyCount = every client in the trace)`, async ({ bench }) => {
+  benchmark(`every preset (maxKeyCount = every client in the trace)`, async ({ bench }) => {
     const rows = presetRows.map(([kind, preset]) =>
       bench(kind, () => {
         sink[0] = replay(roomy, preset)

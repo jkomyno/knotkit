@@ -1,8 +1,9 @@
+import { describe, expect, it } from 'bun:test'
 import { hypergeometricDistribution } from 'knotkit/distribution'
 import { chiSquaredGoodnessOfFitTest } from 'knotkit/hypothesis-test'
 import { type RandomSource, splitmix32 } from 'knotkit/prng'
 import { sampleIndices } from '../../src'
-import { assert } from 'vitest'
+import assert from 'node:assert/strict'
 import { ACCEPT_P_VALUE, REJECT_P_VALUE, STUDY_SEED, countsOf, fitEvidence } from './helpers/fit'
 
 describe('sampleIndices', () => {
@@ -37,7 +38,7 @@ describe('sampleIndices', () => {
     const bad = chiSquaredGoodnessOfFitTest(biased, probabilities, options)
 
     expect(fit.smallestExpectedCount).toBeGreaterThanOrEqual(5)
-    assert.isAbove(fit.pValue, ACCEPT_P_VALUE, fitEvidence('sampled subrange count', fit))
-    assert.isBelow(bad.pValue, REJECT_P_VALUE, fitEvidence('low-biased subrange count', bad))
+    assert.ok(fit.pValue > ACCEPT_P_VALUE, fitEvidence('sampled subrange count', fit))
+    assert.ok(bad.pValue < REJECT_P_VALUE, fitEvidence('low-biased subrange count', bad))
   })
 })

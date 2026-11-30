@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { layoutRows } from 'knotkit/testing'
 import fc from 'fast-check'
 import { FREQUENCY_TABLE_KINDS, __FREQUENCY_TABLE_LAYOUTS } from '../../src'

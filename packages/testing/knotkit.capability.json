@@ -1,19 +1,19 @@
 {
   "module": "knotkit/testing",
   "layer": "substrate",
-  "oneLiner": "Provides the layout sweeps, model oracles, and scripted sources that keep Knotkit's Vitest and fast-check suites uniform",
+  "oneLiner": "Provides the layout sweeps, model oracles, scripted sources, and benchmark harness that keep Knotkit's bun test and fast-check suites uniform",
   "solves": [
     "sweep every layout a package ships without listing them in the test",
     "assert on a thrown error's package, category, and code without a conditional expect",
     "prove a structure's serialization holds: a projection survives a JSON round trip, and a binary decoder raises every wire failure reason",
     "drive randomness and time from an exact script — a list of draws, a clock reading, or a traffic corpus — and assert what it consumed",
-    "keep a benchmark body's work observable to the optimizer",
+    "time competing benchmark bodies under one test runner and keep their work observable to the optimizer",
     "pin a fixture file or generated input to a SHA-256 digest in any runtime"
   ],
   "notFor": [
     {
       "need": "an assertion library or a test runner",
-      "use": "vitest 5, or the runner the repository already uses"
+      "use": "bun test, or the runner the repository already uses"
     },
     {
       "need": "randomized input generation",
@@ -25,7 +25,7 @@
     },
     {
       "need": "module mocks, spies, or fake timers that patch a global",
-      "use": "vitest vi"
+      "use": "mock, spyOn, and jest.useFakeTimers from bun:test; replaceGlobal for a global"
     },
     {
       "need": "real time to pass while the test waits",
@@ -56,6 +56,15 @@
       "complexity": null,
       "mutates": false,
       "throws": ["NOT_THROWN"]
+    },
+    {
+      "name": "replaceGlobal",
+      "returns": "() => void",
+      "summary": "Replace one global for a test and return the function that restores its original descriptor.",
+      "since": "0.1.0",
+      "complexity": null,
+      "mutates": true,
+      "throws": ["NON_CONFIGURABLE_GLOBAL"]
     },
     {
       "name": "throughJson",
@@ -112,6 +121,15 @@
       "throws": []
     },
     {
+      "name": "benchmarkTest",
+      "returns": "BenchmarkTest",
+      "summary": "Adapt a test runner's test into a registrar whose bench.compare samples tasks, prints a table, and prints a knotkit-benchmark JSON record.",
+      "since": "0.1.0",
+      "complexity": null,
+      "mutates": false,
+      "throws": []
+    },
+    {
       "name": "sha256Hex",
       "returns": "Promise<string>",
       "summary": "Hash a string's UTF-8 bytes or a byte array with Web Crypto SHA-256, as lowercase hex.",
@@ -150,7 +168,7 @@
   "serialization": null,
   "errors": {
     "classes": ["TestingInvalidInputError"],
-    "codes": ["NOT_THROWN", "NOT_JSON", "INVALID_ARTIFACT"]
+    "codes": ["NOT_THROWN", "NOT_JSON", "INVALID_ARTIFACT", "NON_CONFIGURABLE_GLOBAL"]
   },
   "evidence": {
     "bench": "packages/testing/__tests__/bench",

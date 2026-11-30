@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 import { sampleConstrainedPair, samplePair } from '../../src'
 import { splitmix32 } from 'knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
@@ -48,7 +48,7 @@ describe('sampleConstrainedPair', () => {
     const options = { lowerBound: 10, upperExclusive: 15, minimumGap: 1, maximumGap: 3 }
     const actual = expected.map((_, rank) => sampleConstrainedPair(sourceFromDraws([rank]), options))
 
-    expect(actual).toEqual(expected)
+    expect(actual).toEqual<unknown>(expected)
     expect(new Set(actual.map((pair) => pair.join(','))).size).toBe(expected.length)
   })
 

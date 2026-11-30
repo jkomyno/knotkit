@@ -1,4 +1,4 @@
-import { expect } from 'vitest'
+import { expect } from 'bun:test'
 import type { RateLimitDecision, RateLimitInvalidInputErrorCode } from '../../../src'
 
 export function invalidInput(code: RateLimitInvalidInputErrorCode): unknown {

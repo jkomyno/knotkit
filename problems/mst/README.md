@@ -169,9 +169,8 @@ slowest round beside it. Lower is better. Re-record on the target hardware befor
 bun --bun run --filter @knotkit/problem-mst bench:record
 ```
 
-`bench` runs the same workloads under `vitest bench` for interactive comparison, and also splits each layout's
-construction from its use. The tables use one representative graph at each of four sizes, out of the seventeen in the
-dataset.
+`bench` runs the same workloads under `bun test` for interactive comparison, and also splits each layout's construction
+from its use. The tables use one representative graph at each of four sizes, out of the seventeen in the dataset.
 
 ### Prim, by priority-queue layout (ms)
 

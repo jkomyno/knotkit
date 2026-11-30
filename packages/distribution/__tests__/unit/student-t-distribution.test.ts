@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { splitmix32 } from 'knotkit/prng'
 import { studentTDistribution } from '../../src/student-t-distribution'
 import { Probability } from '../../src/probability'
@@ -49,7 +50,7 @@ describe('studentTDistribution', () => {
       expect(law.density(-x)).toBe(law.density(x))
     }
 
-    expect(law.cumulativeProbability(0)).toBe(0.5)
+    expect(law.cumulativeProbability(0)).toBe<unknown>(0.5)
     expect(law.quantile(Probability.make(0.5))).toBeCloseTo(0, 15)
   })
 

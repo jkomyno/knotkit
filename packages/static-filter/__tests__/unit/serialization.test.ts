@@ -1,6 +1,6 @@
 import { editArtifact, wireConformanceRows } from 'knotkit/testing'
 import { inspectEnvelope, serializeEnvelope } from 'knotkit/wire'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { binaryFuse16StaticFilter, binaryFuse8StaticFilter } from '../../src'
 import { deserializeStaticFilter, serializeStaticFilter } from '../../src/wire'
 import {

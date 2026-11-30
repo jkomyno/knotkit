@@ -1,5 +1,8 @@
-import { describe, test } from 'vitest'
+import { benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
 import { InvalidInputError, ParseError, isInvalidInputError, isKnotkitError, safeString } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const benchmarkSink: Float64Array = new Float64Array(1)
 
@@ -39,7 +42,7 @@ const hostileValue = {
 const plainValue = { id: 7, label: 'seven' }
 
 describe(`KnotkitError construction (throws = ${CONSTRUCTION_BATCH_SIZE.toLocaleString()})`, () => {
-  test('base Error versus category subclasses', async ({ bench }) => {
+  benchmark('base Error versus category subclasses', async ({ bench }) => {
     await bench.compare(
       bench('new Error', () => {
         let checksum = 0
@@ -78,7 +81,7 @@ describe(`isInvalidInputError (classifications = ${CLASSIFICATION_BATCH_SIZE.toL
   const parse = new BenchParseError('bad payload')
   const foreign = new Error('not a knotkit error')
 
-  test('structural guard versus instanceof', async ({ bench }) => {
+  benchmark('structural guard versus instanceof', async ({ bench }) => {
     await bench.compare(
       bench('isInvalidInputError', () => {
         let matches = 0
@@ -143,7 +146,7 @@ describe(`isInvalidInputError (classifications = ${CLASSIFICATION_BATCH_SIZE.toL
 })
 
 describe(`safeString (formats = ${FORMAT_BATCH_SIZE.toLocaleString()})`, () => {
-  test('plain value versus hostile toString', async ({ bench }) => {
+  benchmark('plain value versus hostile toString', async ({ bench }) => {
     await bench.compare(
       bench('String(plain)', () => {
         let checksum = 0

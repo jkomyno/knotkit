@@ -1,4 +1,5 @@
-import { describe, test } from 'vitest'
+import { benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
 import {
   arrivalSchedules,
   benchmarkSink,
@@ -7,6 +8,8 @@ import {
   scriptedRandomSource,
   throughJson,
 } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const projection = {
   schemaVersion: 1,
@@ -31,7 +34,7 @@ const benchOptions = {
 } as const
 
 describe(`throughJson (round trips = ${ROUND_TRIPS.toLocaleString()})`, () => {
-  test('helper versus an inline JSON round trip', async ({ bench }) => {
+  benchmark('helper versus an inline JSON round trip', async ({ bench }) => {
     await bench.compare(
       bench('throughJson', () => {
         let checksum = 0
@@ -57,7 +60,7 @@ describe(`throughJson (round trips = ${ROUND_TRIPS.toLocaleString()})`, () => {
 })
 
 describe(`captureError (captures = ${CAPTURES.toLocaleString()})`, () => {
-  test('helper versus an inline try/catch', async ({ bench }) => {
+  benchmark('helper versus an inline try/catch', async ({ bench }) => {
     const failure = new Error('captured')
 
     await bench.compare(
@@ -97,7 +100,7 @@ describe(`captureError (captures = ${CAPTURES.toLocaleString()})`, () => {
 })
 
 describe(`scriptedRandomSource (draws = ${DRAWS.toLocaleString()})`, () => {
-  test('scripted fraction versus a raw counter', async ({ bench }) => {
+  benchmark('scripted fraction versus a raw counter', async ({ bench }) => {
     const scripted = scriptedRandomSource([0x1234_5678, 0x8000_0000, 0xffff_ffff])
 
     let counter = 0
@@ -132,7 +135,7 @@ describe(`scriptedRandomSource (draws = ${DRAWS.toLocaleString()})`, () => {
 })
 
 describe(`scriptedClock (reads = ${CLOCK_READS.toLocaleString()})`, () => {
-  test('advance one millisecond and read', async ({ bench }) => {
+  benchmark('advance one millisecond and read', async ({ bench }) => {
     const clock = scriptedClock(1_000)
 
     await bench('advance one millisecond and read', () => {
@@ -149,7 +152,7 @@ describe(`scriptedClock (reads = ${CLOCK_READS.toLocaleString()})`, () => {
 })
 
 describe(`arrivalSchedules (constructions = ${SCHEDULE_CONSTRUCTIONS.toLocaleString()}, count = 64)`, () => {
-  test('construct the corpus from one scripted source', async ({ bench }) => {
+  benchmark('construct the corpus from one scripted source', async ({ bench }) => {
     const options = {
       source: scriptedRandomSource([0x8000_0000, 0x4000_0000, 0x2000_0000, 0x1000_0000]).source,
       capacity: 4,

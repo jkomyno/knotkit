@@ -1,6 +1,6 @@
 import { editArtifact, wireConformanceRows } from 'knotkit/testing'
 import { KNOTKIT_PACKAGE_VERSION, inspectEnvelope, serializeEnvelope, writeSemver } from 'knotkit/wire'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { BITSET_MAX_ID, denseBitset, roaringBitset } from '../../src'
 import { BITSET_MAX_DECODE_DENSE_BYTES, deserializeBitset, serializeBitset } from '../../src/wire'
 import { captureError, factories, invalidInput, parseFailure, sortedIds } from './helpers/harness'

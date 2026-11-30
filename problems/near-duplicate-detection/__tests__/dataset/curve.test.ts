@@ -1,7 +1,7 @@
 import { jaccardSimilarity } from 'knotkit/distance'
 import { binomialDistribution, Probability } from 'knotkit/distribution'
 import { binomialTest } from 'knotkit/hypothesis-test'
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { bandCandidates } from 'src/bands'
 import { createSignature } from 'src/injectables'
 import { signDocuments } from 'src/signatures'

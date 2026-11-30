@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { TrieInvalidInputError, type SegmentedKey, uncompressedSegmentedTrie, compressedSegmentedTrie } from '../../src'
 import { captureError, entry, factories } from './helpers/harness'
 

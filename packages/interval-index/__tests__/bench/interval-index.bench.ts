@@ -1,8 +1,10 @@
 import { numberOrder } from 'knotkit/heap'
 import { splitmix32 } from 'knotkit/prng'
-import { benchmarkSink, layoutRows } from 'knotkit/testing'
-import { test } from 'vitest'
+import { benchmarkSink, layoutRows, benchmarkTest } from 'knotkit/testing'
+import { expect, test } from 'bun:test'
 import { INTERVAL_INDEX_KINDS, type IntervalInput, __INTERVAL_INDEX_LAYOUTS } from '../../src'
+
+const benchmark = benchmarkTest(test)
 
 const SIZES = [100, 1_000, 10_000] as const
 const QUERIES = 1_000
@@ -47,10 +49,7 @@ for (const size of SIZES) {
     ([kind, create]) => [kind, create<number, number>(numberOrder, tables)] as const,
   )
 
-  test(`atPoint (tables = ${size.toLocaleString()}, queries = ${QUERIES.toLocaleString()})`, async ({
-    bench,
-    expect,
-  }) => {
+  benchmark(`atPoint (tables = ${size.toLocaleString()}, queries = ${QUERIES.toLocaleString()})`, async ({ bench }) => {
     const expected = points.reduce((total, point) => total + scanCount(tables, point, point), 0)
 
     for (const [kind, index] of built) {
@@ -87,35 +86,36 @@ for (const size of SIZES) {
     )
   })
 
-  test(`overlapping 1% range (tables = ${size.toLocaleString()}, queries = ${QUERIES.toLocaleString()})`, async ({
-    bench,
-  }) => {
-    await bench.compare(
-      ...built.map(([kind, index]) =>
-        bench(kind, () => {
+  benchmark(
+    `overlapping 1% range (tables = ${size.toLocaleString()}, queries = ${QUERIES.toLocaleString()})`,
+    async ({ bench }) => {
+      await bench.compare(
+        ...built.map(([kind, index]) =>
+          bench(kind, () => {
+            let count = 0
+
+            for (const [start, end] of ranges) {
+              for (const entry of index.overlapping(start, end)) {
+                count += entry.value & 1
+              }
+            }
+
+            sink[0] = count
+          }),
+        ),
+        bench('linear scan of every fence pair', () => {
           let count = 0
 
           for (const [start, end] of ranges) {
-            for (const entry of index.overlapping(start, end)) {
-              count += entry.value & 1
-            }
+            count += scanCount(tables, start, end)
           }
 
           sink[0] = count
         }),
-      ),
-      bench('linear scan of every fence pair', () => {
-        let count = 0
-
-        for (const [start, end] of ranges) {
-          count += scanCount(tables, start, end)
-        }
-
-        sink[0] = count
-      }),
-      benchOptions,
-    )
-  })
+        benchOptions,
+      )
+    },
+  )
 }
 
 /**
@@ -131,51 +131,52 @@ const flushes = Array.from({ length: ROUNDS }, () => {
 })
 const reads = Array.from({ length: ROUNDS * 4 }, () => Math.floor(roundRandom() * KEY_SPACE))
 
-test(`mixed flush, read, and compaction (initial tables = 1,000, rounds = ${ROUNDS.toLocaleString()})`, async ({
-  bench,
-}) => {
-  const initial = manifest(1_000)
+benchmark(
+  `mixed flush, read, and compaction (initial tables = 1,000, rounds = ${ROUNDS.toLocaleString()})`,
+  async ({ bench }) => {
+    const initial = manifest(1_000)
 
-  await bench.compare(
-    ...layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS).map(([kind, create]) =>
-      bench(kind, () => {
-        const index = create<number, number>(numberOrder, initial)
-        const live: number[] = Array.from({ length: initial.length }, (_, id) => id)
+    await bench.compare(
+      ...layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS).map(([kind, create]) =>
+        bench(kind, () => {
+          const index = create<number, number>(numberOrder, initial)
+          const live: number[] = Array.from({ length: initial.length }, (_, id) => id)
 
-        let oldest = 0
-        let count = 0
+          let oldest = 0
+          let count = 0
 
-        for (let round = 0; round < ROUNDS; round++) {
-          const [start, end] = flushes[round]
+          for (let round = 0; round < ROUNDS; round++) {
+            const [start, end] = flushes[round]
 
-          live.push(index.add(start, end, round))
+            live.push(index.add(start, end, round))
 
-          for (let read = round * 4; read < round * 4 + 4; read++) {
-            for (const entry of index.atPoint(reads[read])) {
-              count += entry.value & 1
+            for (let read = round * 4; read < round * 4 + 4; read++) {
+              for (const entry of index.atPoint(reads[read])) {
+                count += entry.value & 1
+              }
+            }
+
+            if (round % 4 === 3) {
+              let low = KEY_SPACE
+              let high = 0
+
+              for (let victim = 0; victim < 4; victim++) {
+                const id = live[oldest++]
+                const entry = index.get(id)!
+
+                low = Math.min(low, entry.start)
+                high = Math.max(high, entry.end)
+                index.delete(id)
+              }
+
+              live.push(index.add(low, high, round))
             }
           }
 
-          if (round % 4 === 3) {
-            let low = KEY_SPACE
-            let high = 0
-
-            for (let victim = 0; victim < 4; victim++) {
-              const id = live[oldest++]
-              const entry = index.get(id)!
-
-              low = Math.min(low, entry.start)
-              high = Math.max(high, entry.end)
-              index.delete(id)
-            }
-
-            live.push(index.add(low, high, round))
-          }
-        }
-
-        sink[0] = count + index.size
-      }),
-    ),
-    benchOptions,
-  )
-})
+          sink[0] = count + index.size
+        }),
+      ),
+      benchOptions,
+    )
+  },
+)

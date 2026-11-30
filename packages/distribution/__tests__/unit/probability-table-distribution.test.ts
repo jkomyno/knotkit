@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { scriptedRandomSource } from 'knotkit/testing'
 import { PROBABILITY_TABLE_SUM_TOLERANCE, Probability } from '../../src'
 import { probabilityTableDistribution } from '../../src/probability-table-distribution'
@@ -13,10 +14,10 @@ describe('probabilityTableDistribution', () => {
       probabilities: row.parameters.probabilities.map(probability),
     })
 
-    expect(law.probability(row.x)).toBe(Number(row.value))
+    expect(law.probability(row.x)).toBe<unknown>(Number(row.value))
     expect(law.logProbability(row.x)).toBe(Number(row.logValue))
-    expect(law.cumulativeProbability(row.x)).toBe(Number(row.cumulativeProbability))
-    expect(law.survivalProbability(row.x)).toBe(Number(row.survivalProbability))
+    expect(law.cumulativeProbability(row.x)).toBe<unknown>(Number(row.cumulativeProbability))
+    expect(law.survivalProbability(row.x)).toBe<unknown>(Number(row.survivalProbability))
   })
 
   it.each(fixtures.families.probabilityTable.quantiles)('inverts the table at $probability', (row) => {
@@ -102,9 +103,9 @@ describe('probabilityTableDistribution', () => {
   it('keeps a small upper tail and preserves the caller’s masses', () => {
     const law = probabilityTableDistribution({ values: [1, 2], probabilities: [1, 1e-40].map(probability) })
 
-    expect(law.probability(2)).toBe(1e-40)
-    expect(law.survivalProbability(1)).toBe(1e-40)
-    expect(law.cumulativeProbability(2)).toBe(1)
+    expect(law.probability(2)).toBe<unknown>(1e-40)
+    expect(law.survivalProbability(1)).toBe<unknown>(1e-40)
+    expect(law.cumulativeProbability(2)).toBe<unknown>(1)
     expect(() => law.logProbability(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
   })
 

@@ -1,5 +1,5 @@
 import { captureError } from 'knotkit/testing'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'bun:test'
 import { exhaustive, localitySensitiveHashing } from 'src'
 
 const invalidOptions = {

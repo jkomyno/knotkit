@@ -1,4 +1,4 @@
-import { test } from 'vitest'
+import { describe, test } from 'bun:test'
 import { stringCodec } from 'knotkit/wire'
 import fc from 'fast-check'
 import { GROWABLE_DISJOINT_SET_KINDS, __GROWABLE_DISJOINT_SET_LAYOUTS } from '../../src'

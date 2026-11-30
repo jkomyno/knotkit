@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 import { EvolutionInvalidInputError, evolution } from '../../src'
 import type { EvolutionOptions, EvolutionSnapshot } from '../../src'
 import { splitmix32, uniformInt } from 'knotkit/prng'

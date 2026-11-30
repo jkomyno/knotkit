@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { numberOrder } from 'knotkit/heap'
 import { splitmix32 } from 'knotkit/prng'
 import { captureError, scriptedRandomSource } from 'knotkit/testing'

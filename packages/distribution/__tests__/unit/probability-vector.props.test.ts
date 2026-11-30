@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import { DistributionInvalidInputError } from '../../src/errors'
 import type { Probability } from '../../src/probability'

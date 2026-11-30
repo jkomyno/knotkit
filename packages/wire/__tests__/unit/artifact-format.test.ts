@@ -1,5 +1,6 @@
 import { InvalidInputError, ParseError } from 'knotkit/errors'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
+import { captureError } from 'knotkit/testing'
 
 import { ViewBytes } from '../../../__tests__/view-bytes'
 import {
@@ -58,16 +59,6 @@ function oversizedTag(): ArtifactPayload {
   return { packageHeader: new Uint8Array(), sections: [{ tag: 256, bytes: new Uint8Array() }] }
 }
 
-function captured(probe: () => unknown): unknown {
-  try {
-    probe()
-  } catch (error) {
-    return error
-  }
-
-  return undefined
-}
-
 describe('artifactFormat', () => {
   it('keeps its magic bytes when the caller overwrites the original view', () => {
     const magic = ViewBytes.from(MAGIC)
@@ -103,7 +94,7 @@ describe('artifactFormat', () => {
     [[1, 2], 'object'],
     [{ schemaVersion: 1 }, 'object'],
   ])('refuses %j as wrong-format before touching it', (value, received) => {
-    expect(captured(() => format.deserialize(value))).toMatchObject({
+    expect(captureError(() => format.deserialize(value))).toMatchObject({
       _tag: 'ParseError',
       code: WIRE_FAILURE_CODES['wrong-format'],
       message: `Binary example input must be a Uint8Array, received ${received}`,
@@ -113,7 +104,7 @@ describe('artifactFormat', () => {
   it('appends the module hint to a wrong-format message', () => {
     const hinted = artifactFormat({ ...definition, wrongFormatHint: 'use deserializeExampleJson for a projection' })
 
-    expect(captured(() => hinted.deserialize({}))).toMatchObject({
+    expect(captureError(() => hinted.deserialize({}))).toMatchObject({
       code: 'WRONG_FORMAT',
       message:
         'Binary example input must be a Uint8Array, received object; use deserializeExampleJson for a projection',
@@ -123,7 +114,7 @@ describe('artifactFormat', () => {
   it('refuses another payload version, naming both', () => {
     const newer = serializeEnvelope({ magic: MAGIC, payloadVersion: 4, ...payload })
 
-    expect(captured(() => format.deserialize(newer))).toMatchObject({
+    expect(captureError(() => format.deserialize(newer))).toMatchObject({
       code: 'UNSUPPORTED_PAYLOAD_VERSION',
       message: 'Binary example artifact has payload version 4, and this release reads version 3',
     })
@@ -132,8 +123,8 @@ describe('artifactFormat', () => {
   it('routes an envelope failure through the module parse error', () => {
     const foreign = serializeEnvelope({ magic: Uint8Array.of(1, 2, 3, 4), payloadVersion: 3, ...payload })
 
-    expect(captured(() => format.deserialize(foreign))).toBeInstanceOf(ExampleParseError)
-    expect(captured(() => format.deserialize(foreign))).toMatchObject({ code: 'INVALID_MAGIC' })
+    expect(captureError(() => format.deserialize(foreign))).toBeInstanceOf(ExampleParseError)
+    expect(captureError(() => format.deserialize(foreign))).toMatchObject({ code: 'INVALID_MAGIC' })
     expect(format.failures['truncated-payload']('detail')).toBeInstanceOf(ExampleParseError)
   })
 
@@ -145,7 +136,7 @@ describe('artifactFormat', () => {
   })
 
   it('refuses a tag no kind is written as, naming the tags it reads', () => {
-    expect(captured(() => format.kindOf(9))).toMatchObject({
+    expect(captureError(() => format.kindOf(9))).toMatchObject({
       _tag: 'ParseError',
       code: 'UNKNOWN_KIND',
       message: 'Binary example artifact declares kind tag 9, and this release reads 1 (dense), 2 (sparse)',
@@ -153,19 +144,19 @@ describe('artifactFormat', () => {
   })
 
   it('translates a wire failure raised while building or framing into the module invalid-input error', () => {
-    expect(captured(() => format.serialize(unpaired))).toBeInstanceOf(ExampleInvalidInputError)
-    expect(captured(() => format.serialize(unpaired))).toMatchObject({
+    expect(captureError(() => format.serialize(unpaired))).toBeInstanceOf(ExampleInvalidInputError)
+    expect(captureError(() => format.serialize(unpaired))).toMatchObject({
       code: 'SEGMENT',
       message: expect.stringContaining('Binary example artifact: '),
     })
-    expect(captured(() => format.serialize(oversizedTag))).toMatchObject({ code: 'LIMIT' })
+    expect(captureError(() => format.serialize(oversizedTag))).toMatchObject({ code: 'LIMIT' })
   })
 
   it('rethrows a failure that is not a wire caller-contract error untouched', () => {
     const failure = new ExampleInvalidInputError('CODEC', 'already translated')
 
     expect(
-      captured(() =>
+      captureError(() =>
         format.serialize(() => {
           throw failure
         }),
@@ -179,7 +170,9 @@ describe('artifactFormat', () => {
     ['a kind tag past one byte', { kindTags: { dense: 1, sparse: 256 } }],
     ['two kinds sharing a tag', { kindTags: { dense: 1, sparse: 1 } }],
   ])('rejects a definition with %s', (_name, override) => {
-    expect(captured(() => artifactFormat({ ...definition, ...override }))).toBeInstanceOf(WireInvalidInputError)
-    expect(captured(() => artifactFormat({ ...definition, ...override }))).toMatchObject({ code: 'INVALID_ARGUMENT' })
+    expect(captureError(() => artifactFormat({ ...definition, ...override }))).toBeInstanceOf(WireInvalidInputError)
+    expect(captureError(() => artifactFormat({ ...definition, ...override }))).toMatchObject({
+      code: 'INVALID_ARGUMENT',
+    })
   })
 })

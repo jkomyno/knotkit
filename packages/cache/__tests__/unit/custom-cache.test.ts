@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { type Cache, type CacheEntry, type CacheEvictionPolicy, CacheInvalidInputError, customCache } from '../../src'
 import { captureError, invalidInput, manualClock, weighValue } from './helpers/harness'
 import { leastRecentlyUsedPolicy, recordingPolicy } from './helpers/policies'

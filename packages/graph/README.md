@@ -331,9 +331,9 @@ Measured on an Apple M1 Pro, macOS 14.4, inside the Vitest bench runner, under B
 over the seeded inputs `__tests__/bench/graph.bench.ts` builds. Each value is the mean of the run's samples, with every
 input built outside the timed body. The random graphs are directed, with each source emitting `m / n` edges to uniform
 targets. Run to run noise is large at this scale, so the `n = 100,000` tables report the median of five runs for
-breadth-first search and the average of two runs for the rest. Reproduce them from `packages/graph` with
-`bun --bun run bench` under JSC and `bun run bench:v8` under V8. Append `-- -t "breadthFirstSearch"` or another test
-name to run one table, and `-- --reporter=default` to print the tables when Vitest picks a terser reporter.
+breadth-first search and the average of two runs for the rest. Reproduce the Bun tables from `packages/graph` with
+`bun test --conditions=@knotkit/source ./__tests__/bench/graph.bench.ts`, and append `-t "breadthFirstSearch"` or
+another test name to run one table.
 
 Breadth-first search from vertex 0, `n = 100,000`:
 

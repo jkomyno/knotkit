@@ -2,7 +2,7 @@ import fc from 'fast-check'
 import { HashInvalidInputError } from '../../src'
 import { createScalarHash } from '../../src/internal/scalar-hash'
 import type { DigestProjection, ScalarKernel } from '../../src/internal/scalar-hash'
-import { test } from 'vitest'
+import { describe, expect, it, test } from 'bun:test'
 
 const uint32 = fc.integer({ min: 0, max: 0xffff_ffff })
 const string16bits = fc

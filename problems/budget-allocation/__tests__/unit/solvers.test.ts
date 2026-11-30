@@ -1,7 +1,7 @@
 import { splitmix32 } from 'knotkit/prng'
 import { layoutRows } from 'knotkit/testing'
 import fc from 'fast-check'
-import { expectTypeOf } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'bun:test'
 import {
   Budget,
   Epsilon,
@@ -196,7 +196,7 @@ const code = (expected: string) =>
 describe('input validation', () => {
   it('accepts a constructed budget at the solver boundary', () => {
     expectTypeOf<number>().not.toExtend<Parameters<typeof greedyAllocation>[1]>()
-    expect(Budget.make(0)).toBe(0)
+    expect(Budget.make(0)).toBe<unknown>(0)
   })
 
   it.each([-1, 1.5, Number.NaN, 2 ** 53])('rejects invalid budget %s at construction', (budget) => {
@@ -215,7 +215,7 @@ describe('input validation', () => {
     expectTypeOf<Parameters<typeof stochasticGreedySampleSize>[2]>().toEqualTypeOf<Epsilon>()
     expectTypeOf<NodeLimit>().not.toExtend<IterationLimit>()
     expectTypeOf<RelativeTolerance>().not.toExtend<Epsilon>()
-    expect(RelativeTolerance.make(0)).toBe(0)
+    expect(RelativeTolerance.make(0)).toBe<unknown>(0)
   })
 
   it.each([0, 1.5, -1, Number.NaN, 2 ** 53])('rejects node and iteration limits of %s at construction', (limit) => {

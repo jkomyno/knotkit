@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { numberOrder } from 'knotkit/heap'
 import * as entrypoint from '../../src'
 import { INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS } from '../../src'

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import { totalVariationDistance } from 'knotkit/distance'
 import { captureError } from 'knotkit/testing'

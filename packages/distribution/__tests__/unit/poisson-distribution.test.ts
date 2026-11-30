@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { poissonDistribution } from '../../src/poisson-distribution'
 import { Probability } from '../../src/probability'
 import fixtures from '../fixtures/reference-values.json'

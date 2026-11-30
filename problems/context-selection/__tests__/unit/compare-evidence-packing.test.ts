@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { compareEvidencePacking, evidenceWordCount } from '../../src/compare-evidence-packing'
 
 describe('compareEvidencePacking', () => {

@@ -1,3 +1,4 @@
+import { describe, expect, expectTypeOf, it } from 'bun:test'
 import { Probability } from 'knotkit/distribution'
 import { chiSquaredGoodnessOfFitTest } from '../../src/chi-squared-goodness-of-fit-test'
 import fixtures from '../fixtures/reference-values.json'
@@ -26,7 +27,7 @@ describe('chiSquaredGoodnessOfFitTest', () => {
     })
     expect(result.pValue).toBeCloseTo(Math.exp(-1.875 / 2), 14)
     expectTypeOf(result.pValue).toEqualTypeOf<Probability>()
-    expectTypeOf(chiSquaredGoodnessOfFitTest).parameter(1).toEqualTypeOf<ArrayLike<Probability>>()
+    expectTypeOf<Parameters<typeof chiSquaredGoodnessOfFitTest>[1]>().toEqualTypeOf<ArrayLike<Probability>>()
   })
 
   it('reports a zero p-value for a positive observation at zero expectation even after pooling', () => {

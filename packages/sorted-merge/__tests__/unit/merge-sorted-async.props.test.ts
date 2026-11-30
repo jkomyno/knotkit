@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { numberOrder, reverseOrder } from 'knotkit/heap'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { mergeSorted, mergeSortedAsync } from '../../src'
 
 type Item = { readonly key: number; readonly source: number; readonly offset: number }

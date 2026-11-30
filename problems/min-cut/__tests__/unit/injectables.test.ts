@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import {
   DISJOINT_SET_PRESETS,
   type DisjointSetFactory,
@@ -14,7 +15,7 @@ describe('disjoint-set presets', () => {
   ])('builds a %s layout over the dense vertex range', (kind, factory: DisjointSetFactory) => {
     const set = factory(5)
 
-    expect(set.kind).toBe(kind)
+    expect(set.kind).toBe<unknown>(kind)
     expect(set.size).toBe(5)
     expect(set.setCount).toBe(5)
     expect([0, 1, 2, 3, 4].every((element) => set.has(element))).toBe(true)

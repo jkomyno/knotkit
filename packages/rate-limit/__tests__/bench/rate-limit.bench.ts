@@ -1,5 +1,6 @@
-import { benchmarkSink, layoutRows, scriptedClock } from 'knotkit/testing'
-import { assert, describe, test } from 'vitest'
+import { benchmarkSink, layoutRows, scriptedClock, benchmarkTest } from 'knotkit/testing'
+import { describe, test } from 'bun:test'
+import assert from 'node:assert/strict'
 import {
   __RATE_LIMITER_LAYOUTS,
   fixedWindowRateLimiter,
@@ -8,6 +9,8 @@ import {
   type RateLimiterKind,
 } from '../../src'
 import { buildMeter } from '../unit/helpers/presets'
+
+const benchmark = benchmarkTest(test)
 
 const sink = benchmarkSink()
 
@@ -58,7 +61,7 @@ function risingSchedule(set: (reading: number) => void): (decide: (index: number
 
 for (const [kind] of layoutRows(RATE_LIMITER_KINDS, __RATE_LIMITER_LAYOUTS)) {
   describe(`take (kind = ${kind}, decisions = ${DECISIONS.toLocaleString()})`, () => {
-    test('one meter over a rising clock', async ({ bench }) => {
+    benchmark('one meter over a rising clock', async ({ bench }) => {
       const time = scriptedClock()
       const meter = buildMeter(kind, SHAPE, time.clock)
       const run = risingSchedule(time.set)
@@ -73,7 +76,7 @@ for (const [kind] of layoutRows(RATE_LIMITER_KINDS, __RATE_LIMITER_LAYOUTS)) {
 }
 
 describe(`take (kind = fixed-window, clients = ${CAPACITY.toLocaleString()}, decisions = ${DECISIONS.toLocaleString()})`, () => {
-  test('keyed table versus a naive Map of fixed-window counters', async ({ bench }) => {
+  benchmark('keyed table versus a naive Map of fixed-window counters', async ({ bench }) => {
     const tableTime = scriptedClock()
     const table = keyedRateLimitTable<number>({
       maxKeyCount: 2 * CAPACITY,

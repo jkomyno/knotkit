@@ -302,16 +302,14 @@ workload invocation. These are standalone measurements, not comparisons with oth
 | Construct-and-drain          | K-ary (4) | 10,000 | 0.742479 |
 | Single-instance drain/refill | Binary    | 10,000 | 0.808979 |
 
-Run the existing Vitest suite from `packages/heap`:
+Run the suite from `packages/heap`:
 
 ```bash
-node ../../node_modules/vitest/vitest.mjs bench --run __tests__/bench/heap.bench.ts \
-  --repeats 3 --no-file-parallelism --reporter=json --outputFile=heap-bench.json
+bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/heap.bench.ts
 ```
 
-Invoke Node directly for V8 measurements. Wrapping the command in `bun --bun run` can launch Bun benchmark workers. For
-Bun, run `bun --bun run --filter knotkit bench heap/`. Re-measure on your deployment hardware and keep generated reports
-local.
+Each `bench.compare` prints a table and a `knotkit-benchmark` JSON line; set `KNOTKIT_BENCH_SAMPLES=1` to include the
+raw samples. Re-measure on your deployment hardware and keep generated reports local.
 
 ### Fixed-size top-k replacement
 

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { Probability, poissonDistribution } from '../../src'
 import { customDiscreteDistribution } from '../../src/custom-discrete-distribution'
 import { invalidInput } from '../support/errors'
@@ -51,7 +52,7 @@ describe('customDiscreteDistribution', () => {
     })
     const probabilities = [0.5 - 2 ** -54, 0.5, 0.5 + Number.EPSILON / 2].map(Probability.make)
 
-    expect(probabilities.map(law.quantile)).toEqual(expected)
+    expect(probabilities.map(law.quantile)).toEqual<unknown>(expected)
   })
 
   it('requires a CDF for infinite support', () => {
@@ -78,8 +79,8 @@ describe('customDiscreteDistribution', () => {
       cumulativeProbability: () => 1.2,
     })
 
-    expect(law.probability(-1)).toBe(0)
-    expect(law.cumulativeProbability(Infinity)).toBe(1)
+    expect(law.probability(-1)).toBe<unknown>(0)
+    expect(law.cumulativeProbability(Infinity)).toBe<unknown>(1)
     expect(() => law.probability(2)).toThrowError(
       expect.objectContaining({
         code: 'INVALID_CALLBACK_VALUE',

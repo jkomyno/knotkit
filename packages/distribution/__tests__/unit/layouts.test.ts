@@ -1,3 +1,4 @@
+import { describe, expect, expectTypeOf, it } from 'bun:test'
 import { splitmix32 } from 'knotkit/prng'
 import { layoutRows, scriptedRandomSource } from 'knotkit/testing'
 import {
@@ -78,7 +79,7 @@ describe('distribution layouts', () => {
   ] as const)('freezes the kinds and the matching table in the same order', (kinds, layouts) => {
     expect(Object.isFrozen(kinds)).toBe(true)
     expect(Object.isFrozen(layouts)).toBe(true)
-    expect(Object.keys(layouts)).toEqual(kinds)
+    expect(Object.keys(layouts)).toEqual<unknown>(kinds)
   })
 
   it('classifies each kind once and retains specific factory signatures', () => {
@@ -126,8 +127,8 @@ describe('distribution layouts', () => {
       ] as const) {
         expect(law.density(x)).toBe(0)
         expect(law.logDensity(x)).toBe(-Infinity)
-        expect(law.cumulativeProbability(x)).toBe(cumulative)
-        expect(law.survivalProbability(x)).toBe(1 - cumulative)
+        expect(law.cumulativeProbability(x)).toBe<unknown>(cumulative)
+        expect(law.survivalProbability(x)).toBe<unknown>(1 - cumulative)
       }
     },
   )

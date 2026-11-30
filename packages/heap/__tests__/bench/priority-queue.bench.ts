@@ -1,8 +1,11 @@
+import { benchmarkTest } from 'knotkit/testing'
 import { Heap } from 'heap-js'
-import { test } from 'vitest'
+import { test } from 'bun:test'
 import { minKPriorityQueue, minPriorityQueue, numberOrder } from '../../src'
 import { BENCH_OPTIONS, LARGE_BENCH_OPTIONS, sink } from './bench-support'
 import { randomArray } from './random-array'
+
+const benchmark = benchmarkTest(test)
 
 interface Entry {
   readonly key: number
@@ -11,15 +14,13 @@ interface Entry {
 
 const entryComparator = (a: Entry, b: Entry): number => a.key - b.key
 
-const LARGE_UPDATE_KEY_BENCHMARK_TIMEOUT = 360_000
-
 for (const N of [1_000, 10_000]) {
   const data = randomArray(N)
   const options = N === 1_000 ? BENCH_OPTIONS : LARGE_BENCH_OPTIONS
   const entries: readonly (readonly [number, number])[] = data.map((key, value) => [key, value])
   const updates: readonly (readonly [number, number])[] = randomArray(N, 7).map((key, value) => [key, value])
 
-  test(`construction and drain (N = ${N.toLocaleString()}, fresh queue per iteration)`, async ({ bench }) => {
+  benchmark(`construction and drain (N = ${N.toLocaleString()}, fresh queue per iteration)`, async ({ bench }) => {
     await bench.compare(
       bench('closure binary PQ', () => {
         const pq = minPriorityQueue(numberOrder, entries)
@@ -60,7 +61,7 @@ for (const N of [1_000, 10_000]) {
     )
   })
 
-  test(
+  benchmark(
     `updateKey sweep (N = ${N.toLocaleString()}, build + N updates combined, fresh queue per iteration)`,
     async ({ bench }) => {
       await bench.compare(
@@ -113,6 +114,5 @@ for (const N of [1_000, 10_000]) {
         options,
       )
     },
-    N === 10_000 ? LARGE_UPDATE_KEY_BENCHMARK_TIMEOUT : 60_000,
   )
 }

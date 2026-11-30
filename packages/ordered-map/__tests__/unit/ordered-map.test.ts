@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { numberOrder } from 'knotkit/heap'
 import { captureError, layoutRows } from 'knotkit/testing'
 import { ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS, OrderedMapInvalidInputError } from '../../src'

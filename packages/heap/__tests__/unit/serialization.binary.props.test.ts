@@ -1,4 +1,4 @@
-import { test } from 'vitest'
+import { describe, test } from 'bun:test'
 import { stringCodec, uint32Codec } from 'knotkit/wire'
 import fc from 'fast-check'
 import {

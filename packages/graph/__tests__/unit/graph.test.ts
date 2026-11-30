@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { GRAPH_MAX_VERTEX_COUNT, type GraphEdgeTuple, type GraphOptions, compressedSparseRowGraph } from '../../src'
 import {
   captureError,
@@ -263,7 +263,7 @@ describe.each(factories)('%s construction', (kind, create) => {
     expect(edges().sources).toStrictEqual(Int32Array.of(0))
   })
 
-  it.runIf(supports(kind, { parallelEdges: true }))('keeps parallel copies in insertion order', () => {
+  it.if(supports(kind, { parallelEdges: true }))('keeps parallel copies in insertion order', () => {
     const graph = create({
       vertexCount: 3,
       directed: false,

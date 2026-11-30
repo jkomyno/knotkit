@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { PRIORITY_QUEUE_PRESETS, binaryPriorityQueue, kPriorityQueue, prim } from 'src'
 import {
   SQUARE_EDGES,
@@ -20,7 +21,7 @@ describe.each(presets)('prim over the %s priority queue', (_label, priorityQueue
     const result = prim(graphOf(4, SQUARE_EDGES), { priorityQueue })
 
     expect(result.weight).toBe(6)
-    expect(treeEdges(result)).toEqual(SQUARE_MST_EDGES)
+    expect(treeEdges(result)).toEqual<unknown>(SQUARE_MST_EDGES)
   })
 
   it('sums all-negative weights without short-circuiting on the sign', () => {

@@ -335,17 +335,16 @@ The repeated HyperLogLog estimate reads unchanged state and reuses its cached re
 or merge that changes a register must scan the registers. The roughly 42 ns cached timing is sensitive to timer
 resolution.
 
-Run the existing Vitest suite from `packages/scalar-sketch`:
+Run the suite from `packages/scalar-sketch`:
 
 ```bash
-node ../../node_modules/vitest/vitest.mjs bench --run count-min-sketch.bench.ts \
-  split-block-bloom-filter.bench.ts hyperloglog.bench.ts minhash.bench.ts \
-  --repeats 3 --no-file-parallelism --reporter=json --outputFile=scalar-sketch-bench.json
+bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/count-min-sketch.bench.ts \
+  ./__tests__/bench/split-block-bloom-filter.bench.ts ./__tests__/bench/hyperloglog.bench.ts \
+  ./__tests__/bench/minhash.bench.ts
 ```
 
-Invoke Node directly for V8 measurements. Wrapping the command in `bun --bun run` can launch Bun benchmark workers. For
-Bun, run `bun --bun run --filter knotkit bench scalar-sketch/`. Re-measure on your deployment hardware and keep
-generated reports local.
+Each `bench.compare` prints a table and a `knotkit-benchmark` JSON line; set `KNOTKIT_BENCH_SAMPLES=1` to include the
+raw samples. Re-measure on your deployment hardware and keep generated reports local.
 
 ## How it works
 

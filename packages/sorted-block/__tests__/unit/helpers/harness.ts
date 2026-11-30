@@ -1,6 +1,6 @@
 import { compareBytes } from 'knotkit/key-encoding'
 import { type LayoutRows, layoutRows } from 'knotkit/testing'
-import { expect } from 'vitest'
+import { expect } from 'bun:test'
 import {
   SORTED_BLOCK_KINDS,
   __SORTED_BLOCK_LAYOUTS,

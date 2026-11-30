@@ -1,3 +1,4 @@
+import { expect, it } from 'bun:test'
 import fc from 'fast-check'
 import { WindowWidth, sortedArrayMedians, sortWindowMedians } from 'src'
 import spec from '../../fixtures/workloads.json'

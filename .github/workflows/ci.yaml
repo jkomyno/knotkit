@@ -59,7 +59,6 @@ jobs:
             tsconfig.options.json \
             tsconfig.src.json \
             tsconfig.test.json \
-            vitest.config.base.ts \
             .github/actions/setup-mise \
             .github/workflows/ci.yaml; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
@@ -88,16 +87,8 @@ jobs:
           bun test scalar-sketch/__tests__/runtime/bun.test.ts
 
   tests:
-    name: 'Tests: ${{ matrix.name }}'
+    name: 'Tests: Bun'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: 'Bun'
-          - name: 'Node.js 22.12 (engines floor)'
-            node: '22.12.0'
-          - name: 'Node.js 26 (mise default)'
 
     steps:
       - name: Prepare git
@@ -111,7 +102,6 @@ jobs:
         uses: ./.github/actions/setup-mise
 
       - name: Verify data structure proofs with Dafny
-        if: matrix.name == 'Bun'
         shell: bash
         run: |
           dir="$RUNNER_TEMP/knotkit-proofs"
@@ -124,23 +114,13 @@ jobs:
           PATH="$dir/dafny:$PATH" bun run check:proofs
 
       - name: Check bounded structure models
-        if: matrix.name == 'Bun'
         run: bun run check:structures
 
-      - name: '🧳 Run tests (Bun)'
-        if: matrix.name == 'Bun'
+      - name: '🧳 Run tests'
         run: bun --bun run test
 
-      - name: '🧳 Run tests (Node.js floor)'
-        if: matrix.node == '22.12.0'
-        run: mise exec node@22.12.0 -- bun run test:node
-
-      - name: '🧳 Run tests (Node.js default)'
-        if: matrix.name == 'Node.js 26 (mise default)'
-        run: bun run test:node
-
   benchmarks:
-    name: 'Benchmarks: Node.js 26 (mise default)'
+    name: 'Benchmarks: Bun'
     runs-on: ubuntu-latest
 
     steps:
@@ -155,17 +135,16 @@ jobs:
         uses: ./.github/actions/setup-mise
 
       # Runs exactly the suites behind the two README performance tables.
-      # The remaining bench suites (indexed priority queues, serialization) are
-      # Bun-only today and carry no published claims.
-      - name: '⏱️ Heap benchmarks (Node.js only)'
+      - name: '⏱️ Heap benchmarks'
         working-directory: packages
-        run: node ../node_modules/vitest/vitest.mjs bench --run heap/__tests__/bench/heap.bench.ts
+        run: bun test --conditions=@knotkit/source ./heap/__tests__/bench/heap.bench.ts
 
-      - name: '⏱️ Scalar-sketch benchmarks (Node.js only)'
-        working-directory: packages
-        run:
-          node ../node_modules/vitest/vitest.mjs bench --run count-min-sketch.bench.ts split-block-bloom-filter.bench.ts
-          hyperloglog.bench.ts minhash.bench.ts
+      - name: '⏱️ Scalar-sketch benchmarks'
+        working-directory: packages/scalar-sketch
+        run: >-
+          bun test --conditions=@knotkit/source ./__tests__/bench/count-min-sketch.bench.ts
+          ./__tests__/bench/split-block-bloom-filter.bench.ts ./__tests__/bench/hyperloglog.bench.ts
+          ./__tests__/bench/minhash.bench.ts
 
   build:
     runs-on: ${{ matrix.os }}
@@ -220,8 +199,14 @@ jobs:
       - name: '📦 Verify the packed package'
         run: bun --bun run check:packed
 
+      - name: '📦 Import the packed package on the Node.js floor'
+        run: mise exec node@22.12.0 -- bun --bun run check:packed
+
       - name: '🚨 Lint code'
         run: bun --bun run lint:ci
+
+      - name: '🧹 Check unused files, exports, and dependencies'
+        run: bun run check:unused
 
       - name: '📦 pkg.pr.new (preview release)'
         if: github.event_name == 'pull_request' && hashFiles('packages/package.json') != ''

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { buildRoadGraph, layoutsFor, type RoadNetwork, ROAD_NETWORK_PRESETS } from 'src'
 import { networkOf } from './helpers/networks'
 

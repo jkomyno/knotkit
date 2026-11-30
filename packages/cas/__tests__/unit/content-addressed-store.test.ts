@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { xxh64 } from 'knotkit/hash'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 
 import { type Artifact, CasInvalidInputError, CasParseError, contentAddressedStore } from '../../src'
 import { inMemoryBackend } from './helpers/in-memory-backend'

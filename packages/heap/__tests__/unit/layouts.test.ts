@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { WIRE_FAILURE_CODES, serializeEnvelope, stringCodec, uint32Codec } from 'knotkit/wire'
 import {
   BINARY_HEAP_KINDS,
@@ -64,7 +64,7 @@ describe('__BINARY_HEAP_LAYOUTS', () => {
     expect(Object.keys(__BINARY_HEAP_LAYOUTS).toSorted()).toEqual([...BINARY_HEAP_KINDS].toSorted())
 
     for (const [kind, create] of Object.entries(__BINARY_HEAP_LAYOUTS)) {
-      expect(create(numberOrder).kind).toBe(kind)
+      expect(create(numberOrder).kind).toBe<unknown>(kind)
     }
   })
 })
@@ -74,7 +74,7 @@ describe('__K_HEAP_LAYOUTS', () => {
     expect(Object.keys(__K_HEAP_LAYOUTS).toSorted()).toEqual([...K_HEAP_KINDS].toSorted())
 
     for (const [kind, create] of Object.entries(__K_HEAP_LAYOUTS)) {
-      expect(create(4, numberOrder).kind).toBe(kind)
+      expect(create(4, numberOrder).kind).toBe<unknown>(kind)
     }
   })
 })
@@ -84,7 +84,7 @@ describe('__BINARY_PRIORITY_QUEUE_LAYOUTS', () => {
     expect(Object.keys(__BINARY_PRIORITY_QUEUE_LAYOUTS).toSorted()).toEqual([...BINARY_PRIORITY_QUEUE_KINDS].toSorted())
 
     for (const [kind, create] of Object.entries(__BINARY_PRIORITY_QUEUE_LAYOUTS)) {
-      expect(create<number, string>(numberOrder).kind).toBe(kind)
+      expect(create<number, string>(numberOrder).kind).toBe<unknown>(kind)
     }
   })
 })
@@ -94,7 +94,7 @@ describe('__K_PRIORITY_QUEUE_LAYOUTS', () => {
     expect(Object.keys(__K_PRIORITY_QUEUE_LAYOUTS).toSorted()).toEqual([...K_PRIORITY_QUEUE_KINDS].toSorted())
 
     for (const [kind, create] of Object.entries(__K_PRIORITY_QUEUE_LAYOUTS)) {
-      expect(create<number, string>(4, numberOrder).kind).toBe(kind)
+      expect(create<number, string>(4, numberOrder).kind).toBe<unknown>(kind)
     }
   })
 })
@@ -108,7 +108,7 @@ describe('__DENSE_INTEGER_PRIORITY_QUEUE_LAYOUTS', () => {
     expect(Object.isFrozen(table)).toBe(true)
 
     for (const [kind, make] of Object.entries(table)) {
-      expect(make(0, numberOrder).kind).toBe(kind)
+      expect(make(0, numberOrder).kind).toBe<unknown>(kind)
     }
   })
 })
@@ -133,7 +133,7 @@ describe('binary layout enrollment', () => {
     const restored = deserializeHeap(bytes, numberOrder, { codec: uint32Codec })
     const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
-    expect(restored.kind).toBe(kind)
+    expect(restored.kind).toBe<unknown>(kind)
     expect(serializeHeapJson(restored)).toEqual(serializeHeapJson(source))
     expect(bytes).toEqual(withCurrentProducerVersion(fixture))
   })
@@ -153,7 +153,7 @@ describe('binary layout enrollment', () => {
       })
       const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
-      expect(restored.kind).toBe(kind)
+      expect(restored.kind).toBe<unknown>(kind)
       expect(serializePriorityQueueJson(restored)).toEqual(serializePriorityQueueJson(source))
       expect(bytes).toEqual(withCurrentProducerVersion(fixture))
     },

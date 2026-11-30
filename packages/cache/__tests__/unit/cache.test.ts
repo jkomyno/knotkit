@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import { layoutRows } from 'knotkit/testing'
 import {
@@ -249,7 +249,7 @@ describe.each(numericFactories)('%s numeric bounds', (_kind, create) => {
           }
 
           expect(cache.size).toBe(1)
-          expect(cache.totalWeight).toBe(weights.at(-1))
+          expect(cache.totalWeight).toBe<unknown>(weights.at(-1))
         },
       ),
     )

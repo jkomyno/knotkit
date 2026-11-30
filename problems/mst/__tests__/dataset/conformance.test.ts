@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { kruskalNaive } from 'src'
 import { NAIVE_VERTEX_LIMIT, countExpectedWeightFiles, loadFixtures } from '../support/fixtures'
 import { SOLVERS } from '../unit/helpers/solvers'

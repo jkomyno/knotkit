@@ -30,7 +30,7 @@ exports, and every layout is enrolled in every suite at once:
 ```ts
 import { layoutRows } from 'knotkit/testing'
 import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS, type SegmentedTrieFactory } from 'knotkit/trie'
-import { describe, it } from 'vitest'
+import { describe, it } from 'bun:test'
 
 const L = layoutRows(SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS)
 
@@ -41,14 +41,14 @@ describe.each(L)('%s', (kind, create: SegmentedTrieFactory) => {
 })
 ```
 
-The rest of this section is the suite shape the helpers exist for. Vitest 5 and `fast-check` are the versions this tree
-tests with; nothing here depends on either.
+The rest of this section is the suite shape the helpers exist for. `bun test` and `fast-check` are what this tree tests
+with; nothing here depends on either.
 
 ```ts continue
 import { scriptedRandomSource } from 'knotkit/testing'
 import { weightedChoice } from 'knotkit/sampling'
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 
 describe('weightedChoice', () => {
   it('draws proportionally to weight', () => {
@@ -131,11 +131,13 @@ scripted rejection costs exactly one more draw, and the result is face 2 in ever
 | ----------------------------- | ------------------------------------------------------------- |
 | `layoutRows(kinds, layouts)`  | Derive `[kind, factory]` rows from a package's own tables     |
 | `captureError(probe)`         | Run a probe and return what it threw                          |
+| `replaceGlobal(name, value)`  | Replace one global and return the function that restores it   |
 | `throughJson(projection)`     | Round-trip a projection through `JSON.stringify`/`JSON.parse` |
 | `scriptedRandomSource(draws)` | Drive a sampler from an exact list of unsigned 32-bit draws   |
 | `scriptedClock(reading?)`     | Drive a clock one reading at a time, backwards steps included |
 | `arrivalSchedules(options)`   | Build the four arrival corpora over one window                |
 | `benchmarkSink()`             | Allocate the one-element slot a timed body writes into        |
+| `benchmarkTest(test)`         | Turn a runner's `test` into a benchmark registrar             |
 | `sha256Hex(value)`            | Hash a string's UTF-8 bytes or a byte array to lowercase hex  |
 | `editArtifact(bytes, edits)`  | Change a binary artifact's header or sections, reframed valid |
 | `wireConformanceRows(input)`  | One `[code, probe]` row per wire failure reason for a decoder |
@@ -149,9 +151,24 @@ failure in the sweep for a failure in the harness.
 inside the `catch` that caught it: a test runner sees that as a conditional assertion and its lint rules reject it.
 Capture first, assert after.
 
+`replaceGlobal` stands in for `vi.stubGlobal`, which `bun:test` does not ship. It redefines `globalThis[name]` and
+returns a restore function that puts the original descriptor back, or deletes a global that did not exist. Call it in
+the test and run the restore in `afterEach` or `finally`, so a runtime without a capability, such as
+`SharedArrayBuffer`, can be simulated without leaking into the next test.
+
 `throughJson` types its result as the caller's projection type rather than widening to `unknown`; the assertions that
 follow are the check. It reports the coercions a text round trip really performs — `-0` becomes `0`, `undefined` object
 fields vanish, `undefined` array slots become `null`, and a `Uint8Array` becomes an object with numeric keys.
+
+`benchmarkTest` takes the runner's `test`, such as `test` from `bun:test`, and returns `benchmark(title, body)`. The
+body receives `bench`, which creates a task from a name, optional untimed `beforeEach` and `afterEach` hooks, and a
+body, and `meta`, a record every comparison in the benchmark reports. `bench.compare(...tasks, options)` samples the
+tasks one after another, and `task.run(options)` samples one alone. Each phase, warmup then measurement, runs until both
+its iteration count and its time in milliseconds are met; the defaults are 10 iterations over 500 ms after 5 warmup
+iterations over 100 ms. A sample times one call with `performance.now()`, awaiting the result only when it is a promise.
+Every comparison prints a table and one line, `knotkit-benchmark` followed by JSON with the title, options, `meta`, and
+each task's p50, mean, minimum, maximum, and sample count; `KNOTKIT_BENCH_SAMPLES=1` adds the raw samples. The
+collectors under `scripts/benchmarks` read that line.
 
 `sha256Hex` pins fixture bytes and generated inputs. It uses Web Crypto rather than `node:crypto`, so it resolves to a
 promise in every runtime.
@@ -210,11 +227,12 @@ One class from [`knotkit/errors`](https://www.npmjs.com/package/knotkit): `Testi
 that cannot be measured. Each instance carries `moduleName: 'knotkit/testing'`, `_tag: 'InvalidInputError'`, and a
 `code` from `TESTING_ERROR_CODES`.
 
-| Code               | Thrown when                                                                                                                                 |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NOT_THROWN`       | `captureError` was given a probe that returned instead of throwing                                                                          |
-| `NOT_JSON`         | `throughJson` was given a value `JSON.stringify` rejects, such as a circular object                                                         |
-| `INVALID_ARTIFACT` | `editArtifact` or `wireConformanceRows` was given bytes that are not a valid envelope, or an edit for a section the artifact does not carry |
+| Code                      | Thrown when                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NOT_THROWN`              | `captureError` was given a probe that returned instead of throwing                                                                          |
+| `NOT_JSON`                | `throughJson` was given a value `JSON.stringify` rejects, such as a circular object                                                         |
+| `INVALID_ARTIFACT`        | `editArtifact` or `wireConformanceRows` was given bytes that are not a valid envelope, or an edit for a section the artifact does not carry |
+| `NON_CONFIGURABLE_GLOBAL` | `replaceGlobal` was given a global it cannot redefine, such as `undefined`                                                                  |
 
 All are harness mistakes, so they fail as such instead of surfacing a platform `TypeError` that reads like a defect in
 the code under test. `layoutRows`, `scriptedRandomSource`, `scriptedClock`, `arrivalSchedules`, `benchmarkSink`, and
@@ -247,12 +265,11 @@ one, and the helper is not meant for hot loops.
 Run it from `packages/testing`:
 
 ```bash
-node ../../node_modules/vitest/vitest.mjs bench --run __tests__/bench/testing.bench.ts \
-  --repeats 3 --no-file-parallelism --reporter=json --outputFile=testing-bench.json
+bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/testing.bench.ts
 ```
 
-Invoke Node directly for V8 measurements; wrapping the command in `bun --bun run` can launch Bun benchmark workers.
-Re-measure on your deployment hardware and keep generated reports local.
+Each `bench.compare` prints a table and a `knotkit-benchmark` JSON line; set `KNOTKIT_BENCH_SAMPLES=1` to include the
+raw samples. Re-measure on your deployment hardware and keep generated reports local.
 
 ## How it works
 
@@ -276,8 +293,8 @@ staying out of the measured body's allocations.
 - The verification plane in [`contributing/design/vocabulary.md`](../../contributing/design/vocabulary.md) names the
   test grammar these helpers support: `describe` takes the export verbatim, `it` states the behavior, and a layout sweep
   is what keeps a closed enumeration honest.
-- [Vitest 5](https://vitest.dev/) provides `describe.each`, the `bench` fixture, and the `--repeats` reporting these
-  benchmarks use.
+- [`bun test`](https://bun.com/docs/test) provides `describe.each` and the `--rerun-each` repeats these benchmarks use;
+  `benchmarkTest` adapts its `test` into the `bench` registrar.
 - [`fast-check`](https://fast-check.dev/) provides the properties the sweeps run.
 
 ## License

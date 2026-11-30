@@ -1,12 +1,8 @@
+import { describe, expect, it, vi } from 'bun:test'
 import { readFile } from 'node:fs/promises'
 import { captureError, editArtifact, layoutRows, wireConformanceRows } from 'knotkit/testing'
 import { inspectEnvelope, serializeEnvelope, encodeStringTable, uint32Codec } from 'knotkit/wire'
-import {
-  SEGMENTED_TRIE_KINDS,
-  __SEGMENTED_TRIE_LAYOUTS,
-  TRIE_PARSE_ERROR_CODES,
-  TrieInvalidInputError,
-} from '../../src'
+import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS, TRIE_PARSE_ERROR_CODES } from '../../src'
 import {
   deserializeSegmentedTrie,
   deserializeSegmentedTrieJson,
@@ -86,7 +82,7 @@ describe('binary segmented-trie serialization', () => {
     const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['\ud800'], value: 1 }])
 
     expect(() => serializeSegmentedTrie(source, uint32Codec)).toThrow(
-      expect.objectContaining<Partial<TrieInvalidInputError>>({ code: 'INVALID_SEGMENT' }),
+      expect.objectContaining({ code: 'INVALID_SEGMENT' }),
     )
   })
 
@@ -200,7 +196,7 @@ describe('binary segmented-trie serialization', () => {
     }
 
     expect(() => serializeSegmentedTrie(source, codec)).toThrow(
-      expect.objectContaining<Partial<TrieInvalidInputError>>({ code: 'NON_INJECTIVE_CODEC' }),
+      expect.objectContaining({ code: 'NON_INJECTIVE_CODEC' }),
     )
   })
 
@@ -223,10 +219,10 @@ describe('binary segmented-trie serialization', () => {
     const bytes = serializeSegmentedTrie(source, uint32Codec)
 
     expect(() => serializeSegmentedTrie(source, undefined as unknown as typeof uint32Codec)).toThrow(
-      expect.objectContaining<Partial<TrieInvalidInputError>>({ code: 'MISSING_ELEMENT_CODEC' }),
+      expect.objectContaining({ code: 'MISSING_ELEMENT_CODEC' }),
     )
     expect(() => deserializeSegmentedTrie(bytes, undefined as unknown as { codec: typeof uint32Codec })).toThrow(
-      expect.objectContaining<Partial<TrieInvalidInputError>>({ code: 'MISSING_ELEMENT_CODEC' }),
+      expect.objectContaining({ code: 'MISSING_ELEMENT_CODEC' }),
     )
     expect(TRIE_PARSE_ERROR_CODES).not.toContain('MISSING_ELEMENT_CODEC')
   })

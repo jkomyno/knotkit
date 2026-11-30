@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { kullbackLeiblerDivergence } from 'knotkit/distance'
 import { hypergeometricDistribution, Probability } from 'knotkit/distribution'
 import { chiSquaredGoodnessOfFitTest } from 'knotkit/hypothesis-test'

@@ -1,8 +1,8 @@
 {
   "//": "TypeDoc reads the repository sources directly. `paths` mirrors the `@knotkit/source` export condition so a module is documented from the same file a caller compiles, never from a build artifact.",
   "compilerOptions": {
-    "target": "ES2023",
-    "lib": ["ES2023", "DOM"],
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM"],
     "module": "preserve",
     "moduleResolution": "bundler",
     "strict": true,

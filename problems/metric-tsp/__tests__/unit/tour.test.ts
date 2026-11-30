@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import { MetricTspInvalidInputError, tourLength } from 'src'
 import { buildInstance, LINE, SQUARE } from '../support/instances'
 import { walkLength } from '../support/oracles'

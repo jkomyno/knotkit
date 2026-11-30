@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import { captureError } from 'knotkit/testing'
 import {
@@ -109,13 +110,13 @@ describe('rank test behavior', () => {
   })
 
   it('reports p-value one for identical rank-sum symmetry', () => {
-    expect(wilcoxonSignedRankTest([1, -2, -3, 4], { method: 'exact' }).pValue).toBe(1)
+    expect(wilcoxonSignedRankTest([1, -2, -3, 4], { method: 'exact' }).pValue).toBe<unknown>(1)
     expect(
       kruskalWallisTest([
         [1, 4],
         [2, 3],
       ]).pValue,
-    ).toBe(1)
+    ).toBe<unknown>(1)
   })
 
   it('rejects an exact Wilcoxon beyond the supported size', () => {

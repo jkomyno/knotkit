@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 
 import {
   WIRE_ERROR_CODES,
@@ -42,7 +42,7 @@ describe('WIRE_FAILURE_CODES', () => {
     expect(WIRE_FAILURE_CODES['invalid-magic']).toBe('INVALID_MAGIC')
 
     for (const reason of WIRE_FAILURE_REASONS) {
-      expect(WIRE_FAILURE_CODES[reason]).toBe(reason.toUpperCase().replaceAll('-', '_'))
+      expect(WIRE_FAILURE_CODES[reason]).toBe<unknown>(reason.toUpperCase().replaceAll('-', '_'))
     }
   })
 })

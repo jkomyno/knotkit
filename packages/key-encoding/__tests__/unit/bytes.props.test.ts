@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test'
 import fc from 'fast-check'
 import { bytesPrefixEnd, commonPrefixLength, compareBytes } from '../../src'
 import { keyBytes } from './helpers/arbitraries'
@@ -18,8 +19,8 @@ describe('compareBytes', () => {
   it('agrees with the reference unsigned lexicographic order', () => {
     fc.assert(
       fc.property(keyBytes, keyBytes, (left, right) => {
-        expect(compareBytes(left, right)).toBe(referenceCompare(left, right))
-        expect(compareBytes(right, left)).toBe(referenceCompare(right, left))
+        expect(compareBytes(left, right)).toBe<unknown>(referenceCompare(left, right))
+        expect(compareBytes(right, left)).toBe<unknown>(referenceCompare(right, left))
       }),
       options,
     )
