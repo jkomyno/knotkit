@@ -12,7 +12,7 @@ export const BENCH_OPTIONS = {
   warmupTime: 0,
 } as const
 
-export const LARGE_BENCH_OPTIONS = {
+const LARGE_BENCH_OPTIONS = {
   iterations: 20,
   time: 0,
   warmupIterations: 5,

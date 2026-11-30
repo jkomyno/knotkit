@@ -5,7 +5,7 @@ import type { BenchmarkComparison, Catalog, CatalogModule, CatalogProblem } from
  * The generated catalog: module records, problems, and benchmark timings, as
  * written by `scripts/generate.ts`.
  */
-export const catalog = catalogJson as unknown as Catalog
+const catalog = catalogJson as unknown as Catalog
 
 export const modules: readonly CatalogModule[] = catalog.modules
 export const problems: readonly CatalogProblem[] = catalog.problems

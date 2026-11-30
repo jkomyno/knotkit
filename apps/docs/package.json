@@ -15,11 +15,12 @@
     "check:browser": "bun run scripts/check-browser.ts",
     "check:links": "bun run scripts/check-links.ts",
     "build": "bun run generate && NODE_OPTIONS=--max-old-space-size=8192 astro build",
-    "verify": "bun run check:generated && bun run check:unit && bun run build && bun run --parallel typecheck:built check:artifacts check:links check:browser",
+    "verify": "bun run check:generated && bun run check:unused && bun run check:unit && bun run build && bun run --parallel typecheck:built check:artifacts check:links check:browser",
     "preview": "astro preview",
     "typecheck": "astro check",
     "typecheck:built": "astro check --noSync",
-    "deploy": "bunx wrangler deploy"
+    "deploy": "bunx wrangler deploy",
+    "check:unused": "knip"
   },
   "dependencies": {
     "@astrojs/mdx": "8.1.6",
@@ -56,6 +57,7 @@
     "@expressive-code/core": "0.44.4",
     "acorn": "8.19.0",
     "expressive-code": "0.44.4",
+    "knip": "6.49.0",
     "playwright": "1.65.1",
     "typescript": "5.9.3"
   }

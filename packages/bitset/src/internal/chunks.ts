@@ -8,7 +8,7 @@
  */
 
 /** Bits in one chunk key and in one chunk: ids are `key * 2 ** 16 + low`. */
-export const CHUNK_BITS: number = 16
+const CHUNK_BITS: number = 16
 
 /** Ids in one chunk. */
 export const CHUNK_SIZE: number = 1 << CHUNK_BITS
@@ -20,7 +20,7 @@ export const CHUNK_WORDS: number = CHUNK_SIZE >>> 5
 export const ARRAY_CONTAINER_MAX: number = 4096
 
 /** A chunk held as a bitmap, which every `dense` chunk view is. */
-export interface BitmapChunk {
+interface BitmapChunk {
   readonly form: 'bitmap'
   /** Words from low id 0 upward. A short tail chunk may hold fewer than {@link CHUNK_WORDS}. */
   readonly words: Uint32Array
@@ -76,10 +76,6 @@ export function countWords(words: Uint32Array): number {
 }
 
 /** The cardinality of one chunk view, whichever form it holds. */
-export function countView(view: ChunkView): number {
-  return view.cardinality
-}
-
 /**
  * The next non-empty chunk at or after `from`, so a walk never has to know
  * whether a layout materializes empty chunks (`dense` does, `roaring` does not).
@@ -126,103 +122,8 @@ export function viewHasLow(view: ChunkView, low: number): boolean {
 }
 
 /** The `rank`-th stored low of one chunk, zero-based ascending. */
-export function viewLowAt(view: ChunkView, rank: number): number {
-  if (view.form === 'array') {
-    return view.lows[rank]
-  }
-
-  let remaining = rank
-
-  for (let word = 0; word < view.words.length; word += 1) {
-    const bits = popcount32(view.words[word])
-
-    if (remaining < bits) {
-      return (word << 5) + selectBit(view.words[word], remaining)
-    }
-
-    remaining -= bits
-  }
-
-  return -1
-}
-
 /** The number of stored lows at or below `low`. */
-export function viewRank(view: ChunkView, low: number): number {
-  if (view.form === 'array') {
-    let lo = 0
-    let hi = view.cardinality
-
-    while (lo < hi) {
-      const mid = (lo + hi) >>> 1
-
-      if (view.lows[mid] <= low) {
-        lo = mid + 1
-      } else {
-        hi = mid
-      }
-    }
-
-    return lo
-  }
-
-  const word = low >>> 5
-  const bounded = Math.min(word, view.words.length)
-
-  let total = 0
-
-  for (let index = 0; index < bounded; index += 1) {
-    total += popcount32(view.words[index])
-  }
-
-  if (word >= view.words.length) {
-    return total
-  }
-
-  return total + popcount32(view.words[word] & (0xffff_ffff >>> (31 - (low & 31))))
-}
-
 /** The smallest stored low at or above `low`, or `undefined`. */
-export function viewCeiling(view: ChunkView, low: number): number | undefined {
-  if (view.form === 'array') {
-    let lo = 0
-    let hi = view.cardinality
-
-    while (lo < hi) {
-      const mid = (lo + hi) >>> 1
-
-      if (view.lows[mid] < low) {
-        lo = mid + 1
-      } else {
-        hi = mid
-      }
-    }
-
-    return lo < view.cardinality ? view.lows[lo] : undefined
-  }
-
-  let word = low >>> 5
-
-  if (word >= view.words.length) {
-    return undefined
-  }
-
-  const startBit = low & 31
-
-  let bits = view.words[word] & (0xffff_ffff << startBit)
-
-  while (bits === 0) {
-    word += 1
-
-    if (word >= view.words.length) {
-      return undefined
-    }
-
-    bits = view.words[word]
-  }
-
-  return (word << 5) + trailingZeros(bits)
-}
-
 /** Visit every stored low of one chunk in ascending order. */
 export function forEachViewLow(view: ChunkView, visit: (low: number) => void): void {
   if (view.form === 'array') {
@@ -244,7 +145,7 @@ export function forEachViewLow(view: ChunkView, visit: (low: number) => void): v
 }
 
 /** The number of ids two chunks share. */
-export function viewsIntersectionSize(left: ChunkView, right: ChunkView): number {
+function viewsIntersectionSize(left: ChunkView, right: ChunkView): number {
   if (left.form === 'bitmap' && right.form === 'bitmap') {
     const shared = Math.min(left.words.length, right.words.length)
 
@@ -273,7 +174,7 @@ export function viewsIntersectionSize(left: ChunkView, right: ChunkView): number
 }
 
 /** Whether two chunks share any id, stopping at the first one they do. */
-export function viewsIntersect(left: ChunkView, right: ChunkView): boolean {
+function viewsIntersect(left: ChunkView, right: ChunkView): boolean {
   if (left.form === 'bitmap' && right.form === 'bitmap') {
     const shared = Math.min(left.words.length, right.words.length)
 
@@ -320,7 +221,7 @@ export function viewsIntersect(left: ChunkView, right: ChunkView): boolean {
 }
 
 /** Whether every id of `view` is in `superset`, whose cardinality is not smaller. */
-export function viewIsSubsetOf(view: ChunkView, superset: ChunkView): boolean {
+function viewIsSubsetOf(view: ChunkView, superset: ChunkView): boolean {
   if (view.cardinality > superset.cardinality) {
     return false
   }
@@ -401,7 +302,7 @@ export function viewIsSubsetOf(view: ChunkView, superset: ChunkView): boolean {
 }
 
 /** Whether two chunks hold exactly the same ids. */
-export function viewsEqual(left: ChunkView, right: ChunkView): boolean {
+function viewsEqual(left: ChunkView, right: ChunkView): boolean {
   if (left.cardinality !== right.cardinality) {
     return false
   }

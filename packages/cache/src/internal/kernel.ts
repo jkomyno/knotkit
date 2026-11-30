@@ -56,12 +56,6 @@ export interface CachePolicy {
   readonly clear: () => void
 }
 
-/**
- * Build one cache's policy over its slot store. `capacity` is the validated
- * bound, in entries or in weight, so a policy can size its queues by it.
- */
-export type CachePolicyFactory = <K, V>(store: SlotStore<K, V>, capacity: number) => CachePolicy
-
 /** The array `set` returns when nothing was evicted, shared so that path allocates nothing. */
 const NOTHING_EVICTED: readonly never[] = Object.freeze([])
 

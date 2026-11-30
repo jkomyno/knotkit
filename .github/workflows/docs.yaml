@@ -63,6 +63,10 @@ jobs:
         working-directory: ${{ env.DOCS_DIR }}
         run: bun run check:generated
 
+      - name: '🧹 Check unused files, exports, and dependencies'
+        working-directory: ${{ env.DOCS_DIR }}
+        run: bun run check:unused
+
       - name: '🧪 Test demos, guides, and theme contrast'
         working-directory: ${{ env.DOCS_DIR }}
         run: bun run check:unit

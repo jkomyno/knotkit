@@ -1,0 +1,31 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // The pinned renderer from `bun run demo:setup`, outside the lockfile.
+  "ignoreDependencies": ["mpl"],
+  "ignoreBinaries": ["dafny"],
+  // A single-category package derives *_ERROR_CODES from its one category list, as AGENTS.md requires.
+  "rules": { "duplicates": "off" },
+  "ignoreUnresolved": ["./scripts/problem-test-preload.ts"],
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/**/*.{ts,mjs}", "oxlint-plugins/*.mjs", "verification/**/*.{ts,mjs}"],
+      "project": ["scripts/**/*.{ts,mjs}", "oxlint-plugins/**/*.mjs", "verification/**/*.{ts,mjs}"],
+      // verification/*.mjs replays each TLA+ model against the source through this workspace link.
+      "ignoreDependencies": ["knotkit"],
+    },
+    "packages": {
+      "entry": ["*/demo.ts", "*/__tests__/**/*.{test,bench}.ts", "*/__tests__/examples/*.ts", "*/evaluation/*.ts"],
+      "project": ["**/*.{ts,mts}"],
+    },
+    "problems/*": {
+      "entry": [
+        "src/index.ts",
+        "demo.ts",
+        "__tests__/**/*.{test,bench}.ts",
+        "__tests__/{bench,wasm}/*.ts",
+        "analysis/*.ts",
+      ],
+      "project": ["**/*.ts"],
+    },
+  },
+}

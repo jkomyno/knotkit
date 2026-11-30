@@ -25,7 +25,7 @@ const fixturesDirectory = fileURLToPath(new URL('../../fixtures/', import.meta.u
  * tour on every instance is at least its entry here. A tour below one of these
  * lengths means either the distance rule or the entry is wrong.
  */
-export const OPTIMAL_TOUR_LENGTHS: Readonly<Record<string, number>> = Object.freeze({
+const OPTIMAL_TOUR_LENGTHS: Readonly<Record<string, number>> = Object.freeze({
   berlin52: 7542,
   burma14: 3323,
   ch150: 6528,

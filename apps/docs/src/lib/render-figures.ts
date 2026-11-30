@@ -3,7 +3,7 @@ import { NARROW_FIGURE_LAYOUT, WIDE_FIGURE_LAYOUT, figureSvg } from '../../../..
 import type { Figure } from '../../../../scripts/demos/types'
 
 /** One drawing of a figure at one width: the interactive SVG and the viewBox it was drawn in. */
-export interface RenderedVariant {
+interface RenderedVariant {
   readonly svg: string
   readonly width: number
   readonly height: number

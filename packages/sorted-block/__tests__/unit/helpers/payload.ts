@@ -16,7 +16,7 @@ export interface RawPayload {
   readonly entryCount?: number
 }
 
-export function varint(value: number): number[] {
+function varint(value: number): number[] {
   const bytes: number[] = []
 
   let rest = value

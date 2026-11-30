@@ -2,7 +2,7 @@ import { type SequencingRead, parseFastq } from '../../src/index'
 import spec from '../../fixtures/corpus.json'
 import { geneOf, simulateCorpus } from './corpus'
 
-export interface Corpus {
+interface Corpus {
   readonly text: string
   readonly reads: readonly SequencingRead[]
   readonly genes: Uint32Array

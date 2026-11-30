@@ -4,7 +4,7 @@ import type { InternalState, SnapshotSet, SnapshotSetKind } from '../snapshot-se
 import { getInternalState, restoreSnapshotSet } from '../snapshot-set'
 import { parseArray, summarizeIssues } from './schemas'
 
-export interface SnapshotSetState<T> {
+interface SnapshotSetState<T> {
   readonly values: readonly T[]
   readonly history: readonly (readonly number[])[]
   readonly snapshots: readonly number[]

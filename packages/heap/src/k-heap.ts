@@ -120,15 +120,6 @@ export const K_HEAP_KINDS = ['k-min', 'k-max'] as const
 export type KHeapKind = (typeof K_HEAP_KINDS)[number]
 
 /**
- * Narrow an untrusted value to a {@link KHeapKind}, against
- * {@link K_HEAP_KINDS} rather than a second copy of the list. Internal to this
- * package: deserialization is the only caller.
- */
-export function isKHeapKind(value: unknown): value is KHeapKind {
-  return K_HEAP_KINDS.some((kind) => kind === value)
-}
-
-/**
  * Create a {@link KHeap} of arity `k` from an order and an optional iterable
  * of items.
  *

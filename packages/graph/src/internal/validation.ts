@@ -204,7 +204,7 @@ export function failCell(row: unknown, column: unknown, rows: number, columns: n
 }
 
 /** Thrown for an edge without a weight on a weighted graph. */
-export function failMissingWeight(from: number, to: number, operation: string): never {
+function failMissingWeight(from: number, to: number, operation: string): never {
   throw new GraphInvalidInputError(
     'MISSING_WEIGHT',
     `${operation} requires a weight on edge ${from} -> ${to} of a weighted graph`,
@@ -212,7 +212,7 @@ export function failMissingWeight(from: number, to: number, operation: string): 
 }
 
 /** Thrown for an edge carrying a weight on an unweighted graph. */
-export function failUnexpectedWeight(from: number, to: number, operation: string): never {
+function failUnexpectedWeight(from: number, to: number, operation: string): never {
   throw new GraphInvalidInputError(
     'UNEXPECTED_WEIGHT',
     `${operation} received a weight on edge ${from} -> ${to}, but the graph is unweighted`,
@@ -225,7 +225,7 @@ export function failEdge(detail: string, operation: string): never {
 }
 
 /** Thrown for a self-loop on a graph built with `selfLoops: false`. */
-export function failSelfLoop(vertex: number, operation: string): never {
+function failSelfLoop(vertex: number, operation: string): never {
   throw new GraphInvalidInputError(
     'SELF_LOOP',
     `${operation} received the self-loop ${vertex} -> ${vertex}, but the graph was built with selfLoops: false`,
@@ -299,7 +299,7 @@ export function allocate<T>(create: () => T, operation: string): T {
 }
 
 /** Render a rejected value for a message without stringifying an object graph. */
-export function describe(value: unknown): string {
+function describe(value: unknown): string {
   if (typeof value === 'number' || typeof value === 'boolean' || value === null || value === undefined) {
     return String(value)
   }

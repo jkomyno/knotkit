@@ -7,7 +7,7 @@ export const keyBytes: fc.Arbitrary<Uint8Array> = fc
   .array(fc.constantFrom(0x00, 0x01, 0x7f, 0xff), { maxLength: 8 })
   .map((bytes) => Uint8Array.from(bytes))
 
-export const valueBytes: fc.Arbitrary<Uint8Array> = fc.uint8Array({ maxLength: 6 })
+const valueBytes: fc.Arbitrary<Uint8Array> = fc.uint8Array({ maxLength: 6 })
 
 /** Distinct entries in ascending key order, as a factory requires. */
 export const sortedEntries: fc.Arbitrary<SortedBlockEntry[]> = fc

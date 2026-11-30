@@ -2,7 +2,7 @@ import { xxh64 } from 'knotkit/hash'
 import spec from '../../fixtures/corpus.json'
 import { simulateCorpus } from './corpus'
 
-export interface Corpus {
+interface Corpus {
   readonly text: string
   readonly digest: string
   readonly documents: readonly string[]

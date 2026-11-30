@@ -29,7 +29,7 @@ export function captureSegmentedTrie<V>(trie: SegmentedTrie<V>): CapturedSegment
 }
 
 /** Reject repeated resolved segment paths, returning their canonical keys. */
-export function assertUniqueSegmentedKeys(keys: readonly (readonly string[])[]): void {
+function assertUniqueSegmentedKeys(keys: readonly (readonly string[])[]): void {
   const firstIndexOfKey = new Map<string, number>()
 
   for (let index = 0; index < keys.length; index += 1) {

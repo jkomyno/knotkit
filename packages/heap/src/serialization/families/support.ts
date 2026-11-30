@@ -75,7 +75,7 @@ export { safeString }
  * across both families. The serialized walk treats a `-max` kind as the
  * mirror: every parent must compare *at least* its child, not at most.
  */
-export function isMinKind(kind: string): boolean {
+function isMinKind(kind: string): boolean {
   return (
     kind === 'binary-min' ||
     kind === 'k-min' ||

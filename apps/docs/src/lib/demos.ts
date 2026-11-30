@@ -11,7 +11,7 @@ import { numberOrder, type Order } from 'knotkit/heap'
 import { splitmix32 } from 'knotkit/prng'
 import { mergeSorted } from 'knotkit/sorted-merge'
 
-export interface MergeItem {
+interface MergeItem {
   readonly value: number
   readonly source: number
 }

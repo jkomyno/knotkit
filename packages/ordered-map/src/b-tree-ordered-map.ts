@@ -12,7 +12,7 @@ export interface BTreeLeaf<K, V> {
 }
 
 /** A branch routes by separators: `keys[i]` is the smallest key under `children[i + 1]`, and `sizes[i]` counts the entries under `children[i]`. */
-export interface BTreeBranch<K, V> {
+interface BTreeBranch<K, V> {
   readonly keys: K[]
   readonly children: BTreeNode<K, V>[]
   readonly sizes: number[]
