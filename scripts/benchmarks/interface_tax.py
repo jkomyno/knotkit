@@ -30,7 +30,7 @@ PHASES = ("build", "query")
 DIRECTIONS = {"knotkit-slower", "knotkit-faster"}
 PROTOCOL = "packages/scalar-sketch/evaluation/protocol.ts"
 SOURCE_LOADER = "scripts/benchmarks/native-source.mjs"
-SUPERSEDED = ROOT / "docs/evaluations/interface-tax/0.1.0/c650c8ca4030"
+SUPERSEDED = ROOT / "evidence/evaluations/interface-tax/0.1.0/c650c8ca4030"
 BUILD_CONSTANT = "EVALUATION_MINHASH_CONSTRUCTION_INVOCATIONS_PER_SAMPLE"
 # Each audit describes the algorithm at the timed boundary.
 ALGORITHM_AUDIT = {
@@ -1346,7 +1346,7 @@ def main():
     selected = [panel for panel in PANELS if not args.panel or panel in args.panel]
     version = read_json(ROOT / "packages/package.json")["version"]
     revision = git("rev-parse", "HEAD")
-    address = ROOT / "docs/evaluations/interface-tax" / version / revision[:12]
+    address = ROOT / "evidence/evaluations/interface-tax" / version / revision[:12]
     complete = len(selected) == len(PANELS)
     scratch = Path(gettempdir()) / "knotkit-interface-tax" / revision[:12]
     scratch /= "all" if complete else "+".join(selected)

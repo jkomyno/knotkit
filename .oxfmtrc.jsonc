@@ -22,7 +22,7 @@
     "**/dist",
     "**/.turbo",
     "public",
-    "docs/evaluations/scalar-sketch",
+    "evidence/evaluations/scalar-sketch",
     "apps/docs/src/content/docs/reference",
     "apps/docs/src/content/docs/modules",
     "apps/docs/src/content/docs/guides",

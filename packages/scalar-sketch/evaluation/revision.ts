@@ -8,7 +8,7 @@ export const REPOSITORY_ROOT: string = fileURLToPath(new URL('../../..', import.
 export const EVALUATION_PACKAGE_VERSION: string = manifest.version
 export const EVALUATION_GIT_HEAD: string = git('rev-parse', 'HEAD')
 export const EVALUATION_SOURCE_REVISION: string = git('describe', '--always', '--abbrev=12', '--dirty', '--exclude=*')
-export const EVALUATION_OUTPUT_RELATIVE: string = `docs/evaluations/scalar-sketch/${EVALUATION_PACKAGE_VERSION}/${EVALUATION_SOURCE_REVISION}`
+export const EVALUATION_OUTPUT_RELATIVE: string = `evidence/evaluations/scalar-sketch/${EVALUATION_PACKAGE_VERSION}/${EVALUATION_SOURCE_REVISION}`
 export const KNOTKIT_EVALUATION_REVISION: string = `knotkit@${EVALUATION_PACKAGE_VERSION}+${EVALUATION_SOURCE_REVISION}`
 
 function git(...args: string[]): string {

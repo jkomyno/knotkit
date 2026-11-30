@@ -23,7 +23,7 @@ queue finds each entry by value after building its index. The table shows exactl
 
 <Aside type="note" title="Read each ratio in the context of its workload">
   These ratios capture differences in the work each implementation does. The [benchmark
-  gallery](https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/README.md#reading-the-baselines) names every
+  gallery](https://github.com/jkomyno/knotkit/blob/main/evidence/benchmarks/README.md#reading-the-baselines) names every
   baseline and includes panels where native JavaScript wins.
 </Aside>
 
@@ -40,7 +40,7 @@ queue finds each entry by value after building its index. The table shows exactl
 
 ## The interface-tax study
 
-[`docs/evaluations/interface-tax/0.1.0/c379140dadb0/report.md`](https://github.com/jkomyno/knotkit/blob/main/docs/evaluations/interface-tax/0.1.0/c379140dadb0/report.md)
+[`evidence/evaluations/interface-tax/0.1.0/c379140dadb0/report.md`](https://github.com/jkomyno/knotkit/blob/main/evidence/evaluations/interface-tax/0.1.0/c379140dadb0/report.md)
 is an openly audited same-algorithm interface-tax study. It marks each benchmark panel `yes` or `no` for "same algorithm
 as the handwritten baseline" and includes the losses. Where the same algorithm runs on both sides, the gap is layout and
 call overhead, and the study measures it.
@@ -57,10 +57,10 @@ The recorded timings are in [the benchmark explorer](/benchmarks/).
 
 ## Where the numbers live
 
-| Artifact                                                                                                    | Content                                                    |
-| ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [`docs/benchmarks/results.json`](https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/results.json) | every row's five within-run p50s, plus runtime and machine |
-| [`docs/benchmarks/README.md`](https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/README.md)       | one section per panel, stating its baseline                |
-| [`packages/*/__tests__/bench`](https://github.com/jkomyno/knotkit/tree/main/packages)                       | the suites, deterministic and re-runnable                  |
-| [`problems/*/README.md`](https://github.com/jkomyno/knotkit/tree/main/problems)                             | per-workload fixture, seed, command, and result            |
-| [`verification/models`](https://github.com/jkomyno/knotkit/tree/main/verification/models)                   | the TLA+ models checked against the code                   |
+| Artifact                                                                                                            | Content                                                    |
+| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [`evidence/benchmarks/results.json`](https://github.com/jkomyno/knotkit/blob/main/evidence/benchmarks/results.json) | every row's five within-run p50s, plus runtime and machine |
+| [`evidence/benchmarks/README.md`](https://github.com/jkomyno/knotkit/blob/main/evidence/benchmarks/README.md)       | one section per panel, stating its baseline                |
+| [`packages/*/__tests__/bench`](https://github.com/jkomyno/knotkit/tree/main/packages)                               | the suites, deterministic and re-runnable                  |
+| [`problems/*/README.md`](https://github.com/jkomyno/knotkit/tree/main/problems)                                     | per-workload fixture, seed, command, and result            |
+| [`verification/models`](https://github.com/jkomyno/knotkit/tree/main/verification/models)                           | the TLA+ models checked against the code                   |

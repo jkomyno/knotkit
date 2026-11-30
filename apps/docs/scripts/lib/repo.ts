@@ -10,7 +10,7 @@ import path from 'node:path'
 
 import { isDocumentedModule } from '../../../../scripts/package-modules'
 import { parseUseExamples, type UseExample } from '../../../../scripts/examples/use-examples'
-import { domainOf, type DomainId } from './domains'
+import { domainOf, type DomainId } from '../../../../scripts/module-domains'
 
 export const docsRoot = path.resolve(import.meta.dir, '../..')
 export const repoRoot = path.resolve(docsRoot, '../..')
@@ -203,7 +203,7 @@ export function readCapabilities(): { version: string; modules: CapabilityRecord
 }
 
 export function readBenchmarks(): BenchmarkRecord {
-  const raw = JSON.parse(readFileSync(path.join(repoRoot, 'docs/benchmarks/results.json'), 'utf8')) as {
+  const raw = JSON.parse(readFileSync(path.join(repoRoot, 'evidence/benchmarks/results.json'), 'utf8')) as {
     runtime: string
     machine: string
     revision: string

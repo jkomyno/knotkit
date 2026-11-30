@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "name": "knotkit",
-  "description": "TypeScript data structures, algorithms, and utilities for browsers and Bun",
+  "description": "TypeScript data structures, algorithms, and utilities for browsers, Node.js, and Bun",
   "repository": "https://github.com/jkomyno/knotkit.git",
   "author": {
     "name": "Alberto Schiabel",

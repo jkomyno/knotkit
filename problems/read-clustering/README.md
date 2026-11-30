@@ -8,7 +8,8 @@ reference.
 
 ## Terms
 
-[`docs/design/vocabulary.md`](../../docs/design/vocabulary.md#read-clustering-vocabulary) settles these names.
+[`contributing/design/vocabulary.md`](../../contributing/design/vocabulary.md#read-clustering-vocabulary) settles these
+names.
 
 - **Read**: one sequenced molecule, as a name, its bases (`A`, `C`, `G`, `T`), and one Phred+33 quality character per
   base.

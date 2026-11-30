@@ -21,7 +21,7 @@ The command runs the selected Vitest suites one file at a time on Node.js, then 
 directory. Render the recorded timings without running the benchmarks again.
 
 ```bash
-uv run scripts/benchmarks/plot.py docs/benchmarks/results.json
+uv run scripts/benchmarks/plot.py evidence/benchmarks/results.json
 ```
 
 Each point is the median of five within-run p50s. Each line spans the smallest to largest of those five p50s. Vitest
@@ -35,7 +35,7 @@ Regenerate it with the pinned Bun or render the [recorded samples](./sketch-resu
 
 ```bash
 mise exec -- python3 -B scripts/benchmarks/sketches.py
-uv run scripts/benchmarks/plot.py docs/benchmarks/sketch-results.json
+uv run scripts/benchmarks/plot.py evidence/benchmarks/sketch-results.json
 ```
 
 ## Reading the baselines

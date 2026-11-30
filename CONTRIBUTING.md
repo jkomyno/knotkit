@@ -1,8 +1,32 @@
 # Contributing to Knotkit
 
-This guide expands the rules in [`AGENTS.md`](./AGENTS.md) into checklists. Setup lives in the [README](./README.md) and
-the release path in [`RELEASING.md`](./RELEASING.md). When in doubt, open the closest existing package or problem and
-mirror it; every convention below is already implemented somewhere in the tree.
+This guide expands the rules in [`AGENTS.md`](./AGENTS.md) into checklists. The release path lives in
+[`RELEASING.md`](./RELEASING.md). When in doubt, open the closest existing package or problem and mirror it; every
+convention below is already implemented somewhere in the tree.
+
+## Setup
+
+The repository uses Bun workspaces, Vitest, tsdown, oxfmt, oxlint, Changesets, and mise. Install
+[mise](https://mise.jdx.dev/getting-started.html), then provision the pinned toolchain and dependencies:
+
+```bash
+mise trust
+mise install
+bun install --frozen-lockfile
+```
+
+Run the complete local verification suite with:
+
+```bash
+bun --bun run lint:ci
+bun --bun run check:vocabulary
+bun --bun run typecheck
+bun --bun run test
+bun --bun run build
+bun --bun run check:capabilities
+bun --bun run check:exports
+bun --bun run check:packed
+```
 
 ## Scripts
 
@@ -19,7 +43,7 @@ mirror it; every convention below is already implemented somewhere in the tree.
 - `bun run test:node`: run the test suite with the ambient Node.js runtime instead of Bun (CI runs it on the Node.js
   versions pinned in `.mise.toml`).
 - `bun --bun run bench`: run package benchmarks.
-- `bun run bench:figures` runs the Vitest comparisons in the [benchmark gallery](./docs/benchmarks/README.md) and
+- `bun run bench:figures` runs the Vitest comparisons in the [benchmark gallery](./evidence/benchmarks/README.md) and
   regenerates their Matplotlib figures.
 - `bun --bun run check:exports`: validate the packed export map of `knotkit`.
 - `bun --bun run check:packed`: pack and install `knotkit`, then verify that it declares no dependencies, that every ESM
@@ -86,8 +110,8 @@ To record the root README showcase, install [VHS](https://github.com/charmbracel
 
 ```bash
 bun run demo:setup
-vhs docs/media/near-duplicate-detection.tape
-ffmpeg -y -sseof -0.4 -i docs/media/near-duplicate-detection.mp4 -frames:v 1 docs/media/near-duplicate-detection.png
+vhs problems/near-duplicate-detection/media/near-duplicate-detection.tape
+ffmpeg -y -sseof -0.4 -i problems/near-duplicate-detection/media/near-duplicate-detection.mp4 -frames:v 1 problems/near-duplicate-detection/media/near-duplicate-detection.png
 ```
 
 ## Repository layout
@@ -114,8 +138,8 @@ files pick it up from the export map and from its directory layout. Model it on 
   fails on an upward import or a cycle.
 - add no runtime dependency. `knotkit` installs with none, and `check:packed` fails when the packed manifest declares
   one. A test-only dependency goes in the `devDependencies` of `packages/package.json`.
-- add its bullet to the root README and to `packages/README.md`, repeating the `oneLiner` of its capability record
-  verbatim.
+- list its directory in a group in `scripts/module-domains.ts`. `capabilities:build` writes its bullet, the `oneLiner`
+  of its capability record, into the root README and `packages/README.md`, and the docs site uses the same group.
 - write a README with the sibling packages' sections, in this order: title, one-paragraph pitch, Install, Use, Choose an
   implementation (only when the package ships more than one layout behind one contract), API, Save and restore (only
   when the package serializes), Errors, Performance, How it works, References, License. Use those headings verbatim —
@@ -125,10 +149,11 @@ files pick it up from the export map and from its directory layout. Model it on 
 - export a frozen `*_KINDS` array and a frozen `__*_LAYOUTS` record beside every discriminated union it ships, so
   callers and sweeps can enumerate and construct every layout without naming one.
 - carry a `knotkit.capability.json` at its root, following
-  [`docs/design/capability-records.md`](./docs/design/capability-records.md). `solves` is written in the caller's
-  vocabulary, every `notFor` entry routes somewhere, and every `chooseWhen` is a predicate over facts the caller has.
-- appear in [`docs/CHOOSING.md`](./docs/CHOOSING.md). Run `capabilities:build` to add the module's record to the
-  generated index and [preinstall routing guide](./skills/knotkit-select/references/routing.md).
+  [`contributing/design/capability-records.md`](./contributing/design/capability-records.md). `solves` is written in the
+  caller's vocabulary, every `notFor` entry routes somewhere, and every `chooseWhen` is a predicate over facts the
+  caller has.
+- be routed by its record. Run `capabilities:build` to add the record to the generated index, the README module lists,
+  and the [preinstall routing guide](./skills/knotkit-select/references/routing.md).
 - include a changeset naming `knotkit` for consumer-visible changes once it is published on npm, and not before. See
   [`RELEASING.md`](./RELEASING.md).
 
@@ -187,23 +212,31 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
 ## Documentation
 
 Three audiences read this tree, and each has one canonical answer site. Package READMEs serve a reader who has already
-chosen the package. [`docs/CHOOSING.md`](./docs/CHOOSING.md) and the capability records serve an agent who has not.
-[`docs/design/`](./docs/design) serves whoever is about to change what either of those can promise. An answer belongs in
-exactly one of the three: the router routes and does not explain, `Choose an implementation` discriminates and does not
-re-teach the API, and `Performance` cites evidence rather than restating it.
+chosen the package. The capability records, and the routers generated from them, serve a reader who has not.
+[`contributing/design/`](./contributing/design) serves whoever is about to change what either of those can promise. An
+answer belongs in exactly one of the three: the router routes and does not explain, `Choose an implementation`
+discriminates and does not re-teach the API, and `Performance` cites evidence rather than restating it.
 
 - Document complexity, mutation, and failure behavior on public APIs, with a `@throws` entry naming the error class and
   codes wherever a function can throw.
 - When a module deliberately diverges from a sibling's approach, say why in the doc comment — the divergence is
   otherwise indistinguishable from an oversight.
 - Follow the naming rules in `AGENTS.md` for `kind` values, interface members, serialization verbs, and accessors, and
-  the plane conventions in [`docs/design/vocabulary.md`](./docs/design/vocabulary.md) for modules, exports,
-  discriminants, and test grammar. A new package that needs a name the tree has not used yet settles it in
+  the plane conventions in [`contributing/design/vocabulary.md`](./contributing/design/vocabulary.md) for modules,
+  exports, discriminants, and test grammar. A new package that needs a name the tree has not used yet settles it in
   `vocabulary.md` in the same change, rather than locally and later.
-- Record work a package knowingly leaves undone in [`docs/deferred-work.md`](./docs/deferred-work.md), with the trigger
-  that would justify doing it, rather than in a README or a code comment. Record a structure the tree has not started in
-  [`FUTURE.md`](./FUTURE.md), with the caller need it would answer; the two files never hold the same entry.
+- Record work a package knowingly leaves undone under Shipped modules in [`ROADMAP.md`](./ROADMAP.md), with the trigger
+  that would justify doing it, rather than in a README or a code comment. Record a module the tree has not started under
+  New modules, with the caller need it would answer; an entry belongs in one section, never both.
 - Name tests so an agent can find them by grepping an export: `describe` takes the exported name verbatim, `it` states
   the behavior in the third person, and a benchmark test reads `name (axis = value, axis = value)`.
 
-## Routing artifacts
+## Where documents go
+
+- [`apps/docs`](./apps/docs) is the public documentation site. Its module pages, router, and catalog are generated from
+  the capability records; see its [README](./apps/docs/README.md).
+- [`contributing/design/`](./contributing/design) holds the reasoning behind the rules in `AGENTS.md`.
+- [`evidence/`](./evidence) holds recorded benchmark timings, figures, and evaluation reports. A claim in a README links
+  here.
+- Plans, research notes, and brainstorms go under `.notes/`, which Git ignores. Turn what is worth keeping into a design
+  document, a roadmap entry, a test, or code.

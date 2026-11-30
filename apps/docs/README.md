@@ -23,7 +23,7 @@ Nothing on the site is typed twice. Three of the four content layers are derived
 | API reference (`/reference`)                  | `packages/*/src` through the `@knotkit/source` export condition                                  | `starlight-typedoc` (TypeDoc + typedoc-plugin-markdown) |
 | Module pages (`/modules/<name>`)              | `packages/<name>/knotkit.capability.json`, plus hand-written prose for `heap` and `sorted-merge` | `scripts/generate.ts`                                   |
 | Problem pages (`/problems/<name>`)            | each problem's README and `problems/<name>/demo.ts`                                              | `scripts/generate.ts`                                   |
-| Gallery, benchmark explorer                   | `problems/README.md`, each problem README, `docs/benchmarks/results.json`                        | `scripts/generate.ts`                                   |
+| Gallery, benchmark explorer                   | `problems/README.md`, each problem README, `evidence/benchmarks/results.json`                    | `scripts/generate.ts`                                   |
 | Guide runner assets (`/run/**`)               | each guide snippet, and `packages/*/src` through `@knotkit/source`                               | `scripts/lib/runnable.ts`                               |
 | `llms.txt`, `llms-full.txt`, `llms-small.txt` | the content collection                                                                           | `starlight-llms-txt`                                    |
 | `<page>.md`                                   | each rendered page, HTML → Markdown with remark                                                  | `src/pages/[...slug].md.ts`                             |
@@ -112,16 +112,16 @@ installer also installs Chromium's system dependencies.
   hand-written pages. Everything else is regenerated and `bun run check` will fail.
 - **Do not restate a number the repository measures.** Pull it from the record (`catalog.json`), from `results.json`, or
   from the problem README, and link the address. If a number appears in prose, it also appears in
-  [`docs/benchmarks/README.md`](../../docs/benchmarks/README.md) or a problem README.
+  [`evidence/benchmarks/README.md`](../../evidence/benchmarks/README.md) or a problem README.
 - **A demo calls the real module.** Islands import `knotkit/<name>` through generated aliases, which resolve to
   `packages/<name>/src`. The pure arithmetic sits in `src/lib/demos.ts` so it can be tested outside a browser; a demo
   that cannot be tested that way is a demo that will drift.
 - **Add a page** by writing MDX under `src/content/docs/` and adding it to `sidebar` in `astro.config.ts` (or a
   directory covered by `autogenerate`). It needs no other registration: `llms.txt`, `llms-full.txt`, and its `.md` twin
   are derived.
-- **Add a module** by adding its capability record and listing it in a group in `scripts/lib/domains.ts`; the build
-  fails until it belongs to one. `bun run generate` picks up the record, the export map, and the README figures; the
-  page, the sidebar entry, the gallery filters, and the agent prompt follow.
+- **Add a module** by adding its capability record and listing it in a group in `scripts/module-domains.ts` at the
+  repository root; the build fails until it belongs to one. `bun run generate` picks up the record, the export map, and
+  the README figures; the page, the sidebar entry, the gallery filters, and the agent prompt follow.
 - **After changing the deployed origin**, set `DOCS_SITE_URL` or edit `scripts/lib/site.ts`, then `bun run generate`;
   the absolute URLs inside every agent prompt come from there.
 

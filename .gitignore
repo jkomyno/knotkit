@@ -283,19 +283,17 @@ dist
 build/
 
 # Local evaluation runs and published scalar-sketch snapshots from commits
-/docs/evaluations/*
-!/docs/evaluations/scalar-sketch/
-!/docs/evaluations/interface-tax/
-/docs/evaluations/interface-tax/*/*/raw/
-/docs/evaluations/scalar-sketch/*/*-dirty/
+/evidence/evaluations/*
+!/evidence/evaluations/scalar-sketch/
+!/evidence/evaluations/interface-tax/
+/evidence/evaluations/interface-tax/*/*/raw/
+/evidence/evaluations/scalar-sketch/*/*-dirty/
 
 # Build cache manifests
 *.tsbuildinfo
 
-# Local planning notes and research surveys
-docs/plans/
-docs/research/
-docs/ideation/
+# Local planning notes, research surveys, and other agent working documents
+.notes/
 
 # Python bytecode caches from the analysis fixtures
 __pycache__/

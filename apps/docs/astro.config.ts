@@ -11,7 +11,7 @@ import starlightTypeDoc, { typeDocSidebarGroup } from 'starlight-typedoc'
 import { guideGroups } from './src/guides/catalog'
 import { twoslashPopupClass } from './src/lib/code-markup'
 
-import { domains } from './scripts/lib/domains'
+import { domains } from '../../scripts/module-domains'
 import type { CatalogProblem } from './scripts/lib/repo'
 import { repoUrl, siteUrl } from './scripts/lib/site'
 
@@ -156,7 +156,7 @@ export default defineConfig({
             },
             {
               label: 'Recorded benchmark timings (JSON)',
-              url: `${repoUrl}/blob/main/docs/benchmarks/results.json`,
+              url: `${repoUrl}/blob/main/evidence/benchmarks/results.json`,
               description: 'the raw per-repeat timings behind every measured claim',
             },
             {

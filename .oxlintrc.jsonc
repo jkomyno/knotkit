@@ -36,7 +36,7 @@
     },
     {
       // The vocabulary rules govern what a package ships, not what a test or a
-      // benchmark calls while proving it. `docs/design/vocabulary.md` is the
+      // benchmark calls while proving it. `contributing/design/vocabulary.md` is the
       // rule each of these restates.
       "files": ["**/src/**/*.ts"],
       "rules": {

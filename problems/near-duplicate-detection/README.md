@@ -77,7 +77,7 @@ the default.
 ## Terms
 
 The project vocabulary defines a word window, a band key, a candidate pair, and a near-duplicate group.
-[Near-duplicate detection vocabulary](../../docs/design/vocabulary.md#near-duplicate-detection-vocabulary).
+[Near-duplicate detection vocabulary](../../contributing/design/vocabulary.md#near-duplicate-detection-vocabulary).
 
 ## Correctness
 

@@ -4820,7 +4820,7 @@
               },
               "configuration": "epsilon=0.01,confidence=0.99,width=512,depth=5",
               "workload": "32 frequency queries after eight unit updates per key; maximum overestimate divided by 256",
-              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+              "artifact": "evidence/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
             },
             {
               "family": "count-min-sketch",
@@ -4838,7 +4838,7 @@
               },
               "configuration": "epsilon=0.01,confidence=0.99,width=512,depth=5",
               "workload": "32 frequency queries after eight unit updates per key; maximum overestimate divided by 256",
-              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+              "artifact": "evidence/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
             },
             {
               "family": "hyperloglog",
@@ -4856,7 +4856,7 @@
               },
               "configuration": "precision=10,registerCount=1024",
               "workload": "cardinality error after 256 distinct updates per repetition",
-              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+              "artifact": "evidence/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
             },
             {
               "family": "hyperloglog",
@@ -4874,7 +4874,7 @@
               },
               "configuration": "precision=10,registerCount=1024",
               "workload": "cardinality error after 256 distinct updates per repetition",
-              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+              "artifact": "evidence/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
             },
             {
               "family": "minhash",
@@ -4913,7 +4913,7 @@
               ],
               "configuration": "signatureSize=128",
               "workload": "Jaccard error across three overlap ratios within each 256-value window",
-              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+              "artifact": "evidence/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
             },
             {
               "family": "minhash",
@@ -4952,7 +4952,7 @@
               ],
               "configuration": "signatureSize=128",
               "workload": "Jaccard error across three overlap ratios within each 256-value window",
-              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+              "artifact": "evidence/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
             },
             {
               "family": "split-block-bloom-filter",
@@ -4972,7 +4972,7 @@
               "absentQueries": 4096,
               "configuration": "expectedEntries=256,targetFalsePositiveProbability=0.01",
               "workload": "256 inserted values and 4096 known-absent queries per repetition in disjoint windows starting at stream offset 10000",
-              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+              "artifact": "evidence/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
             },
             {
               "family": "split-block-bloom-filter",
@@ -4992,7 +4992,7 @@
               "absentQueries": 4096,
               "configuration": "expectedEntries=256,targetFalsePositiveProbability=0.01",
               "workload": "256 inserted values and 4096 known-absent queries per repetition in disjoint windows starting at stream offset 10000",
-              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+              "artifact": "evidence/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
             }
           ]
         }

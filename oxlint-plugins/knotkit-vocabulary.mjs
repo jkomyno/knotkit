@@ -1,5 +1,5 @@
 /**
- * Oxlint rules that enforce the closed vocabulary in `docs/design/vocabulary.md`.
+ * Oxlint rules that enforce the closed vocabulary in `contributing/design/vocabulary.md`.
  *
  * The rules live outside `src/` because they are tooling, not a shipped
  * capability; they are wired in through `.oxlintrc.jsonc` and scoped to
@@ -243,7 +243,7 @@ const kindSpelling = {
     },
     schema: [],
     messages: {
-      spelling: 'kind "{{value}}" is not lowercase kebab-case; see docs/design/vocabulary.md',
+      spelling: 'kind "{{value}}" is not lowercase kebab-case; see contributing/design/vocabulary.md',
       abbreviation:
         'kind "{{value}}" abbreviates "{{segment}}"; spell the axis out, as in struct-of-arrays instead of soa',
     },
@@ -315,7 +315,7 @@ const bannedMember = {
     },
     schema: [],
     messages: {
-      banned: '"{{name}}" is not the settled spelling; see the verb table in docs/design/vocabulary.md',
+      banned: '"{{name}}" is not the settled spelling; see the verb table in contributing/design/vocabulary.md',
     },
   },
   create(context) {
@@ -446,7 +446,7 @@ const errorCodeSpelling = {
     type: 'problem',
     docs: { description: 'Error codes are SCREAMING_SNAKE_CASE and name the rule, not the symptom.' },
     schema: [],
-    messages: { spelling: 'error code "{{value}}" is not SCREAMING_SNAKE_CASE; see docs/design/vocabulary.md' },
+    messages: { spelling: 'error code "{{value}}" is not SCREAMING_SNAKE_CASE; see contributing/design/vocabulary.md' },
   },
   create(context) {
     let declarations = new Map()
@@ -488,7 +488,7 @@ const scalarConstructor = {
     type: 'problem',
     docs: { description: 'Use Domain.make for constructing a branded primitive (vocabulary.md).' },
     schema: [],
-    messages: { spelling: 'Expose the scalar constructor as {{name}}.make; see docs/design/vocabulary.md' },
+    messages: { spelling: 'Expose the scalar constructor as {{name}}.make; see contributing/design/vocabulary.md' },
   },
   create(context) {
     let declarations
