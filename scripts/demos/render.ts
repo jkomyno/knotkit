@@ -80,13 +80,15 @@ export function renderTerminalPlot(plot: Plot, columns: number): readonly string
         const offset = 4 * ((4 * row + dy) * canvas.w + 2 * column + dx)
         const alpha = canvas.px[offset + 3]
 
-        if (alpha >= 62) {
-          dots |= BRAILLE_DOTS[dot]
+        if (alpha < 62) {
+          continue
+        }
 
-          if (alpha > strongest) {
-            strongest = alpha
-            pixel = offset
-          }
+        dots |= BRAILLE_DOTS[dot]
+
+        if (alpha > strongest) {
+          strongest = alpha
+          pixel = offset
         }
       }
 

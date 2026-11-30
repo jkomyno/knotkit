@@ -60,14 +60,16 @@ export function greedyAllocation({ layers, fixedBits }: AllocationProblem, budge
       for (const [j, option] of choices.entries()) {
         const extra = option.bits - current.bits
 
-        if (extra > 0 && extra <= budget - bits && option.loss < current.loss) {
-          const ratio = (current.loss - option.loss) / extra
+        if (!(extra > 0 && extra <= budget - bits && option.loss < current.loss)) {
+          continue
+        }
 
-          if (ratio > bestRatio) {
-            bestRatio = ratio
-            bestLayer = i
-            bestChoice = j
-          }
+        const ratio = (current.loss - option.loss) / extra
+
+        if (ratio > bestRatio) {
+          bestRatio = ratio
+          bestLayer = i
+          bestChoice = j
         }
       }
     }
