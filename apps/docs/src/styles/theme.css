@@ -207,6 +207,10 @@ header.header {
   padding: 0.0625rem 0.3rem;
 }
 
+.zbs-searchbox__footer .zbs-searchbox__branding {
+  display: none;
+}
+
 .kx-topnav {
   display: flex;
   align-items: center;
