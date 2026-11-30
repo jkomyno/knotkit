@@ -30,18 +30,22 @@ module for the candidate and reference flame graphs.
 
 ## Changes tested
 
-The following results use the ordinary Vitest benchmark runner. Each implementation ran in four fresh Bun processes in
-the order before, after, after, before, repeated twice. Each number is the median of the four process p50s. The
-screening table above used separate runs and its absolute times differ. The machine was shared during measurement.
-[Per-process timings and reference controls](./experiments.json)
+The following results were recorded with the Vitest benchmark runner, before the move to `bun test`. Each implementation
+ran in four fresh Bun processes in the order before, after, after, before, repeated twice. Each number is the median of
+the four process p50s. The screening table above used separate runs and its absolute times differ. The machine was
+shared during measurement. [Per-process timings and reference controls](./experiments.json)
 
-| Experiment                                                                                          |   Before |    After | Decision                                                                                                                                                       |
-| --------------------------------------------------------------------------------------------------- | -------: | -------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Snapshot-set, initialize the first toggle directly                                                  |  8.78 ms |  7.82 ms | Kept. The four new process medians were below all four originals. Construction improved from 5.31 to 4.47 ms and mutation with snapshots from 9.36 to 8.36 ms. |
-| [Cache, splice an existing slot directly to the head](./experiments/cache-move.patch)               |  4.68 ms |  4.47 ms | Dropped. The observed ranges overlap and two of four adjacent pairs lost.                                                                                      |
-| [Compressed trie, skip the first edge comparison](./experiments/trie-edge.patch)                    | 10.51 ms | 10.20 ms | Dropped. The candidate ranged from 8.87 to 14.00 ms.                                                                                                           |
-| [Roaring bitset, use a fixed-step search](./experiments/bitset-search.patch)                        | 13.95 ms | 14.88 ms | Dropped. All four candidate runs were slower.                                                                                                                  |
-| [Inverted index, visit a single matched posting range directly](./experiments/single-posting.patch) |  1.83 µs |  2.31 µs | Dropped. The public callback path got slower in all four processes.                                                                                            |
+| Experiment                                                    |   Before |    After | Decision                                                                                                                                                       |
+| ------------------------------------------------------------- | -------: | -------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Snapshot-set, initialize the first toggle directly            |  8.78 ms |  7.82 ms | Kept. The four new process medians were below all four originals. Construction improved from 5.31 to 4.47 ms and mutation with snapshots from 9.36 to 8.36 ms. |
+| Cache, splice an existing slot directly to the head           |  4.68 ms |  4.47 ms | Dropped. The observed ranges overlap and two of four adjacent pairs lost.                                                                                      |
+| Compressed trie, skip the first edge comparison               | 10.51 ms | 10.20 ms | Dropped. The candidate ranged from 8.87 to 14.00 ms.                                                                                                           |
+| Roaring bitset, use a fixed-step search                       | 13.95 ms | 14.88 ms | Dropped. All four candidate runs were slower.                                                                                                                  |
+| Inverted index, visit a single matched posting range directly |  1.83 µs |  2.31 µs | Dropped. The public callback path got slower in all four processes.                                                                                            |
+
+The candidate diffs themselves were not retained: each row names the change that was measured and the decision it
+earned, and [the per-process timings](./experiments.json) hold the numbers. The kept snapshot-set change is
+[profiled after the change](./snapshot-set-after.svg).
 
 The trie benchmark now measures repeated queries whose caller already has the segments. The 10.67 → 7.19 ms comparison
 used the same 10,000 queries and stored values in three fresh processes. Preparing the segments takes time and memory,
@@ -71,12 +75,13 @@ produced the original checksums. [Deque flame graph after the change](./deque-af
 
 ## Reproduce
 
-The selection records the exact package benchmark, test name, candidate and reference. The profiler substitutes a
-collector for Vitest test registration and runs the original fixture, assertions and synchronous benchmark bodies with
-Bun. It checks that both series write the same numeric result to the benchmark sink, warms each series, then records
-twelve batches in alternating order. CPU sampling runs separately for 800 ms per series. Flame widths represent stack
-samples within each run. The comparison plot uses the unprofiled timings. [Selected workloads](./workloads.json) ·
-[Raw timing batches and stacks](./raw) · [Combined Speedscope profiles](./profiles.speedscope.json)
+The selection records the exact package benchmark, test name, candidate and reference. The profiler replaces
+`benchmarkTest` and `bun:test`'s `test` with a collector, so the original fixture, assertions and synchronous benchmark
+bodies run under Bun unchanged. It checks that both series write the same numeric result to the benchmark sink, warms
+each series, then records twelve batches in alternating order. CPU sampling runs separately for 800 ms per series. Flame
+widths represent stack samples within each run. The comparison plot uses the unprofiled timings.
+[Selected workloads](./workloads.json) · [Raw timing batches and stacks](./raw) ·
+[Combined Speedscope profiles](./profiles.speedscope.json)
 
 Run from the repository root with the pinned Bun. The screening measurements used source revision `8ed4341`. The
 retained snapshot-set optimization and the trie benchmark control have separate profiles. The following loop collects a

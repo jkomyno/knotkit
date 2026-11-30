@@ -280,7 +280,8 @@ dist
 
 build/
 
-# Local evaluation runs and published scalar-sketch snapshots from commits
+# Local evaluation runs stay out of Git. A published snapshot is force-added from the two dirs re-included below,
+# which are the only evaluations a capability record may cite.
 /evidence/evaluations/*
 !/evidence/evaluations/scalar-sketch/
 !/evidence/evaluations/interface-tax/
