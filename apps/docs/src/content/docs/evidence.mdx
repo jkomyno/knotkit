@@ -40,10 +40,9 @@ queue finds each entry by value after building its index. The table shows exactl
 
 ## The interface-tax study
 
-[`evidence/evaluations/interface-tax/0.1.0/c379140dadb0/report.md`](https://github.com/jkomyno/knotkit/blob/main/evidence/evaluations/interface-tax/0.1.0/c379140dadb0/report.md)
-is an openly audited same-algorithm interface-tax study. It marks each benchmark panel `yes` or `no` for "same algorithm
-as the handwritten baseline" and includes the losses. Where the same algorithm runs on both sides, the gap is layout and
-call overhead, and the study measures it.
+`bun run bench:tax` audits every benchmark panel against its handwritten baseline, marking each `yes` or `no` for "same
+algorithm as the baseline" and keeping the losses. Where the same algorithm runs on both sides, the gap is layout and
+call overhead, and the study measures it. Its capture is local data: re-run the command to read the current numbers.
 
 ## Run the benchmarks yourself
 

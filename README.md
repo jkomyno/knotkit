@@ -225,15 +225,16 @@ See [`problems/README.md`](./problems/README.md) for all 19.
 ## Evidence
 
 Every claim in this README has an address. [Measured results](https://knotkit.jkomyno.dev/evidence/) explains how each
-benchmark is run, and [`evidence/`](./evidence) holds the recorded timings, figures, and evaluation reports.
+benchmark is run, and [`evidence/`](./evidence) holds the recorded timings and figures. Evaluation captures stay local:
+`bun run evaluate` and `bun run bench:tax` write them, and no record cites one.
 
 - [`verification/`](./verification) holds 25 TLA+ models, replayed against the real implementations.
 - [`problems/speculative-decoding/docs/RESULTS.md`](./problems/speculative-decoding/docs/RESULTS.md) reports a 39.1%
   paired-latency reduction (95% CI 36.1–42.0%) on one NVIDIA A10, with 50 of 50 held-out continuations token-identical
   to the target-only output. The target is a 260K-parameter TinyStories model and the n-gram draft costs no forward
   pass. With Qwen2.5-0.5B drafting for Qwen2.5-1.5B, latency was 37.4% higher than the target alone.
-- [`evidence/evaluations/interface-tax/0.1.0/c379140dadb0/report.md`](./evidence/evaluations/interface-tax/0.1.0/c379140dadb0/report.md)
-  is an openly audited same-algorithm interface-tax study, including the losses.
+- `bun run bench:tax` is an openly audited same-algorithm interface-tax study: it marks every benchmark panel `yes` or
+  `no` for "same algorithm as the baseline", including the losses.
 
 ## Conventions
 

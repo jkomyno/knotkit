@@ -10,6 +10,7 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
@@ -29,7 +30,9 @@ PANELS = {
 PHASES = ("build", "query")
 DIRECTIONS = {"knotkit-slower", "knotkit-faster"}
 PROTOCOL = "packages/scalar-sketch/evaluation/protocol.ts"
-SUPERSEDED = ROOT / "evidence/evaluations/interface-tax/0.1.0/c650c8ca4030"
+# The pilot capture a paired run compares against. Captures stay local (see .gitignore), so a comparison needs a
+# copy at this path; without one the run records its own cells and skips the regression and stability sections.
+PILOT = ROOT / "evidence/evaluations/interface-tax/0.1.0/c650c8ca4030"
 BUILD_CONSTANT = "EVALUATION_MINHASH_CONSTRUCTION_INVOCATIONS_PER_SAMPLE"
 # Each audit describes the algorithm at the timed boundary.
 ALGORITHM_AUDIT = {
@@ -788,7 +791,7 @@ def frontier_findings(controls):
 
 
 def regression_check(cells, rules):
-    old = {cell_key(cell): cell for cell in read_json(SUPERSEDED / "cells.json")["cells"]}
+    old = {cell_key(cell): cell for cell in read_json(PILOT / "cells.json")["cells"]}
     matched = 0
     regressions = []
     for cell in cells:
@@ -840,7 +843,7 @@ def display_stage(stage):
 def build_stability(cells):
     panels = {cell["panel"] for cell in cells}
     prior = [
-        cell for cell in read_json(SUPERSEDED / "cells.json")["cells"] if cell["panel"] in panels
+        cell for cell in read_json(PILOT / "cells.json")["cells"] if cell["panel"] in panels
     ]
     batched = [c for c in cells if ALGORITHM_AUDIT[c["algorithmAudit"]["build"]]["sameAlgorithm"]]
     previously_measured = {cell_key(c) for c in batched}
@@ -1008,7 +1011,7 @@ def markdown(
                 f"{audit['knotkitAlgorithm']} | {'yes' if audit['sameAlgorithm'] else 'no'} | {audit['evidence']} |"
             )
     if stability:
-        prior_report = os.path.relpath(SUPERSEDED / "report.md", output.resolve())
+        prior_report = os.path.relpath(PILOT / "report.md", output.resolve())
         lines += [
             "",
             "## Build-phase stability",
@@ -1345,11 +1348,19 @@ def main():
     scratch /= "all" if complete else "+".join(selected)
     paired_output = address if complete else scratch
     output = args.output or (paired_output if args.compare_with else scratch / "first-capture")
-    if output.resolve() == SUPERSEDED.resolve():
+    if output.resolve() == PILOT.resolve():
         parser.error("The superseded pilot is preserved at its original address.")
     if output.resolve() == address.resolve() and not (complete and args.compare_with):
         parser.error("The addressed artifact requires two complete captures.")
     previous = read_json(args.compare_with) if args.compare_with else None
+    # A paired run compares against the pilot capture, which is local data rather than a committed artifact.
+    has_pilot = previous is not None and (PILOT / "cells.json").is_file()
+    if previous is not None and not has_pilot:
+        print(
+            f"No pilot capture at {PILOT}; this run records its own cells and skips the regression check "
+            "and the stability table.",
+            file=sys.stderr,
+        )
     rules = protocol()
     run = environment(version, revision)
     cells, quotes, times, controls = [], {}, {}, []
@@ -1381,8 +1392,8 @@ def main():
             raw_captures.insert(0, first_raw)
         cells, consistency = compare_runs(previous, cells, run, rules)
         controls = compare_frontiers(previous, controls, rules)
-        regressions = regression_check(cells, rules) if previous else None
-        stability = build_stability(cells) if previous else None
+        regressions = regression_check(cells, rules) if has_pilot else None
+        stability = build_stability(cells) if has_pilot else None
         report = {
             "runtime": f"{run['runtime']} {run['runtimeVersion']}",
             "machine": run["machine"],
@@ -1403,7 +1414,9 @@ def main():
         }
         if previous:
             report["firstRun"] = {key: previous[key] for key in ("run", "panelWallSeconds")}
-            report["supersedes"] = SUPERSEDED.relative_to(ROOT).as_posix()
+
+        if has_pilot:
+            report["supersedes"] = PILOT.relative_to(ROOT).as_posix()
         data = staging / "cells.json"
         save_and_render(report, data)
         manifest = {
