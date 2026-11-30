@@ -24,7 +24,7 @@
  */
 
 /** A slot nothing occupies; it sits on the free list. */
-export const SLOT_FREE = 0
+const SLOT_FREE = 0
 /**
  * A slot that keeps only its key, so a policy can recognise a recently
  * evicted key when it is set again. It is not an entry: reads, `size`, and
@@ -59,7 +59,7 @@ function sizedColumn<A extends Int32Array | Uint8Array | Float64Array>(
  * A doubly linked list threaded through the store's link columns. A slot sits
  * in at most one list at a time, because every list shares those columns.
  */
-export interface SlotList {
+interface SlotList {
   /** Number of slots in the list. O(1). */
   readonly size: number
   /** The slot at the head, or 0 when the list is empty. O(1). */

@@ -227,7 +227,7 @@ export function createBitset(kernel: BitsetKernel): Bitset {
 }
 
 /** Whether a value is an id, without throwing: `has` is total. */
-export function isId(value: unknown): value is number {
+function isId(value: unknown): value is number {
   return typeof value === 'number' && value >>> 0 === value
 }
 

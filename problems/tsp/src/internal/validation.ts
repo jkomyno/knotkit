@@ -69,7 +69,7 @@ export function parseInstanceName(name: unknown): string {
  *
  * @throws {TspInvalidInputError} `INVALID_INSTANCE` when the value is not an object with finite `x` and `y`.
  */
-export function parsePoint(point: unknown, index: number): Point {
+function parsePoint(point: unknown, index: number): Point {
   const parsed = schemas().point.safeParse(point)
 
   if (!parsed.success) {
@@ -238,7 +238,7 @@ export function assertParentIndices(indices: readonly number[], expectedSize: nu
 }
 
 /** Validate the metadata returned by an injected local-search policy. */
-export function assertLocalSearchImprovements(value: number, attempts: number): void {
+function assertLocalSearchImprovements(value: number, attempts: number): void {
   if (!Number.isSafeInteger(value) || value < 0 || value > attempts) {
     throw new TspInvalidInputError(
       'INVALID_POLICY',

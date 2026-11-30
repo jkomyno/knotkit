@@ -1,6 +1,6 @@
 import spec from '../../fixtures/tiny-prefix.json'
 
-export interface TokenWeights {
+interface TokenWeights {
   readonly target: readonly bigint[]
   readonly draft: readonly bigint[]
 }

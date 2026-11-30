@@ -19,7 +19,7 @@ export const problemsRoot = path.join(repoRoot, 'problems')
 
 const GitHubRoot = 'https://github.com/jkomyno/knotkit/blob/main'
 
-export interface NotForEntry {
+interface NotForEntry {
   readonly need: string
   readonly use: string
 }
@@ -34,14 +34,14 @@ export interface FactoryRecord {
   readonly throws: readonly string[]
 }
 
-export interface KindRecord {
+interface KindRecord {
   readonly value: string
   readonly factory: string
   readonly chooseWhen: string
   readonly cost: string
 }
 
-export interface SerializationRecord {
+interface SerializationRecord {
   readonly entrypoint: string
   readonly formats: readonly string[]
   readonly functions: readonly string[]
@@ -49,7 +49,7 @@ export interface SerializationRecord {
   readonly stability: string
 }
 
-export interface CapabilityRecord {
+interface CapabilityRecord {
   readonly module: string
   readonly layer: string
   readonly oneLiner: string
@@ -64,7 +64,7 @@ export interface CapabilityRecord {
   readonly since: string
 }
 
-export interface FigureRecord {
+interface FigureRecord {
   readonly src: string
   readonly alt: string
   readonly source: string
@@ -93,7 +93,7 @@ export interface CatalogModule extends CapabilityRecord {
   readonly demoCommand: string
 }
 
-export interface BenchmarkRow {
+interface BenchmarkRow {
   readonly label: string
   readonly baseline: boolean
   readonly median: number
@@ -102,7 +102,7 @@ export interface BenchmarkRow {
   readonly samples: readonly number[]
 }
 
-export interface BenchmarkWorkload {
+interface BenchmarkWorkload {
   readonly title: string
   readonly detail: string
   readonly rows: readonly BenchmarkRow[]
@@ -114,7 +114,7 @@ export interface BenchmarkComparison {
   readonly workloads: readonly BenchmarkWorkload[]
 }
 
-export interface BenchmarkRecord {
+interface BenchmarkRecord {
   readonly runtime: string
   readonly machine: string
   readonly revision: string
@@ -193,7 +193,7 @@ export function readExportAliases(): Record<string, string> {
   return aliases
 }
 
-export function readCapabilities(): { version: string; modules: CapabilityRecord[] } {
+function readCapabilities(): { version: string; modules: CapabilityRecord[] } {
   const index = JSON.parse(readFileSync(path.join(packagesRoot, 'capabilities.json'), 'utf8')) as {
     version: string
     modules: CapabilityRecord[]
@@ -202,7 +202,7 @@ export function readCapabilities(): { version: string; modules: CapabilityRecord
   return { version: index.version, modules: index.modules }
 }
 
-export function readBenchmarks(): BenchmarkRecord {
+function readBenchmarks(): BenchmarkRecord {
   const raw = JSON.parse(readFileSync(path.join(repoRoot, 'evidence/benchmarks/results.json'), 'utf8')) as {
     runtime: string
     machine: string
@@ -385,7 +385,7 @@ function readLeadingParagraph(readmePath: string): { title: string; summary: str
   return { title: (titleLine ?? '').replace(/^#\s+/, '').trim(), summary: body.join(' ') }
 }
 
-export function readProblems(): CatalogProblem[] {
+function readProblems(): CatalogProblem[] {
   const index = readProblemIndex()
   const problems: CatalogProblem[] = []
 

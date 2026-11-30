@@ -6,7 +6,7 @@ export const topicCount: number = fixtures.topicCount
 export const rowsPerSource: number = fixtures.rowsPerSource
 export const deliveryCap: bigint = BigInt(fixtures.deliveryCap)
 export const rangeCounts: readonly number[] = [1, 10, 100, 1000]
-export const rotationSeed = 2512
+const rotationSeed = 2512
 
 interface ExtraRows {
   readonly start: number

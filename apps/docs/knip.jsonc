@@ -1,0 +1,7 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // Guide sources render as copyable modules and run in the guide runner, so their exports are the reader's API.
+  "entry": ["src/guides/*.ts"],
+  // astro.config.ts names the font files by path, which knip cannot trace to the packages.
+  "ignoreDependencies": ["@fontsource-variable/inter", "@fontsource-variable/jetbrains-mono"],
+}

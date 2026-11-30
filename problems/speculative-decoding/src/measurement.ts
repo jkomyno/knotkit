@@ -13,7 +13,7 @@ interface PromptIdentity {
   readonly sha256: string
 }
 
-export interface MeasurementSettings {
+interface MeasurementSettings {
   readonly temperature: number
   readonly continuationLimit: number
   readonly draftLengths: readonly number[]

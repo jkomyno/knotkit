@@ -19,13 +19,6 @@ export const LARGE_BENCH_OPTIONS = {
   warmupTime: 0,
 } as const
 
-export interface BenchRunOptions {
-  readonly iterations: number
-  readonly time: number
-  readonly warmupIterations: number
-  readonly warmupTime: number
-}
-
 export function permutation(length: number, seed: number = SEED): readonly number[] {
   const random = splitmix32(seed)
   const result: number[] = []

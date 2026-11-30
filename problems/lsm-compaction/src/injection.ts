@@ -12,7 +12,7 @@ interface CompactionSource {
   readonly count: number
 }
 
-export type Compaction = CompactionSource &
+type Compaction = CompactionSource &
   (
     | { readonly mergeDestination: boolean }
     | { readonly overlapping: ReadonlySet<SortedRun>; readonly fileEntries: number }

@@ -14,7 +14,7 @@ export const sizeTieredCompaction: CompactionPolicy = (levels, { fanout }) => {
 }
 
 /** Batch level-zero flushes, then merge whole runs between geometrically sized levels. */
-export const leveledCompaction: CompactionPolicy = (levels, { fanout, flushEntries }) => {
+const leveledCompaction: CompactionPolicy = (levels, { fanout, flushEntries }) => {
   const level = levels.findIndex((runs, index) =>
     index === 0 ? runs.length >= fanout : (runs[0]?.entries.length ?? 0) > flushEntries * fanout ** index,
   )
@@ -23,7 +23,7 @@ export const leveledCompaction: CompactionPolicy = (levels, { fanout, flushEntri
 }
 
 /** Batch L0, then move one oldest file at a time. Deeper files have disjoint closed key ranges. */
-export const overlapLeveledCompaction: CompactionPolicy = (levels, { fanout, flushEntries }) => {
+const overlapLeveledCompaction: CompactionPolicy = (levels, { fanout, flushEntries }) => {
   const level = levels.findIndex((runs, index) =>
     index === 0
       ? runs.length >= fanout

@@ -260,7 +260,7 @@ export function oracleDistribution(
   return { counts, unreachable, maxDistance: counts.length - 1 }
 }
 
-export function oracleRequireVertex(dictionary: WordDictionary, verb: string, vertex: number): number {
+function oracleRequireVertex(dictionary: WordDictionary, verb: string, vertex: number): number {
   if (!Number.isInteger(vertex) || vertex < 0 || vertex >= dictionary.size) {
     throw new Error(`${verb} received vertex ${vertex} outside 0 … ${dictionary.size - 1}`)
   }

@@ -1,7 +1,7 @@
 import { SortedBlockInvalidInputError } from '../errors'
 
 /** The restart interval a block uses when the caller names none. */
-export const DEFAULT_RESTART_INTERVAL = 16
+const DEFAULT_RESTART_INTERVAL = 16
 
 /**
  * Resolve the restart interval option.

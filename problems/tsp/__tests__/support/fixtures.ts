@@ -15,7 +15,7 @@ function fixtureNames(pattern: RegExp): string[] {
 
 const FIXTURE_PATTERN = /^(?<family>sim-grid-B-|d)(?<size>\d+)\.tsp$/
 
-export type TspFixtureFamily = 'sim-grid-B' | 'd'
+type TspFixtureFamily = 'sim-grid-B' | 'd'
 
 export interface TspFixture {
   readonly fileName: string

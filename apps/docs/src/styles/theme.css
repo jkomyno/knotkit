@@ -2904,24 +2904,6 @@ nav.sidebar .sidebar-content {
   opacity: 1;
 }
 
-.kx-plot__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
-  font-size: 0.76rem;
-  color: var(--kx-muted);
-}
-
-.kx-plot__swatch {
-  display: inline-block;
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 2px;
-  margin-right: 0.3rem;
-  vertical-align: -0.05rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .kx-button {
     transition: none;

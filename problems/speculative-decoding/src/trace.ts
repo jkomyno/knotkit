@@ -17,20 +17,20 @@ export interface TraceExpectation extends TraceIdentity {
   readonly continuationLimit: number
 }
 
-export interface GenerationTiming {
+interface GenerationTiming {
   readonly elapsedMs: number
   readonly outputTokens: number
   readonly outputTokenIds: readonly number[]
   readonly peakAllocatedBytes: number
 }
 
-export interface GenerationRound {
+interface GenerationRound {
   readonly proposed: number
   readonly accepted: number
   readonly emitted: number
 }
 
-export interface GenerationCounters {
+interface GenerationCounters {
   readonly targetForwardCalls: number
   readonly draftForwardCalls: number
   readonly rounds: readonly GenerationRound[]

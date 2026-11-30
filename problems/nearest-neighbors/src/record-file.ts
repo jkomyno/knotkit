@@ -5,8 +5,8 @@ import { join } from 'node:path'
 import { invalidOptions, NearestNeighborsInvalidInputError } from './errors'
 import { snapshotCoordinates, type Vector } from './search'
 
-export const PAGE_BYTES = 4096
-export const PARALLEL_READS = 4
+const PAGE_BYTES = 4096
+const PARALLEL_READS = 4
 const WRITE_BYTES = 256 * 1024
 
 export interface DiskOptions {
@@ -16,7 +16,7 @@ export interface DiskOptions {
   readonly configureFile?: (fd: number) => void
 }
 
-export interface RecordReader {
+interface RecordReader {
   readonly pageReads: number
   readonly visit: (
     rows: readonly number[],

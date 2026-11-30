@@ -3,7 +3,7 @@ import type { Objective } from '../objective'
 
 export type NonEmptyReadonlyArray<T> = readonly [T, ...T[]]
 
-export function assertNonEmptyPopulation<T>(population: readonly T[]): asserts population is NonEmptyReadonlyArray<T> {
+function assertNonEmptyPopulation<T>(population: readonly T[]): asserts population is NonEmptyReadonlyArray<T> {
   if (population.length === 0) {
     throw new EvolutionInvalidInputError('EMPTY_POPULATION', 'population must contain at least one candidate')
   }

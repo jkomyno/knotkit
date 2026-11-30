@@ -27,12 +27,6 @@ export function assertUint64(value: unknown): asserts value is bigint {
   }
 }
 
-export function assertSeed32(value: unknown): asserts value is number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > UINT32_MAX) {
-    throw new HashInvalidInputError('INVALID_SEED', 'MurmurHash3 seeds must be unsigned 32-bit integers')
-  }
-}
-
 export function assertSeed64(value: unknown): asserts value is bigint {
   if (typeof value !== 'bigint' || value < 0n || value > UINT64_MAX) {
     throw new HashInvalidInputError('INVALID_SEED', 'xxHash seeds must be unsigned 64-bit bigints')

@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 
 /** Short keys over a four-byte alphabet, including the empty key, so generated sets repeat keys and share prefixes. */
-export const keyBytes: fc.Arbitrary<Uint8Array> = fc
+const keyBytes: fc.Arbitrary<Uint8Array> = fc
   .array(fc.constantFrom(0x00, 0x01, 0x7f, 0xff), { maxLength: 6 })
   .map((bytes) => Uint8Array.from(bytes))
 

@@ -29,7 +29,7 @@ function lowerMedianRank(width: number): number {
   return Math.floor((width - 1) / 2)
 }
 
-export function histogramScan({ keys, keyCount, width, output }: BoundedWindow): () => void {
+function histogramScan({ keys, keyCount, width, output }: BoundedWindow): () => void {
   const counts = new Uint32Array(keyCount)
   const rank = lowerMedianRank(width)
 
@@ -58,7 +58,7 @@ export function histogramScan({ keys, keyCount, width, output }: BoundedWindow):
   }
 }
 
-export function fenwickScan({ keys, keyCount, width, output }: BoundedWindow): () => void {
+function fenwickScan({ keys, keyCount, width, output }: BoundedWindow): () => void {
   const counts = new Uint32Array(keyCount + 1)
   const top = 2 ** Math.floor(Math.log2(keyCount))
   const rank = lowerMedianRank(width)
@@ -98,7 +98,7 @@ export function fenwickScan({ keys, keyCount, width, output }: BoundedWindow): (
   }
 }
 
-export function simdScan(module: WebAssembly.Module, { keys, keyCount, width, output }: BoundedWindow): () => void {
+function simdScan(module: WebAssembly.Module, { keys, keyCount, width, output }: BoundedWindow): () => void {
   let leaves = 4
   let shift = 0
 
@@ -132,7 +132,7 @@ export function simdScan(module: WebAssembly.Module, { keys, keyCount, width, ou
   }
 }
 
-export function frequencyTableScan(
+function frequencyTableScan(
   create: (capacity: number) => Pick<FrequencyTable, 'add' | 'at' | 'clear'>,
   { keys, keyCount, width, output }: BoundedWindow,
 ): () => void {

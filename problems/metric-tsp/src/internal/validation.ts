@@ -4,7 +4,7 @@ import { MetricTspInvalidInputError } from '../errors'
 import { HELD_KARP_MAX_VERTEX_COUNT, METRIC_TSP_MAX_DISTANCE_BYTES, METRIC_TSP_MAX_VERTEX_COUNT } from '../limits'
 
 /** Build the invalid-input failure every caller-contract violation in this package throws. */
-export function invalidInput(code: MetricTspInvalidInputErrorCode, message: string): MetricTspInvalidInputError {
+function invalidInput(code: MetricTspInvalidInputErrorCode, message: string): MetricTspInvalidInputError {
   return new MetricTspInvalidInputError(code, message)
 }
 
