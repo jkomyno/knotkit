@@ -1,5 +1,5 @@
 /** The collector supplies the construction batch size from the scalar-sketch protocol. */
-export const BUILD_INVOCATIONS_PER_SAMPLE = Number(process.env['KNOTKIT_TAX_BUILD_INVOCATIONS'] ?? 1)
+export const BUILD_INVOCATIONS_PER_SAMPLE = Number(process.env['KNOTKIT_OVERHEAD_BUILD_INVOCATIONS'] ?? 1)
 
 /**
  * Build independent structures and consume each result inside the same timed sample.

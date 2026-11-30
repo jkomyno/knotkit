@@ -155,6 +155,20 @@ evicts next.
   `*_KINDS` array, that each factory produces the kind it is keyed by, and that the table is frozen. That test is what
   keeps the enumeration from becoming a claim nobody checks.
 
+## Evidence vocabulary
+
+A claim in `evidence/` has an address, and these are the words that address it.
+
+- **Interface overhead** is the ratio of a Knotkit call path to a hand-written loop that runs the same algorithm over
+  the same input at the same boundary. Above 1 is what the public API adds: argument validation, branded primitives,
+  closures, the iteration protocol, and the structure's own allocation. `bun run bench:overhead` measures it over four
+  caller workloads, each in a build phase and a query phase.
+- **Same-algorithm audit** is the per-panel record of whether the baseline really runs the algorithm the Knotkit side
+  runs. When it does not, the ratio describes a different algorithm and is reported under "Algorithm choice"; counting
+  it as overhead would attribute an algorithmic difference to the API.
+- **Directional verdict** is `knotkit-slower` or `knotkit-faster`, published only when two runs in opposite order agree
+  inside the protocol's ratio bound. A cell whose runs disagree is marked unstable and states no direction.
+
 ## Sorted merge vocabulary
 
 `mergeSorted(order, sources)` merges already-sorted iterables as one lazy stream. Equal items are emitted in source

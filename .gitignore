@@ -280,7 +280,7 @@ dist
 
 build/
 
-# Evaluation captures are local data, never published: `bun run evaluate` and `bun run bench:tax` write here, and
+# Evaluation captures are local data, never published: `bun run evaluate` and `bun run bench:overhead` write here, and
 # `check:capabilities` rejects a record that cites an artifact Git does not track.
 /evidence/evaluations/*
 

@@ -1,4 +1,4 @@
-import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/tax-build.mjs'
+import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/overhead-build.mjs'
 import { splitmix32 } from 'knotkit/prng'
 import { benchmarkSink, benchmarkTest, type Bench } from 'knotkit/testing'
 import { describe, test } from 'bun:test'
@@ -71,14 +71,14 @@ for (const benchGraph of benchGraphs) {
     buildBaseline: () => State,
     query: (state: State) => number,
   ): void => {
-    benchmark(`interface tax / ${workload} build (${label})`, async ({ bench, meta }) => {
+    benchmark(`interface overhead / ${workload} build (${label})`, async ({ bench, meta }) => {
       for (const { preset, build } of rows) {
         assert.strictEqual(build().size, vertices, preset)
       }
 
       assert.strictEqual(buildBaseline().size, vertices)
       Object.assign(meta, {
-        interfaceTax: {
+        interfaceOverhead: {
           ...shape,
           phase: 'build',
           invocationsPerSample: BUILD_INVOCATIONS_PER_SAMPLE,
@@ -99,14 +99,14 @@ for (const benchGraph of benchGraphs) {
       )
     })
 
-    benchmark(`interface tax / ${workload} query (${label})`, async ({ bench, meta }) => {
+    benchmark(`interface overhead / ${workload} query (${label})`, async ({ bench, meta }) => {
       const expected = query(buildBaseline())
 
       for (const { preset, build } of rows) {
         assert.strictEqual(query(build()), expected, preset)
       }
 
-      Object.assign(meta, { interfaceTax: { ...shape, phase: 'query', invocationsPerSample: 1, workload } })
+      Object.assign(meta, { interfaceOverhead: { ...shape, phase: 'query', invocationsPerSample: 1, workload } })
       await bench.compare(
         ...rows.map(({ preset, build }) => queryRow(bench, preset, build, query)),
         queryRow(bench, 'baseline', buildBaseline, query),

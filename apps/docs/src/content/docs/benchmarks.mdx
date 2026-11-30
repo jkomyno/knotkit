@@ -32,8 +32,10 @@ Where the same operation and policy run on both sides — deque, heap against `h
 traversal against a typed-array loop — a gap reflects layout and call overhead. Native operations can win: the direct
 array reads in the ordered-map and frequency-table panels are faster than the structures, and the gallery records that.
 
-`bun run bench:tax` is the interface-tax study: it marks every panel `yes` or `no` for "same algorithm as the baseline",
-including the losses. Its capture is local, so re-run it rather than reading a committed report.
+`bun run bench:overhead` measures interface overhead: each panel times Knotkit's public call path against a hand-written
+loop of the same algorithm, so the ratio is the cost of the API rather than of the algorithm. It marks every panel `yes`
+or `no` for "same algorithm as the baseline", including the losses. Its capture is local, so re-run it rather than
+reading a committed report.
 
 ## How these are measured
 

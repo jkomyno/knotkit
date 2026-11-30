@@ -63,9 +63,10 @@ overhead. Native operations can win, as the direct array reads in the ordered ma
   `Map`, lru-cache, or a typed-array graph.
 - **Scalar sketches:** bloom-filters, compared only when both meet the same accuracy target.
 
-For caller workloads, `bun run bench:tax` audits each panel as `yes` or `no` for same algorithm. It records Dijkstra,
-Prim, Kruskal, and the sliding-window-minimum deque as the same algorithm as their handwritten baselines. It records the
-sliding-window-minimum comparison against rescanning on expiry and the frequency-table median as different algorithms.
+For caller workloads, `bun run bench:overhead` audits each panel as `yes` or `no` for same algorithm. It records
+Dijkstra, Prim, Kruskal, and the sliding-window-minimum deque as the same algorithm as their handwritten baselines. It
+records the sliding-window-minimum comparison against rescanning on expiry and the frequency-table median as different
+algorithms.
 
 ## Deque
 
@@ -168,17 +169,18 @@ lines show the range across batches. The HyperLogLog string baseline exceeded th
 
 ![Scalar sketch query timings against bloom-filters with observed errors and accuracy targets](./scalar-sketch.png)
 
-## Interface tax
+## Interface overhead
 
-The interface-tax run compares public Knotkit subpaths with handwritten JavaScript on road routing, sliding-window
-minimum and median, and minimum spanning trees. It records, per panel, the baseline algorithm, the Knotkit algorithm,
-and whether they are the same, reports build and query separately, and shows the retained p50 ranges, capability
-exclusions, and rerun agreement. The run uses native Node.js modules with the public `@knotkit/source` export condition.
-The loader transpiles TypeScript before timing. Its capture is local data: the commands below write under the gitignored
+The interface-overhead run compares public Knotkit subpaths with handwritten JavaScript on road routing, sliding-window
+minimum and median, and minimum spanning trees. The ratio of the two medians is what the public call path costs over the
+same algorithm written inline. It records, per panel, the baseline algorithm, the Knotkit algorithm, and whether they
+are the same, reports build and query separately, and shows the retained p50 ranges, capability exclusions, and rerun
+agreement. The run uses native Node.js modules with the public `@knotkit/source` export condition. The loader transpiles
+TypeScript before timing. Its capture is local data: the commands below write under the gitignored
 `evidence/evaluations/`, so read the run you just made rather than a committed report.
 
 ```bash
-bun run bench:tax --output /tmp/knotkit-tax-first
-bun run bench:tax --compare-with /tmp/knotkit-tax-first/cells.json
-bun run bench:tax --panel mst --output /tmp/knotkit-tax-mst
+bun run bench:overhead --output /tmp/knotkit-overhead-first
+bun run bench:overhead --compare-with /tmp/knotkit-overhead-first/cells.json
+bun run bench:overhead --panel mst --output /tmp/knotkit-overhead-mst
 ```

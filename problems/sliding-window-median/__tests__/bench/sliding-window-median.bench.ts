@@ -1,4 +1,4 @@
-import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/tax-build.mjs'
+import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/overhead-build.mjs'
 import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
 import type { FrequencyTable } from 'knotkit/frequency-table'
 import { test } from 'bun:test'
@@ -72,73 +72,76 @@ for (const { name: fixture, load } of loadFixtures()) {
     for (const phase of ['build', 'query'] as const) {
       const input = phase === 'build' ? firstWindowValues : values
 
-      benchmark(`interface tax / median ${phase} (input = ${fixture}, width = ${width})`, async ({ bench, meta }) => {
-        let firstWindow: number | undefined
-        let checksum = 0
-        const emit = (value: number): void => {
-          checksum = (Math.imul(checksum, 31) + value) | 0
+      benchmark(
+        `interface overhead / median ${phase} (input = ${fixture}, width = ${width})`,
+        async ({ bench, meta }) => {
+          let firstWindow: number | undefined
+          let checksum = 0
+          const emit = (value: number): void => {
+            checksum = (Math.imul(checksum, 31) + value) | 0
+
+            if (phase === 'query') {
+              firstWindow ??= performance.now()
+            }
+          }
+
+          function scanChecksum(scan: MedianScan) {
+            checksum = 0
+            firstWindow = undefined
+            scan(input, width, emit)
+            return checksum
+          }
+
+          const expected = scanChecksum(sortedArrayMedians)
 
           if (phase === 'query') {
-            firstWindow ??= performance.now()
+            assert.ok(firstWindow !== undefined, 'first-window timing boundary')
           }
-        }
 
-        function scanChecksum(scan: MedianScan) {
-          checksum = 0
-          firstWindow = undefined
-          scan(input, width, emit)
-          return checksum
-        }
+          if (phase === 'query' && !wideWidths.includes(width)) {
+            oracle ??= scanChecksum(sortWindowMedians)
+            assert.strictEqual(expected, oracle, 'sort-each-window oracle')
+          }
 
-        const expected = scanChecksum(sortedArrayMedians)
+          for (const [kind, scan] of layouts) {
+            assert.strictEqual(scanChecksum(scan), expected, kind)
+          }
 
-        if (phase === 'query') {
-          assert.ok(firstWindow !== undefined, 'first-window timing boundary')
-        }
+          Object.assign(meta, {
+            interfaceOverhead: {
+              fixture,
+              phase,
+              invocationsPerSample: phase === 'build' ? BUILD_INVOCATIONS_PER_SAMPLE : 1,
+              workload: 'median',
+              values: values.length,
+              width,
+              keyCount,
+              queries: values.length - width,
+              options,
+              order: 'baseline-first',
+            },
+          })
 
-        if (phase === 'query' && !wideWidths.includes(width)) {
-          oracle ??= scanChecksum(sortWindowMedians)
-          assert.strictEqual(expected, oracle, 'sort-each-window oracle')
-        }
-
-        for (const [kind, scan] of layouts) {
-          assert.strictEqual(scanChecksum(scan), expected, kind)
-        }
-
-        Object.assign(meta, {
-          interfaceTax: {
-            fixture,
-            phase,
-            invocationsPerSample: phase === 'build' ? BUILD_INVOCATIONS_PER_SAMPLE : 1,
-            workload: 'median',
-            values: values.length,
-            width,
-            keyCount,
-            queries: values.length - width,
-            options,
-            order: 'baseline-first',
-          },
-        })
-
-        const rows = [['baseline', sortedArrayMedians] as const, ...layouts].map(([kind, scan]) =>
-          bench(
-            kind,
-            phase === 'build'
-              ? buildBatch(
-                  () => scanChecksum(scan),
-                  (value) => {
-                    sink[0] = value
+          const rows = [['baseline', sortedArrayMedians] as const, ...layouts].map(([kind, scan]) =>
+            bench(
+              kind,
+              phase === 'build'
+                ? buildBatch(
+                    () => scanChecksum(scan),
+                    (value) => {
+                      sink[0] = value
+                    },
+                  )
+                : () => {
+                    sink[0] = scanChecksum(scan)
+                    return { overriddenDuration: performance.now() - firstWindow! }
                   },
-                )
-              : () => {
-                  sink[0] = scanChecksum(scan)
-                  return { overriddenDuration: performance.now() - firstWindow! }
-                },
-          ),
-        )
+            ),
+          )
 
-        await bench.compare(...rows, options)
-      })
+          await bench.compare(...rows, options)
+        },
+      )
     }
   }
 }
