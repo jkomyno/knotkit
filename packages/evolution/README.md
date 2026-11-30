@@ -183,9 +183,9 @@ callback pass through unchanged.
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter knotkit bench evolution/` on the target hardware before
-using them for a runtime decision. Each number is the fastest measured sample, in milliseconds, with populations and
-engines built outside the timed bodies.
+These figures are historical; re-run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts`
+from `packages/evolution` on the target hardware before using them for a runtime decision. Each number is the fastest
+measured sample, in milliseconds, with populations and engines built outside the timed bodies.
 
 | Workload                                                         | Time  |
 | ---------------------------------------------------------------- | ----- |

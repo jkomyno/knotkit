@@ -206,9 +206,10 @@ try {
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter knotkit bench trie/` on the target hardware before using
-them for a runtime decision. Each body resolves 10,000 queries against a matcher built outside the timed body; each
-number is the fastest sample in milliseconds. The slug corpus holds 1–4-word keys, the path corpus 8–12-segment keys.
+These figures are historical; re-run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts`
+from `packages/trie` on the target hardware before using them for a runtime decision. Each body resolves 10,000 queries
+against a matcher built outside the timed body; each number is the fastest sample in milliseconds. The slug corpus holds
+1–4-word keys, the path corpus 8–12-segment keys.
 
 | Workload, 10,000 queries | `uncompressedSegmentedTrie` | `compressedSegmentedTrie` | Naive Set scan |
 | ------------------------ | --------------------------- | ------------------------- | -------------- |

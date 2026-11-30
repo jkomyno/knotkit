@@ -82,8 +82,9 @@ Extraction builds a snapshot and parent lists in linear space. It performs one u
 child occurrence, then at most one heap insertion and removal per reachable term. The total is
 `O((n + m) α(n) + n log(n + 1))` time excluding the caller's price function, and `O(n + m)` space.
 
-`bun --bun run --filter knotkit bench e-graph` compares extraction with a specialized minimum-cost recurrence for 32
-nested doublings. The recurrence computes only the score. Extraction also returns the expression.
+Run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts` from `packages/e-graph`: it
+compares extraction with a specialized minimum-cost recurrence for 32 nested doublings. The recurrence computes only the
+score. Extraction also returns the expression.
 
 ## How it works
 

@@ -238,39 +238,6 @@ All are harness mistakes, so they fail as such instead of surfacing a platform `
 the code under test. `layoutRows`, `scriptedRandomSource`, `scriptedClock`, `arrivalSchedules`, `benchmarkSink`, and
 `sha256Hex` never throw.
 
-## Performance
-
-The helpers are test scaffolding, so their cost matters only against the number of assertions a suite runs. These
-timings compare each helper with the inline code it replaces.
-
-Measured on an Apple M1 Pro, macOS 14.4.1, arm64, Node.js 26.13.1. Vitest's `--repeats 3` records four runs of each
-task; each value is the median of their four p50 latencies, running `__tests__/bench/testing.bench.ts`. Times are
-milliseconds per workload invocation; the batch size is in the workload name.
-
-| Workload        | Task                                   |   Batch | p50 ms |
-| --------------- | -------------------------------------- | ------: | -----: |
-| JSON round trip | `throughJson`                          |  20,000 | 16.255 |
-| JSON round trip | inline `JSON.parse(JSON.stringify(…))` |  20,000 | 15.113 |
-| Error capture   | `captureError`                         | 100,000 | 25.157 |
-| Error capture   | inline `try`/`catch`                   | 100,000 |  7.630 |
-| Scripted draw   | `scriptedRandomSource().source()`      | 100,000 |  0.428 |
-| Scripted draw   | raw closure over one array             | 100,000 |  0.107 |
-
-Two readings follow. `throughJson` costs about 8% more than the inline expression, which is the price of a named
-`NOT_JSON` failure instead of a platform `TypeError`; at a handful of round trips per test that is nanoseconds.
-`captureError` costs about three times an inline `try`/`catch` — 25 ms against 7.6 ms per 100,000 captures, or roughly
-250 ns against 76 ns each — because each call allocates the probe closure. That is a per-assertion cost, not a per-draw
-one, and the helper is not meant for hot loops.
-
-Run it from `packages/testing`:
-
-```bash
-bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/testing.bench.ts
-```
-
-Each `bench.compare` prints a table and a `knotkit-benchmark` JSON line; set `KNOTKIT_BENCH_SAMPLES=1` to include the
-raw samples. Re-measure on your deployment hardware and keep generated reports local.
-
 ## How it works
 
 Every helper is a factory returning plain values, so a suite can pass them around, serialize them into a fixture, or

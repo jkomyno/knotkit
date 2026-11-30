@@ -198,12 +198,12 @@ try {
 
 ## Performance
 
-Re-run `bun --bun run --filter knotkit bench snapshot-set/` on the target hardware before using these figures for a
-runtime decision. Every timed body rebuilds its structure from scratch, so each row includes construction. The table
-reports, for 100,000 elements, the median of five p50 latencies in milliseconds: one Vitest run with `--repeats 4` of
-`__tests__/bench/snapshot-set.bench.ts` under Node.js 26.13.1 on an Apple M1 Pro, macOS 14.4.1, arm64, the statistic the
-[benchmark gallery](../../evidence/benchmarks/README.md) uses. The baseline is a live `Set` for current membership plus
-a `Map` from snapshot id to a full clone of that `Set`.
+Re-run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts` from `packages/snapshot-set`
+on the target hardware before using these figures for a runtime decision. Every timed body rebuilds its structure from
+scratch, so each row includes construction. The table reports, for 100,000 elements, the median of five p50 latencies in
+milliseconds: one Vitest run with `--repeats 4` of `__tests__/bench/snapshot-set.bench.ts` under Node.js 26.13.1 on an
+Apple M1 Pro, macOS 14.4.1, arm64, the statistic the [benchmark gallery](../../evidence/benchmarks/README.md) uses. The
+baseline is a live `Set` for current membership plus a `Map` from snapshot id to a full clone of that `Set`.
 
 | Workload over 100,000 elements                  | `snapshotSet` | Naive full-copy `Set`/`Map` |
 | ----------------------------------------------- | ------------- | --------------------------- |

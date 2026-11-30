@@ -92,8 +92,9 @@ of bits it processes.
 At `COMBINATORICS_MAX_COUNT = 2048`, median full-row times on an Apple M1 Pro with Bun 1.4.4 were 680 ms for the first
 kind and 585 ms for the second, over seven measured runs per kind.
 
-Run `bun --bun run --filter knotkit bench combinatorics/` to measure the full rows at the exported limit, exact counts,
-and the large-input log paths. [Benchmark suite](./__tests__/bench/combinatorics.bench.ts)
+Run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts` from `packages/combinatorics` to
+measure the full rows at the exported limit, exact counts, and the large-input log paths.
+[Benchmark suite](./__tests__/bench/combinatorics.bench.ts)
 
 ## How it works
 

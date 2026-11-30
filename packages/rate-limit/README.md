@@ -200,8 +200,10 @@ the request rather than a caller bug, and a limiter already returns a decision.
 
 ## Performance
 
-Run the suite with `bun --bun run --filter knotkit bench rate-limit/`. It times each kind taking 100,000 cycling weights
-on one meter over a rising clock, and a keyed `fixed-window` table over 100 clients against a naive `Map` of counters.
+Run the suite from `packages/rate-limit` with
+`bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts`. It times each kind taking 100,000
+cycling weights on one meter over a rising clock, and a keyed `fixed-window` table over 100 clients against a naive
+`Map` of counters.
 
 Measured figures are historical; re-run the suite on the target hardware before using them for a runtime decision. The
 per-kind cost of a realistic per-client workload, with retained memory and the most weight each kind admitted in a

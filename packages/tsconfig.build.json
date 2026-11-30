@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.src.json",
-  "include": ["*/src"],
+  "include": ["*/src", "__internal__"],
   "compilerOptions": {
     "outDir": "build",
     "composite": false,

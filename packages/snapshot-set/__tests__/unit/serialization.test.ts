@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -146,25 +146,30 @@ describe('round trip', () => {
 describe('duplicate module copies', () => {
   it('serializes a set through a separately bundled copy of the module', async () => {
     const outdir = mkdtempSync(path.join(tmpdir(), 'snapshot-set-copy-'))
-    const build = await Bun.build({
-      entrypoints: [fileURLToPath(new URL('../../src/wire.ts', import.meta.url))],
-      conditions: ['@knotkit/source'],
-      outdir,
-      target: 'bun',
-    })
-    const duplicate = (await import(build.outputs[0].path)) as typeof import('../../src/wire')
-    const set = snapshotSet(['a'])
 
-    set.createSnapshot()
+    try {
+      const build = await Bun.build({
+        entrypoints: [fileURLToPath(new URL('../../src/wire.ts', import.meta.url))],
+        conditions: ['@knotkit/source'],
+        outdir,
+        target: 'bun',
+      })
+      const duplicate = (await import(build.outputs[0].path)) as typeof import('../../src/wire')
+      const set = snapshotSet(['a'])
 
-    expect(duplicate.serializeSnapshotSetJson(set)).toEqual({
-      schemaVersion: 1,
-      kind: 'version-chain',
-      values: ['a'],
-      history: [[1]],
-      snapshots: [2],
-      version: 2,
-    })
+      set.createSnapshot()
+
+      expect(duplicate.serializeSnapshotSetJson(set)).toEqual({
+        schemaVersion: 1,
+        kind: 'version-chain',
+        values: ['a'],
+        history: [[1]],
+        snapshots: [2],
+        version: 2,
+      })
+    } finally {
+      rmSync(outdir, { recursive: true, force: true })
+    }
   })
 })
 

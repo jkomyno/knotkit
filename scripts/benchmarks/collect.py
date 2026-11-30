@@ -446,6 +446,10 @@ def capture(*, directory=PACKAGES, filenames=None, pattern=None, env=None):
                 {"meta": record["meta"], "options": record["options"], "groups": []},
             )
             test["groups"].append({task["name"]: task for task in record["tasks"]})
+        if not tests:
+            # The harness and this collector share the record prefix, and a silent
+            # mismatch would paint a figure from an empty record.
+            raise ValueError(f"{filename} printed no {RECORD_PREFIX.strip()} record")
         files[(directory / filename).resolve()] = tests
     return files
 

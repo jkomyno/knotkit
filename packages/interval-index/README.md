@@ -148,8 +148,8 @@ is 1.1 to 1.7 times faster, because a query is two binary searches and a contigu
 between reads it is about ten times slower, because each read after an out-of-order add sorts the whole array again.
 Below about a hundred tables a plain scan wins outright.
 
-Run `bun --bun run --filter knotkit bench interval-index/` to reproduce them.
-[Benchmark suite](./__tests__/bench/interval-index.bench.ts)
+Run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts` from `packages/interval-index`
+to reproduce them. [Benchmark suite](./__tests__/bench/interval-index.bench.ts)
 
 ## How it works
 

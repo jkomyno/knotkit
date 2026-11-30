@@ -166,10 +166,10 @@ Identity decoding failures throw `HashParseError`, a `ParseError` with `_tag: 'P
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter knotkit bench hash/` on the target hardware before using
-them for a runtime decision. Every timed body hashes 65,536 aggregate bytes; each number is the fastest of 200 measured
-samples, in milliseconds. `xxhash-wasm` 1.1.0 is initialized outside the timed bodies and serves as a WebAssembly
-performance ceiling, not a pure-TypeScript competitor.
+These figures are historical; re-run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts`
+from `packages/hash` on the target hardware before using them for a runtime decision. Every timed body hashes 65,536
+aggregate bytes; each number is the fastest of 200 measured samples, in milliseconds. `xxhash-wasm` 1.1.0 is initialized
+outside the timed bodies and serves as a WebAssembly performance ceiling, not a pure-TypeScript competitor.
 
 | One-shot workload | `bytes` | `bytesInto` | `xxhash-wasm h64Raw` |
 | ----------------- | ------- | ----------- | -------------------- |

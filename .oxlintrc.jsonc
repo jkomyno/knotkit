@@ -36,7 +36,7 @@
     {
       // Library source runs in browsers, Node.js, Bun, and Deno alike. `tsconfig.src.json` loads no runtime types;
       // this names the mistake when a file reaches for one runtime's global or module anyway.
-      "files": ["packages/*/src/**/*.ts"],
+      "files": ["packages/*/src/**/*.ts", "packages/__internal__/**/*.ts"],
       "rules": {
         "no-restricted-globals": [
           "error",
@@ -60,7 +60,7 @@
       // The vocabulary rules govern what a package ships, not what a test or a
       // benchmark calls while proving it. `contributing/design/vocabulary.md` is the
       // rule each of these restates.
-      "files": ["**/src/**/*.ts"],
+      "files": ["**/src/**/*.ts", "packages/__internal__/**/*.ts"],
       "rules": {
         "knotkit/kind-spelling": "error",
         "knotkit/scalar-constructor": "error",

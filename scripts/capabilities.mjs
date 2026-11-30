@@ -1241,7 +1241,9 @@ async function validateRecordAgainstPackage(record, workspace, label) {
 
   const bench = record.evidence?.bench
 
-  if (typeof bench === 'string') {
+  if (bench === null) {
+    // A module that ships no timed hot path states that here instead of pointing at a suite that does not exist.
+  } else if (typeof bench === 'string') {
     if (!bench.startsWith(`packages/${directory}/`)) {
       problem(`${label}.evidence.bench: must point inside packages/${directory}`)
     }
@@ -1260,7 +1262,7 @@ async function validateRecordAgainstPackage(record, workspace, label) {
       problem(`${label}.evidence.bench: ${bench} is not a directory`)
     }
   } else {
-    problem(`${label}.evidence.bench: expected a repository-relative path`)
+    problem(`${label}.evidence.bench: expected a repository-relative path or null`)
   }
 
   await validateEvaluationAgreement(record, `${label}.evidence.evaluations`)
@@ -1430,11 +1432,11 @@ async function checkRoutingCoverage(records) {
     }
 
     for (const { use } of record.notFor) {
-      if (use.startsWith('knotkit/')) {
-        const routed = records.find((candidate) => candidate.module === use)
+      const routes = new Set(use.match(/knotkit\/[a-z0-9-]+/g) ?? [])
 
-        if (routed === undefined) {
-          problem(`${record.module}.notFor: routes to unknown module ${use}`)
+      for (const route of routes) {
+        if (records.every((candidate) => candidate.module !== route)) {
+          problem(`${record.module}.notFor: routes to unknown module ${route}`)
         }
       }
     }

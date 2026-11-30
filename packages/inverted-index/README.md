@@ -99,8 +99,10 @@ The suite compares construction and single-key enumeration against a map of arra
 ordered visit with collecting IDs in a set and sorting the result. The input has 8,192 records, each with one unique key
 and two shared keys. Reads use indexes built before timing. [Benchmark cases](./__tests__/bench/inverted-index.bench.ts)
 
+Run it from `packages/inverted-index`:
+
 ```bash
-bun --bun run --filter knotkit bench inverted-index/
+bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts
 ```
 
 ## How it works

@@ -149,6 +149,10 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
   as heap and priority queue, lists each pair. `wireVersion` is the current package payload version inside the shared
   envelope, not the envelope version or package SemVer. `entrypoint` names the `./wire` subpath the functions ship from;
   the main entrypoint must not export them, so a caller that never serializes never loads their zod/mini parsers.
+- **`evidence.bench` names the module's benchmark directory, or is `null` when the module ships no timed hot path.**
+  `knotkit/errors` and `knotkit/testing` ship none: the base error classes and the test helpers are not on a caller's
+  hot path, so a suite would measure the harness rather than a structure. Every other record points at
+  `packages/<name>/__tests__/bench`, which the check resolves as a real directory.
 
 ### Published evaluations
 

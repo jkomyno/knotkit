@@ -46,7 +46,7 @@
     "codes": []
   },
   "evidence": {
-    "bench": "packages/errors/__tests__/bench",
+    "bench": null,
     "evaluations": null
   },
   "since": "0.1.0"

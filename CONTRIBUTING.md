@@ -135,7 +135,8 @@ tsconfig files pick it up from the export map and from its directory layout. Mod
 `packages/prng`. A module must:
 
 - keep source in `src/`, unit tests in `__tests__/unit`, integration tests in `__tests__/integration`, and benchmarks in
-  `__tests__/bench`.
+  `__tests__/bench` when the module ships a timed hot path. A module without one ships no suite and records
+  `"bench": null` (`knotkit/errors` and `knotkit/testing` are the two).
 - register `./<name>`, and `./<name>/wire` when it serializes, in the export map of `packages/package.json`, each with
   the `@knotkit/source`, `types`, `import`, and `default` conditions its siblings carry. The export map is the one list
   of modules.

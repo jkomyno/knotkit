@@ -158,8 +158,8 @@ categories or degrees of freedom, and invalid options. Distribution parameter bo
 
 ## Performance
 
-Run `bun --bun run --filter knotkit bench hypothesis-test/` for representative exact and asymptotic tests.
-[Benchmark cases](./__tests__/bench/hypothesis-test.bench.ts)
+Run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts` from `packages/hypothesis-test`
+for representative exact and asymptotic tests. [Benchmark cases](./__tests__/bench/hypothesis-test.bench.ts)
 
 ## How it works
 

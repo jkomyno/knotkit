@@ -105,8 +105,10 @@ and the `k` first reads awaited together. The [benchmark](./__tests__/bench/sort
 prefix against materializing and sorting the same eight posting lists, and repeats the comparison with every posting
 delivered by an async generator, against draining each stream with `Array.fromAsync` and sorting.
 
+Run it from `packages/sorted-merge`:
+
 ```sh
-bun --bun run --filter knotkit bench sorted-merge
+bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts
 ```
 
 ## How it works

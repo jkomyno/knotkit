@@ -69,9 +69,9 @@ obliges and why breaking one is more expensive than it looks.
 - Keep the export plane and the discriminant plane in agreement. Every qualifier in an export name appears in the
   corresponding `kind`, and every kind is reachable from an export name a reader could guess. An abbreviation banned in
   a `kind` is banned in the export that returns it. A package with more than one kind exports no factory without its
-  kind qualifier: a recommended default is stated in `*_KINDS` order, in the capability record, and in the router, never
-  as an unqualified alias, because an alias is a second name for one kind and it pins the serialized `kind` behind a
-  name that cannot follow a later layout.
+  kind qualifier: a recommended default is stated in `*_KINDS` order, in the capability record, and in the module
+  README's `Choose an implementation` section, never as an unqualified alias, because an alias is a second name for one
+  kind and it pins the serialized `kind` behind a name that cannot follow a later layout.
 - Give every module a `knotkit.capability.json` at its root, `packages/<name>/knotkit.capability.json`, following the
   schema in `contributing/design/capability-records.md`. Write `solves` in the caller's vocabulary, make `notFor` route
   somewhere for every entry, and write each `chooseWhen` as a predicate over facts the caller has — never "prefer",
@@ -130,10 +130,13 @@ obliges and why breaking one is more expensive than it looks.
   the layout sweep, the captured-error probe, the JSON round trip, the scripted random source, the benchmark sink and
   registrar, the artifact edit, the wire conformance rows, and the global replacement from `knotkit/testing` rather than
   copying a fourth version into the package under test.
-- Give every module a benchmark suite under `__tests__/bench`, registered through `benchmarkTest(test)` from
-  `knotkit/testing` and run by the package's `bench` script under `bun test`, and document how to run it. Benchmark
-  representative public workloads with deterministic inputs and a relevant baseline when one exists. Keep setup outside
-  timed bodies and treat benchmarks as performance evidence, not correctness tests.
+- Give every module that ships a timed hot path a benchmark suite under `__tests__/bench`, registered through
+  `benchmarkTest(test)` from `knotkit/testing` and run by the package's `bench` script under `bun test`, and document
+  how to run it. Benchmark representative public workloads with deterministic inputs and a relevant baseline when one
+  exists. Keep setup outside timed bodies and treat benchmarks as performance evidence, not correctness tests.
+  `knotkit/errors` and `knotkit/testing` ship no timed hot path and carry `"bench": null` in their capability record.
+  Document the per-module command as `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts`
+  run from `packages/<name>`: the workspace `bench` script sweeps every module, so it cannot scope one.
 - Follow the strict root TypeScript configuration and project references. Keep declaration emit valid.
 - Use Bun for every tool: install, scripts, tests, benchmarks, and bundling. Node.js is a runtime the published package
   supports, not a tool of this repository. Use existing scripts. Keep shared configuration at the root and package
@@ -209,10 +212,11 @@ and its own scripts. Root `bun run test` and `bun run typecheck` do not reach it
 - `llms.txt`, `llms-full.txt`, `llms-small.txt` come from `starlight-llms-txt`, and every page has a `.md` twin served
   by `apps/docs/src/pages/[...slug].md.ts`. A page outside `src/content/docs` is a page agents cannot see, which is why
   module pages are generated MDX rather than a dynamic route.
-- An island imports the real module through generated `knotkit/*` aliases, and its arithmetic lives in
-  `apps/docs/src/lib/demos.ts` so `bun test` can hold it to the documented bound. A demo may report what it measured in
-  the reader's browser; it must not introduce a number the repository cannot reproduce: pull a published figure from the
-  README, the problem README, or `results.json`, and link the address.
+- An island imports the real module through generated `knotkit/*` aliases, and its arithmetic lives in a module
+  `bun test` covers — `apps/docs/src/lib/demos.ts` for a module demo, `apps/docs/src/guides/<slug>.ts` for a guide demo
+  — so `bun test` can hold it to the documented bound. A demo may report what it measured in the reader's browser; it
+  must not introduce a number the repository cannot reproduce: pull a published figure from the README, the problem
+  README, or `results.json`, and link the address.
 - Treat `llms.txt`, the module pages, and the copy-prompt blocks as part of the agent interface: when a capability
   record changes, run `bun --bun run capabilities:build`, then `bun --bun run docs:build` from the root.
 - Docs checks (`bun --bun run docs:check`, `cd apps/docs && bun run build && bun run scripts/check-links.ts`) must pass
