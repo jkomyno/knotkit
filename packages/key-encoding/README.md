@@ -134,8 +134,8 @@ against 3.6 ms for encoding the two fields with the scalar codecs and concatenat
 took 3.7 ms. Sorting the encoded keys with `compareBytes` took 1.7 ms against 2.4 ms for sorting the unencoded rows with
 a structural comparator. The relative margins were 1 to 7 percent over 50 samples.
 
-Run `bun --bun run --filter knotkit bench key-encoding/` to reproduce them.
-[Benchmark suite](./__tests__/bench/key-encoding.bench.ts)
+Run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts` from `packages/key-encoding` to
+reproduce them. [Benchmark suite](./__tests__/bench/key-encoding.bench.ts)
 
 ## How it works
 

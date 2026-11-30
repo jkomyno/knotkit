@@ -212,11 +212,12 @@ try {
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter knotkit bench disjoint-set/` on the target hardware before
-using them for a runtime decision. Every timed body rebuilds its structure from scratch, so each row includes
-construction, and the lookup rows include their merges. Each number is the fastest sample of a whole workload at 100,000
-elements, in milliseconds. The lookup rows merge in doubling strides, which pairs trees of equal rank and leaves a depth
-of 16, so they measure path halving doing real work rather than one-hop lookups.
+These figures are historical; re-run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts`
+from `packages/disjoint-set` on the target hardware before using them for a runtime decision. Every timed body rebuilds
+its structure from scratch, so each row includes construction, and the lookup rows include their merges. Each number is
+the fastest sample of a whole workload at 100,000 elements, in milliseconds. The lookup rows merge in doubling strides,
+which pairs trees of equal rank and leaves a depth of 16, so they measure path halving doing real work rather than
+one-hop lookups.
 
 | Workload over 100,000 elements           | `indexedDisjointSet` | `objectDisjointSet` | `structOfArraysDisjointSet` | Naive `Map<T, Set<T>>` |
 | ---------------------------------------- | -------------------- | ------------------- | --------------------------- | ---------------------- |

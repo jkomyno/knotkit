@@ -128,7 +128,8 @@ after earlier valid draws. `splitmix32` coerces its numeric seed and does not th
 
 The benchmark suite times generator construction plus first draw and bulk draws from one generator, for both generators,
 with an unseeded `Math.random` reference beside SplitMix32. No measured figures are vendored; run
-`bun --bun run --filter knotkit bench prng/` on the hardware and runtime you deploy to.
+`bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts` from `packages/prng` on the hardware
+and runtime you deploy to.
 
 ## How it works
 

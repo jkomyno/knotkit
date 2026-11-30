@@ -157,8 +157,8 @@ The price is time. A build is about 1.4 times the Bloom filter's, because the ke
 rather than streamed into blocks, and a probe is about 1.2 times, because the 64-bit mixing that places three slots runs
 as 32-bit arithmetic. Most of either cost is the XXH64 hash of the key, which the two filters share.
 
-Run `bun --bun run --filter knotkit bench static-filter/` to reproduce them.
-[Benchmark suite](./__tests__/bench/static-filter.bench.ts)
+Run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts` from `packages/static-filter` to
+reproduce them. [Benchmark suite](./__tests__/bench/static-filter.bench.ts)
 
 ## How it works
 

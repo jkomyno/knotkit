@@ -14,7 +14,13 @@
       "ignoreDependencies": ["knotkit"],
     },
     "packages": {
-      "entry": ["*/demo.ts", "*/__tests__/**/*.{test,bench}.ts", "*/__tests__/examples/*.ts", "*/evaluation/*.ts"],
+      "entry": [
+        "*/demo.ts",
+        "*/__tests__/**/*.{test,bench}.ts",
+        "*/__tests__/examples/*.ts",
+        "*/__tests__/runtime/capture.ts",
+        "*/evaluation/*.ts",
+      ],
       "project": ["**/*.{ts,mts}"],
     },
     "problems/*": {

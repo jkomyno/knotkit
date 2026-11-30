@@ -146,10 +146,10 @@ is not relabeled.
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter knotkit bench sampling/` on the target hardware before
-using them for a runtime decision. Each number is the fastest measured sample, in milliseconds. The baselines are the
-alternatives a caller would otherwise write by hand: sort-by-random-key for the shuffle, and shuffle-then-`slice` for
-the subset.
+These figures are historical; re-run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts`
+from `packages/sampling` on the target hardware before using them for a runtime decision. Each number is the fastest
+measured sample, in milliseconds. The baselines are the alternatives a caller would otherwise write by hand:
+sort-by-random-key for the shuffle, and shuffle-then-`slice` for the subset.
 
 | Workload, N = 100,000                       | This package | Hand-rolled baseline |
 | ------------------------------------------- | ------------ | -------------------- |

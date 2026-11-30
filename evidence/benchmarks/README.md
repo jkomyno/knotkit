@@ -9,26 +9,27 @@ implementation changes tested. [CPU profile survey](./profiles/survey/README.md)
 
 ## Reproduce the figures
 
-Install the workspace with `bun install --frozen-lockfile`. Use the Node.js and Bun pins in
-[`.mise.toml`](../../.mise.toml), Python 3.11 or later, and `uv`. Run from the repository root.
+Install the workspace with `bun install --frozen-lockfile`. Use the Bun pin in [`.mise.toml`](../../.mise.toml), Python
+3.11 or later, and `uv`. Run from the repository root.
 
 ```bash
 mise exec -- bun run bench:figures
 ```
 
-The command runs the selected Vitest suites one file at a time on Node.js, then renders the PNGs with Matplotlib. Use
-`--runtime bun` to measure JavaScriptCore or `--output /tmp/knotkit-bench/results.json` to write to a separate
-directory. Render the recorded timings without running the benchmarks again.
+The command runs each selected benchmark file under `bun test`, one file at a time, five times over, then renders the
+PNGs with Matplotlib. Pass `--output /tmp/knotkit-bench/results.json` to write the record somewhere else. Render the
+recorded timings without running the benchmarks again.
 
 ```bash
 uv run scripts/benchmarks/plot.py evidence/benchmarks/results.json
 ```
 
-Each point is the median of five within-run p50s. Each line spans the smallest to largest of those five p50s. Vitest
-warms the implementations and repeats each comparison in the same worker in registration order. Times cover an entire
-workload invocation, including construction where the panel says build, fill, or heapify. Read-only lookups use prebuilt
-structures. The [recorded timings](./results.json) contain the five p50s in milliseconds for every row. These are local
-microbenchmarks. Results depend on the runtime, machine, and input distribution.
+Each point is the median of five within-run p50s. Each line spans the smallest to largest of those five p50s. The
+harness warms each task before its timed phase, and `--rerun-each` repeats the file's comparisons in a fresh process in
+registration order. Times cover an entire workload invocation, including construction where the panel says build, fill,
+or heapify. Read-only lookups use prebuilt structures. The [recorded timings](./results.json) contain the five p50s in
+milliseconds for every row. These are local microbenchmarks. Results depend on the runtime, machine, and input
+distribution.
 
 The scalar sketch chart uses the [published Bun evaluation](../evaluations/scalar-sketch/0.1.0/246f1e933746/report.md).
 Regenerate it with the pinned Bun or render the [recorded samples](./sketch-results.json) with the same plotting script.

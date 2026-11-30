@@ -267,11 +267,12 @@ layout above.
 
 ## Performance
 
-Figures are historical; re-run `bun --bun run --filter knotkit bench wire/` on the target hardware. The bench measures
-envelope encode and decode with 32 sections and 32,768 payload bytes, sets `artifactFormat` beside the bare envelope
-calls on the same artifact with the same sections retained, compares `encodeElements` with `encodeInjectiveElements`
-over 100,000 uint32 values, where the injectivity proof costs roughly 1.5x the plain run, and times `writeIntegerRun`
-and `readIntegerRun` at every width over 100,000 values.
+Figures are historical; re-run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts` from
+`packages/wire` on the target hardware. The bench measures envelope encode and decode with 32 sections and 32,768
+payload bytes, sets `artifactFormat` beside the bare envelope calls on the same artifact with the same sections
+retained, compares `encodeElements` with `encodeInjectiveElements` over 100,000 uint32 values, where the injectivity
+proof costs roughly 1.5x the plain run, and times `writeIntegerRun` and `readIntegerRun` at every width over 100,000
+values.
 
 ## How it works
 

@@ -171,7 +171,7 @@
     "codes": ["NOT_THROWN", "NOT_JSON", "INVALID_ARTIFACT", "NON_CONFIGURABLE_GLOBAL"]
   },
   "evidence": {
-    "bench": "packages/testing/__tests__/bench",
+    "bench": null,
     "evaluations": null
   },
   "since": "0.1.0"

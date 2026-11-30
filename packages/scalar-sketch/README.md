@@ -258,6 +258,11 @@ state, and state above the 64 MiB cap before allocating. `KNOTKIT_PACKAGE_VERSIO
 acceptance predicate: changing that SemVer alone does not invalidate an artifact. Restored sketches interoperate with
 live ones because compatibility never relies on `instanceof`.
 
+The runtime conformance cases in `__tests__/runtime` compare these bytes under Bun and under `Bun.WebView`, against the
+frozen `__tests__/runtime/expected.json`. After changing an encoding, a factory, or `SCALAR_SKETCH_WIRE_VERSION`,
+regenerate that fixture with `bun run test:runtime:capture` from `packages/scalar-sketch`, then re-run
+`bun run evaluate` so the committed evaluation report re-pins `runtimeFixtureSha256` to the new file.
+
 ## Errors
 
 `knotkit/scalar-sketch` throws `ScalarSketchInvalidInputError` for misusing a live structure or a factory and

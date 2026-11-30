@@ -189,10 +189,10 @@ try {
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter knotkit bench deque/` on the target hardware before using
-them for a runtime decision. Each number is the mean in milliseconds per sample, over 50 samples, or 10 for the rows
-whose `Array` baseline is quadratic. Every sample builds its deque from empty, so growth is included. Inputs are a fixed
-sequence of integers below 2^20.
+These figures are historical; re-run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts`
+from `packages/deque` on the target hardware before using them for a runtime decision. Each number is the mean in
+milliseconds per sample, over 50 samples, or 10 for the rows whose `Array` baseline is quadratic. Every sample builds
+its deque from empty, so growth is included. Inputs are a fixed sequence of integers below 2^20.
 
 Measured on an Apple M1 Pro, macOS 14.4.1, arm64, Bun 1.4.0 running Vitest.
 

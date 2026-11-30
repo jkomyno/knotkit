@@ -75,7 +75,6 @@ export function countWords(words: Uint32Array): number {
   return total
 }
 
-/** The cardinality of one chunk view, whichever form it holds. */
 /**
  * The next non-empty chunk at or after `from`, so a walk never has to know
  * whether a layout materializes empty chunks (`dense` does, `roaring` does not).
@@ -121,9 +120,6 @@ export function viewHasLow(view: ChunkView, low: number): boolean {
   return word < view.words.length && (view.words[word] & (1 << (low & 31))) !== 0
 }
 
-/** The `rank`-th stored low of one chunk, zero-based ascending. */
-/** The number of stored lows at or below `low`. */
-/** The smallest stored low at or above `low`, or `undefined`. */
 /** Visit every stored low of one chunk in ascending order. */
 export function forEachViewLow(view: ChunkView, visit: (low: number) => void): void {
   if (view.form === 'array') {

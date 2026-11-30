@@ -100,8 +100,10 @@ eligibility checks.
 The benchmark measures build time and a three-term top-10 query on 8,192 synthetic documents, with a document scan that
 computes the same BM25 scores as the query baseline. Tokenization and index setup are outside the timed query.
 
+Run it from `packages/term-index`:
+
 ```bash
-bun --bun run --filter knotkit bench term-index/
+bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts
 ```
 
 ## How it works

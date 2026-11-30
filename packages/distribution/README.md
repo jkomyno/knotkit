@@ -218,8 +218,9 @@ that point.
 | Gamma, chi-squared, beta, Student's t, and F                                                     | Variable                                                                       |
 
 Discrete point masses use two words. Uniform draws include the lower bound and exclude the upper bound, including on an
-interval between adjacent floats. Run `bun --bun run --filter knotkit bench distribution/` to exercise both sides of the
-rejection thresholds. [Benchmark cases](./__tests__/bench/distribution.bench.ts)
+interval between adjacent floats. Run
+`bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts` from `packages/distribution` to
+exercise both sides of the rejection thresholds. [Benchmark cases](./__tests__/bench/distribution.bench.ts)
 
 ## How it works
 

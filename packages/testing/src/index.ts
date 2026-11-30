@@ -21,7 +21,7 @@ export type {
   BenchmarkTest,
   TestRegistrar,
 } from './benchmark'
-export { benchmarkTest } from './benchmark'
+export { benchmarkTest, BENCHMARK_RECORD_PREFIX } from './benchmark'
 export { sha256Hex } from './sha256-hex'
 export type { ArtifactEdits } from './edit-artifact'
 export { editArtifact } from './edit-artifact'

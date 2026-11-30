@@ -275,10 +275,11 @@ try {
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter knotkit bench cache/` on the target hardware before using
-them for a runtime decision. The benchmark replays one seeded trace read-through against a fresh cache of capacity
-1,000, so each row includes construction. Each number is the mean over 50 samples, in milliseconds per replay. The
-baseline is a `Map` kept in recency order by deleting and reinserting a key on every use.
+These figures are historical; re-run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts`
+from `packages/cache` on the target hardware before using them for a runtime decision. The benchmark replays one seeded
+trace read-through against a fresh cache of capacity 1,000, so each row includes construction. Each number is the mean
+over 50 samples, in milliseconds per replay. The baseline is a `Map` kept in recency order by deleting and reinserting a
+key on every use.
 
 Measured on an Apple M1 Pro, macOS 14.4.1, arm64, Bun 1.4.0 running Vitest.
 

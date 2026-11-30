@@ -78,8 +78,12 @@ const platform = globalThis as unknown as {
 /** A benchmark may run for minutes; the runner's per-test deadline is for correctness tests. */
 const BENCHMARK_TIMEOUT_MILLISECONDS = 30 * 60 * 1000
 
-/** The line prefix of the JSON record each comparison prints, read by the benchmark collectors. */
-const REPORT_PREFIX = 'knotkit-benchmark '
+/**
+ * The prefix of the JSON record each comparison prints. The collectors under
+ * `scripts/benchmarks` read it, so they import this name rather than
+ * repeating the literal.
+ */
+export const BENCHMARK_RECORD_PREFIX = 'knotkit-benchmark '
 
 /** Set to `1` to print every raw sample in the JSON record, as the evidence collectors do. */
 const RETAIN_SAMPLES_VARIABLE = 'KNOTKIT_BENCH_SAMPLES'
@@ -95,7 +99,7 @@ const DEFAULT_OPTIONS: Required<BenchmarkOptions> = Object.freeze({
  * Turn a test runner's `test` into a benchmark registrar. Each benchmark is
  * one test; inside it, `bench` creates tasks and `bench.compare` samples
  * them one after another, prints a table, and prints one JSON line prefixed
- * `knotkit-benchmark ` that the collectors under `scripts/benchmarks` read.
+ * `BENCHMARK_RECORD_PREFIX` that the collectors under `scripts/benchmarks` read.
  * The line carries each task's statistics and sample count, and its raw
  * samples when `KNOTKIT_BENCH_SAMPLES=1`.
  *
@@ -167,7 +171,7 @@ function createBench(title: string, meta: Readonly<Record<string, unknown>>): Be
     const comparison: BenchmarkComparison = { title, options, meta: { ...meta }, tasks: results }
 
     platform.console.log(formatComparison(comparison))
-    platform.console.log(`${REPORT_PREFIX}${JSON.stringify(reportRecord(comparison))}`)
+    platform.console.log(`${BENCHMARK_RECORD_PREFIX}${JSON.stringify(reportRecord(comparison))}`)
 
     return comparison
   }

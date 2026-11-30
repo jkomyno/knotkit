@@ -84,8 +84,10 @@ on string length.
 The benchmark compares bounded enumeration against a short-circuiting scan over the same 8,192 sorted keys. Setup
 happens before the timed queries.
 
+Run it from `packages/prefix-index`:
+
 ```bash
-bun --bun run --filter knotkit bench prefix-index/
+bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts
 ```
 
 ## How it works

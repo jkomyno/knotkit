@@ -120,8 +120,10 @@ O(min(a.size, b.size)) membership checks and O(1) additional space. The benchmar
 with an explicit difference array and Jaccard with materialized set operations.
 [Benchmark cases](./__tests__/bench/distance.bench.ts)
 
+Run it from `packages/distance`:
+
 ```sh
-bun --bun run --filter knotkit bench distance/
+bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts
 ```
 
 ## How it works

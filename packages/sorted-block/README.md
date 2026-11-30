@@ -200,8 +200,8 @@ At the default interval, a point read costs about the same as binary search over
 the array's and a build two to three times, because every entry is decoded or encoded and every read copies the bytes it
 returns.
 
-Run `bun --bun run --filter knotkit bench sorted-block/` to reproduce them.
-[Benchmark suite](./__tests__/bench/sorted-block.bench.ts)
+Run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts` from `packages/sorted-block` to
+reproduce them. [Benchmark suite](./__tests__/bench/sorted-block.bench.ts)
 
 ## How it works
 

@@ -19,7 +19,7 @@ export interface RuntimeCase {
   readonly run: (runtime: RuntimeName) => void
 }
 
-interface RuntimeExpected {
+export interface RuntimeExpected {
   readonly producerVersion: string
   readonly wireVersion: number
   readonly floatingEstimateTolerance: number
@@ -329,8 +329,8 @@ function runManifestCase(runtime: RuntimeName): void {
   assertCondition(
     runtime,
     caseName,
-    expected.producerVersion === KNOTKIT_PACKAGE_VERSION && reviewedVectors.producerVersion === KNOTKIT_PACKAGE_VERSION,
-    'frozen producer version does not match the package version',
+    expected.producerVersion.length > 0 && expected.producerVersion === reviewedVectors.producerVersion,
+    'frozen producer version is empty, or the two fixtures disagree about who wrote them',
   )
   assertCondition(
     runtime,
@@ -353,6 +353,37 @@ function runManifestCase(runtime: RuntimeName): void {
     'frozen boundary inventory differs from the 16 public factories',
   )
   assertCondition(runtime, caseName, reviewedVectors.vectors.length === 16, 'fixture must contain 16 vectors')
+}
+
+/**
+ * Rebuild the frozen expectations from the current library. This is the only
+ * producer of `expected.json`; `capture.ts` writes the file, and the
+ * scalar-sketch evaluation must then be re-run so `runtimeFixtureSha256`
+ * pins the new bytes.
+ */
+export function captureRuntimeExpected(): RuntimeExpected {
+  return {
+    producerVersion: KNOTKIT_PACKAGE_VERSION,
+    wireVersion: SCALAR_SKETCH_WIRE_VERSION,
+    floatingEstimateTolerance: 1e-12,
+    candidates: persistenceFactoryCases.map((factoryCase) => {
+      const empty = factoryCase.create()
+      const populated = factoryCase.create()
+
+      factoryCase.populate(populated)
+      factoryCase.continueTrace(populated)
+      return {
+        name: factoryCase.name,
+        emptyBinaryHex: toHex(serializeScalarSketch(empty)),
+        continuedBinaryHex: toHex(serializeScalarSketch(populated)),
+      }
+    }),
+    boundaries: persistenceFactoryCases.map((factoryCase) => ({
+      name: factoryCase.name,
+      zeroSeedBinaryHex: toHex(serializeScalarSketch(createBoundarySketch(factoryCase, 0n))),
+      maximumSeedBinaryHex: toHex(serializeScalarSketch(createBoundarySketch(factoryCase, MAX_UINT64))),
+    })),
+  }
 }
 
 const candidateCases: readonly RuntimeCase[] = persistenceFactoryCases.map((factoryCase) => {

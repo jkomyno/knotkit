@@ -2,10 +2,10 @@
 // Run from the problem directory: `bun run bench:record`.
 import { writeFileSync } from 'node:fs'
 import { arch, cpus, release, type } from 'node:os'
+import { BENCHMARK_RECORD_PREFIX } from 'knotkit/testing'
 import { z } from 'zod/mini'
 
 const PROCESSES = 3
-const RECORD_PREFIX = 'knotkit-benchmark '
 
 let recordSchema: z.ZodMiniType<{ title: string; tasks: { name: string; p50: number }[] }> | undefined
 
@@ -15,7 +15,7 @@ function parseRecord(line: string) {
     tasks: z.array(z.object({ name: z.string(), p50: z.number() })),
   })
 
-  return recordSchema.parse(JSON.parse(line.slice(RECORD_PREFIX.length)))
+  return recordSchema.parse(JSON.parse(line.slice(BENCHMARK_RECORD_PREFIX.length)))
 }
 
 const runs = Array.from({ length: PROCESSES }, () => {
@@ -29,7 +29,7 @@ const runs = Array.from({ length: PROCESSES }, () => {
   const rows = new Map<string, number>()
 
   for (const line of lines) {
-    if (!line.startsWith(RECORD_PREFIX)) {
+    if (!line.startsWith(BENCHMARK_RECORD_PREFIX)) {
       console.log(line)
       continue
     }
@@ -44,12 +44,28 @@ const runs = Array.from({ length: PROCESSES }, () => {
   return rows
 })
 
+// A benchmark that reported nothing, or a different set of rows in one process, would record nulls and NaN instead of
+// failing. Name the drift here, where the process that produced it is still known.
+const names = [...(runs[0]?.keys() ?? [])]
+
+if (names.length === 0) {
+  throw new Error(`No process printed a ${BENCHMARK_RECORD_PREFIX.trim()} record; check the bench script`)
+}
+
+for (const [index, run] of runs.entries()) {
+  const missing = names.filter((name) => !run.has(name))
+
+  if (missing.length !== 0) {
+    throw new Error(`Process ${index + 1} did not report ${missing.join(', ')}`)
+  }
+}
+
 const results = {
   command: 'bun run bench:record',
   runtime: `Bun ${Bun.version}`,
   machine: `${cpus()[0]?.model} · ${type()} ${release()} ${arch()}`,
   statistic: 'p50 milliseconds, one value per fresh process',
-  rows: [...runs[0].keys()].map((name) => ({ name, p50: runs.map((run) => run.get(name)) })),
+  rows: names.map((name) => ({ name, p50: runs.map((run) => run.get(name)) })),
 }
 
 writeFileSync('__tests__/bench/results.json', `${JSON.stringify(results, null, 2)}\n`)

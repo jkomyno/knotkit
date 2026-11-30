@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.test.json",
+  // Root scripts and module demos run on Bun and emit nothing. This project is their one typecheck owner: it covers
+  // `scripts/**`, the `demo.ts` entrypoints that no package tsconfig includes, and the shared tables under `scripts/`.
+  "include": ["**/*.ts", "../packages/*/demo.ts", "../problems/*/demo.ts"],
+  "exclude": ["**/node_modules"],
+  "compilerOptions": {
+    "composite": false,
+    "isolatedDeclarations": false,
+    "noEmit": true,
+    "lib": ["ESNext", "DOM"],
+    "types": ["bun"]
+  }
+}
