@@ -7,7 +7,7 @@
  * 40rem breakpoint swaps them with CSS and nothing shifts.
  */
 import { isTextExport } from '../lib/markdown-path'
-import { loadDemo, renderDemo } from '../lib/demo-figures'
+import { drawDemoFigures, loadDemo } from '../lib/demo-figures'
 import { renderProblemDemo } from '../lib/problem-figures'
 
 type Props =
@@ -25,27 +25,41 @@ type Props =
       readonly figure?: string
     }
 
-const { module, problem, figure } = Astro.props as Props
-const demo = module === undefined ? undefined : await loadDemo(module)
-const rendered = problem === undefined ? await renderDemo(module) : renderProblemDemo(problem)
+async function defaultFigures(props: Props, textOnly: boolean) {
+  const selected = ({ id }: { id: string }) => props.figure === undefined || id === props.figure
+
+  if (props.problem !== undefined) {
+    const result = renderProblemDemo(props.problem)
+
+    return { result, demo: undefined, shown: textOnly ? [] : result.figures.filter(selected) }
+  }
+
+  const demo = await loadDemo(props.module)
+  const result = await demo.build()
+  // Each embed draws just the requested figures. Text exports only use the summary.
+  const shown = textOnly ? [] : drawDemoFigures(props.module, result.figures.filter(selected))
+
+  return { result, demo, shown }
+}
+
+const props = Astro.props as Props
+const { module, problem } = props
+const { result, demo, shown } = await defaultFigures(props, isTextExport(Astro.url.pathname))
 // A problem demo reads fixtures with Node APIs, so it is build-time only: its page shows the default figures and no controls.
 const inputs = demo?.inputs ?? []
-const ids = rendered.figures.map(({ id }) => id).join(' ')
+const ids = result.figures.map(({ id }) => id).join(' ')
 const scenarios: { index: number; label: string }[] = []
 
 if (inputs.length === 0 && demo !== undefined && problem === undefined) {
   for (const [index, choice] of (demo.choices ?? []).entries()) {
-    const result = await choice.build()
+    const scenario = await choice.build()
 
-    if (result.figures.map(({ id }) => id).join(' ') === ids) {
+    if (scenario.figures.map(({ id }) => id).join(' ') === ids) {
       scenarios.push({ index, label: choice.label })
     }
   }
 }
 
-const shown = isTextExport(Astro.url.pathname)
-  ? []
-  : rendered.figures.filter(({ id }) => figure === undefined || id === figure)
 const name = problem ?? module
 const demoUrl = `https://github.com/jkomyno/knotkit/blob/main/${problem === undefined ? 'packages' : 'problems'}/${name}/demo.ts`
 const count = new Intl.NumberFormat('en-US')
@@ -124,7 +138,7 @@ const exponent = (value: number): number => Math.round(Math.log2(value))
     ))
   }
   <ul class="kx-mpl__summary" data-demo-summary aria-live="polite">
-    {rendered.summary.map((line) => <li>{line}</li>)}
+    {result.summary.map((line) => <li>{line}</li>)}
   </ul>
   <p class="kx-mpl__note">
     Hover or focus a chart for exact values. {inputs.length > 0 || scenarios.length > 0 ? 'Each change reruns ' : 'Drawn by '}

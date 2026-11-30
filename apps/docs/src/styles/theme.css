@@ -176,7 +176,7 @@ header.header {
   width: auto;
 }
 
-site-search button[data-open-modal] {
+.zbs-starlight-search .zbs-search-button {
   border-radius: var(--kx-radius);
   border-color: var(--kx-line);
   background: var(--sl-color-black);
@@ -186,17 +186,25 @@ site-search button[data-open-modal] {
     background 140ms ease;
 }
 
-site-search button[data-open-modal]:hover {
+.zbs-starlight-search .zbs-search-button:hover {
   border-color: var(--kx-line-strong);
   background: var(--kx-panel);
 }
 
-site-search button[data-open-modal] kbd {
+.zbs-search-button .zbs-search-button__keys {
+  border: 0;
+  background: none;
+  padding: 0;
+  gap: 0.25rem;
+  font-family: var(--sl-font-mono);
+  font-size: 0.6875rem;
+}
+
+.zbs-search-button .zbs-search-button__kbd {
   border: 1px solid var(--kx-line);
   border-radius: 0.25rem;
   background: var(--kx-panel);
-  font-family: var(--sl-font-mono);
-  font-size: 0.6875rem;
+  padding: 0.0625rem 0.3rem;
 }
 
 .kx-topnav {

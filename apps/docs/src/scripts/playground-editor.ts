@@ -8,7 +8,6 @@ import { bracketMatching, HighlightStyle, indentOnInput, syntaxHighlighting } fr
 import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
-import tsBlankSpace from 'ts-blank-space'
 
 export interface PlaygroundEditorHandle {
   readonly value: () => string
@@ -163,10 +162,11 @@ const opensExpression = /[{(,[]\s*$/
  * line numbers) and instruments trailing `expr // ...` lines so edited snippets
  * print their results without requiring manual `console.log` calls.
  */
-export function compileEditedSnippet(tsSource: string): {
+export async function compileEditedSnippet(tsSource: string): Promise<{
   readonly code: string
   readonly specifiers: readonly string[]
-} {
+}> {
+  const { default: tsBlankSpace } = await import('ts-blank-space')
   const specifiers = [...new Set([...tsSource.matchAll(importPattern)].map((match) => match[1] ?? '').filter(Boolean))]
   const instrumented = tsSource
     .split('\n')
