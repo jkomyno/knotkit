@@ -185,8 +185,8 @@ not mix the two audiences.
 - `apps/docs` is the one public documentation site. Do not create a top-level `docs/` directory.
 - `contributing/design/` holds the reasoning behind the rules; `CONTRIBUTING.md` holds the checklists.
 - `evidence/` holds recorded benchmark timings and figures that a claim links to. Evaluation captures are local data:
-  `bun run evaluate` and `bun run bench:tax` write under `evidence/evaluations/`, which Git ignores, and no record may
-  cite an artifact Git does not track.
+  `bun run evaluate` and `bun run bench:overhead` write under `evidence/evaluations/`, which Git ignores, and no record
+  may cite an artifact Git does not track.
 - `ROADMAP.md` holds known gaps, each with the trigger that would justify closing it.
 - Write plans, research notes, brainstorms, and other working documents under `.notes/`, which Git ignores. They are not
   committed; anything worth keeping becomes a design document, a roadmap entry, a test, or code.

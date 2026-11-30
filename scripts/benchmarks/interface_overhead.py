@@ -32,7 +32,7 @@ DIRECTIONS = {"knotkit-slower", "knotkit-faster"}
 PROTOCOL = "packages/scalar-sketch/evaluation/protocol.ts"
 # The pilot capture a paired run compares against. Captures stay local (see .gitignore), so a comparison needs a
 # copy at this path; without one the run records its own cells and skips the regression and stability sections.
-PILOT = ROOT / "evidence/evaluations/interface-tax/0.1.0/c650c8ca4030"
+PILOT = ROOT / "evidence/evaluations/interface-overhead/0.1.0/c650c8ca4030"
 BUILD_CONSTANT = "EVALUATION_MINHASH_CONSTRUCTION_INVOCATIONS_PER_SAMPLE"
 # Each audit describes the algorithm at the timed boundary.
 ALGORITHM_AUDIT = {
@@ -233,8 +233,8 @@ def environment(version, revision):
         str(Path(__file__).resolve().relative_to(ROOT)),
         "packages/heap/src/dense-integer-priority-queue.ts",
         "problems/road-network/src/frontier-dijkstra.ts",
-        "scripts/benchmarks/tax-build.mjs",
-        "scripts/benchmarks/tax-build.d.mts",
+        "scripts/benchmarks/overhead-build.mjs",
+        "scripts/benchmarks/overhead-build.d.mts",
         "problems/sliding-window-minimum/src/monotonic-ring-minima.ts",
         "problems/mst/src/baseline-heap-union-find.ts",
     ]
@@ -309,11 +309,11 @@ def comparisons(raw, expected_order, rules):
         raise ValueError("Expected one benchmark file per panel")
     groups = {}
     for title, test in next(iter(raw.values())).items():
-        if not title.startswith("interface tax / "):
+        if not title.startswith("interface overhead / "):
             continue
         if len(test["groups"]) != REPEATS:
             raise ValueError(f"Missing repeats for {title}")
-        metadata = test["meta"]["interfaceTax"]
+        metadata = test["meta"]["interfaceOverhead"]
         if metadata["order"] != expected_order:
             raise ValueError(f"Unexpected registration order for {title}")
         if metadata["options"]["time"] or metadata["options"]["warmupTime"]:
@@ -330,7 +330,7 @@ def comparisons(raw, expected_order, rules):
             raise ValueError(f"Duplicate comparison {key}")
         groups[key] = (metadata, {label: [run[label] for run in runs] for label in runs[0]})
     if not groups:
-        raise ValueError("No interface tax comparisons captured")
+        raise ValueError("No interface overhead comparisons captured")
     return groups
 
 
@@ -852,8 +852,8 @@ def build_stability(cells):
     return {
         "pilotCells": len(prior),
         "pilotDirectional": sum(c["build"]["verdict"] in DIRECTIONS for c in prior),
-        "batchedTaxCells": len(batched),
-        "batchedTaxDirectional": sum(c["build"]["verdict"] in DIRECTIONS for c in batched),
+        "batchedOverheadCells": len(batched),
+        "batchedOverheadDirectional": sum(c["build"]["verdict"] in DIRECTIONS for c in batched),
         "matchedCells": len(matched_prior),
         "matchedPilotDirectional": sum(c["build"]["verdict"] in DIRECTIONS for c in matched_prior),
         "matchedBatchedDirectional": sum(
@@ -877,7 +877,7 @@ def markdown(
     frontier_target,
 ):
     lines = [
-        "# Knotkit interface tax",
+        "# Knotkit interface overhead",
         "",
         (
             f"Measured on {run['runtime']} {run['runtimeVersion']} ({run['engine']}), {run['machine']}, "
@@ -893,12 +893,12 @@ def markdown(
         build = consistency["unstableByPhase"]["build"]
         query = consistency["unstableByPhase"]["query"]
         build_result = (
-            f"Build tax evidence at these sizes failed to reproduce in {build} cells"
+            f"Build overhead evidence at these sizes failed to reproduce in {build} cells"
             if build
             else "Build evidence had no unstable cells"
         )
         query_result = (
-            f"query tax evidence held except in {query} cells"
+            f"query overhead evidence held except in {query} cells"
             if query
             else "query evidence had no unstable cells"
         )
@@ -983,7 +983,7 @@ def markdown(
             "## Comparison with the superseded pilot",
             "",
             (
-                f"{len(regressions['regressions'])} of {regressions['matchedPhases']} matched tax phases showed "
+                f"{len(regressions['regressions'])} of {regressions['matchedPhases']} matched overhead phases showed "
                 "a ratio increase past both floors in both fresh captures relative to both previous captures."
             ),
         ]
@@ -1019,7 +1019,7 @@ def markdown(
             "| Scope | Stable directional builds | Total build cells |",
             "| --- | ---: | ---: |",
             f"| Superseded pilot | {stability['pilotDirectional']} | {stability['pilotCells']} |",
-            f"| Batched builds admitted by the algorithm audit | {stability['batchedTaxDirectional']} | {stability['batchedTaxCells']} |",
+            f"| Batched builds admitted by the algorithm audit | {stability['batchedOverheadDirectional']} | {stability['batchedOverheadCells']} |",
             f"| Overlapping comparisons, prior | {stability['matchedPilotDirectional']} | {stability['matchedCells']} |",
             f"| Overlapping comparisons, batched | {stability['matchedBatchedDirectional']} | {stability['matchedCells']} |",
             "",
@@ -1028,7 +1028,7 @@ def markdown(
                 f"[Superseded pilot]({prior_report})"
             ),
         ]
-    for same_algorithm, section in ((True, "Interface tax"), (False, "Algorithm choice")):
+    for same_algorithm, section in ((True, "Interface overhead"), (False, "Algorithm choice")):
         lines += ["", f"## {section}", ""]
         if not same_algorithm:
             lines += [
@@ -1120,7 +1120,7 @@ def markdown(
         (
             "4. MST builds seed an eager heap or singleton sets from the shared parsed graph. An untimed `beforeEach` hook "
             "prepares a fresh structure before each query sample. Both sides run the same Prim or Kruskal solver, including Kruskal's "
-            "edge sort and tree orientation. The old naive Kruskal row stays outside the tax comparison and retains its vertex limit."
+            "edge sort and tree orientation. The old naive Kruskal row stays outside the overhead comparison and retains its vertex limit."
         ),
         (
             "5. Fixtures and query inputs are prepared once and shared. Build and query checksums or complete answers "
@@ -1159,7 +1159,7 @@ def markdown(
                 f"{len(consistency['changedVerdicts'])} single-run verdicts differed and "
                 f"{len(consistency['ratiosOutsideBound'])} ratios exceeded {rules['repeatabilityFloor']:.0%}. "
                 "These diagnostics include algorithm-choice and capability-excluded measurements. "
-                "Any unstable tax build has insufficient repeatability under this batching protocol and needs a different protocol."
+                "Any unstable overhead build has insufficient repeatability under this batching protocol and needs a different protocol."
             ),
         ]
     lines += ["", "## Baseline source", ""]
@@ -1307,7 +1307,7 @@ def regenerate_evaluation(output):
             raise ValueError(f"The baseline source span changed for {reference['label']}")
         quotes[baseline["label"]] = (baseline, source)
     verify_baseline_quotes(output / "report.md", quotes)
-    with TemporaryDirectory(prefix="knotkit-tax-report-") as directory:
+    with TemporaryDirectory(prefix="knotkit-overhead-report-") as directory:
         staging = Path(directory)
         write_evaluation(staging, output, report, manifest, quotes)
         for filename in ("report.md", "manifest.json"):
@@ -1342,9 +1342,9 @@ def main():
     selected = [panel for panel in PANELS if not args.panel or panel in args.panel]
     version = read_json(ROOT / "packages/package.json")["version"]
     revision = git("rev-parse", "HEAD")
-    address = ROOT / "evidence/evaluations/interface-tax" / version / revision[:12]
+    address = ROOT / "evidence/evaluations/interface-overhead" / version / revision[:12]
     complete = len(selected) == len(PANELS)
-    scratch = Path(gettempdir()) / "knotkit-interface-tax" / revision[:12]
+    scratch = Path(gettempdir()) / "knotkit-interface-overhead" / revision[:12]
     scratch /= "all" if complete else "+".join(selected)
     paired_output = address if complete else scratch
     output = args.output or (paired_output if args.compare_with else scratch / "first-capture")
@@ -1364,7 +1364,7 @@ def main():
     rules = protocol()
     run = environment(version, revision)
     cells, quotes, times, controls = [], {}, {}, []
-    with TemporaryDirectory(prefix="knotkit-tax-") as directory:
+    with TemporaryDirectory(prefix="knotkit-overhead-") as directory:
         staging = Path(directory)
         for panel in selected:
             print(f"Measuring {panel} ({PANELS[panel]})", flush=True)
@@ -1372,8 +1372,8 @@ def main():
             raw = capture(
                 directory=ROOT / "problems" / panel,
                 filenames=[f"__tests__/bench/{panel}.bench.ts"],
-                pattern=r"interface tax / ",
-                env={"KNOTKIT_TAX_BUILD_INVOCATIONS": str(rules["buildInvocationsPerSample"])},
+                pattern=r"interface overhead / ",
+                env={"KNOTKIT_OVERHEAD_BUILD_INVOCATIONS": str(rules["buildInvocationsPerSample"])},
             )
             times[panel] = round(monotonic() - started, 3)
             if panel == "road-network":

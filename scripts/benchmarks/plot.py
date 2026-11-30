@@ -242,7 +242,7 @@ def main() -> None:
     path = parser.parse_args().report
     report = json.loads(path.read_text(encoding="utf-8"))
     if "comparisons" not in report:
-        from interface_tax import comparison_charts
+        from interface_overhead import comparison_charts
 
         report["comparisons"] = comparison_charts(report["cells"], report["algorithmAudit"])
     style = Path(__file__).resolve().parent.parent / "demos" / "knotkit.mplstyle"

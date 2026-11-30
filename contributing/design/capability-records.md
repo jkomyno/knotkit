@@ -156,9 +156,9 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
 
 ### Evaluations
 
-An evaluation capture is local data. `bun run evaluate` and `bun run bench:tax` write under `evidence/evaluations/`,
-which Git ignores, so a record cites one only after its `claims.json` is committed: the check rejects an artifact Git
-does not track. Every record currently carries `"evaluations": null`.
+An evaluation capture is local data. `bun run evaluate` and `bun run bench:overhead` write under
+`evidence/evaluations/`, which Git ignores, so a record cites one only after its `claims.json` is committed: the check
+rejects an artifact Git does not track. Every record currently carries `"evaluations": null`.
 
 `evidence.evaluations` is `null` or an object with these required fields.
 

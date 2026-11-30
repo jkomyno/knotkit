@@ -1,4 +1,4 @@
-import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/tax-build.mjs'
+import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/overhead-build.mjs'
 import { benchmarkSink, benchmarkTest } from 'knotkit/testing'
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
@@ -47,71 +47,74 @@ for (const { name: fixture, load } of loadFixtures()) {
     for (const phase of ['build', 'query'] as const) {
       const input = phase === 'build' ? firstWindowValues : values
 
-      benchmark(`interface tax / minimum ${phase} (input = ${fixture}, width = ${width})`, async ({ bench, meta }) => {
-        let firstWindow: number | undefined
-        let checksum = 0
-        const emit = (value: number, position: number): void => {
-          checksum = (Math.imul(checksum, 31) + value) | 0
-          checksum = (Math.imul(checksum, 31) + position) | 0
+      benchmark(
+        `interface overhead / minimum ${phase} (input = ${fixture}, width = ${width})`,
+        async ({ bench, meta }) => {
+          let firstWindow: number | undefined
+          let checksum = 0
+          const emit = (value: number, position: number): void => {
+            checksum = (Math.imul(checksum, 31) + value) | 0
+            checksum = (Math.imul(checksum, 31) + position) | 0
+
+            if (phase === 'query') {
+              firstWindow ??= performance.now()
+            }
+          }
+
+          function scanChecksum(scan: MinimumScan) {
+            checksum = 0
+            firstWindow = undefined
+            scan(input, width, compare, emit)
+            return checksum
+          }
+
+          const expected = scanChecksum(baseline[1])
 
           if (phase === 'query') {
-            firstWindow ??= performance.now()
+            assert.ok(firstWindow !== undefined, 'first-window timing boundary')
           }
-        }
 
-        function scanChecksum(scan: MinimumScan) {
-          checksum = 0
-          firstWindow = undefined
-          scan(input, width, compare, emit)
-          return checksum
-        }
+          assert.strictEqual(scanChecksum(rescan[1]), expected, 'rescan')
 
-        const expected = scanChecksum(baseline[1])
+          for (const [kind, scan] of layouts) {
+            assert.strictEqual(scanChecksum(scan), expected, kind)
+          }
 
-        if (phase === 'query') {
-          assert.ok(firstWindow !== undefined, 'first-window timing boundary')
-        }
+          Object.assign(meta, {
+            interfaceOverhead: {
+              fixture,
+              phase,
+              invocationsPerSample: phase === 'build' ? BUILD_INVOCATIONS_PER_SAMPLE : 1,
+              workload: 'minimum',
+              values: values.length,
+              width,
+              forwardOnly,
+              queries: values.length - width,
+              options,
+              order: 'baseline-last',
+            },
+          })
 
-        assert.strictEqual(scanChecksum(rescan[1]), expected, 'rescan')
-
-        for (const [kind, scan] of layouts) {
-          assert.strictEqual(scanChecksum(scan), expected, kind)
-        }
-
-        Object.assign(meta, {
-          interfaceTax: {
-            fixture,
-            phase,
-            invocationsPerSample: phase === 'build' ? BUILD_INVOCATIONS_PER_SAMPLE : 1,
-            workload: 'minimum',
-            values: values.length,
-            width,
-            forwardOnly,
-            queries: values.length - width,
-            options,
-            order: 'baseline-last',
-          },
-        })
-
-        const rows = [...layouts, rescan, ['baseline', baseline[1]] as const].map(([kind, scan]) =>
-          bench(
-            kind,
-            phase === 'build'
-              ? buildBatch(
-                  () => scanChecksum(scan),
-                  (value) => {
-                    sink[0] = value
+          const rows = [...layouts, rescan, ['baseline', baseline[1]] as const].map(([kind, scan]) =>
+            bench(
+              kind,
+              phase === 'build'
+                ? buildBatch(
+                    () => scanChecksum(scan),
+                    (value) => {
+                      sink[0] = value
+                    },
+                  )
+                : () => {
+                    sink[0] = scanChecksum(scan)
+                    return { overriddenDuration: performance.now() - firstWindow! }
                   },
-                )
-              : () => {
-                  sink[0] = scanChecksum(scan)
-                  return { overriddenDuration: performance.now() - firstWindow! }
-                },
-          ),
-        )
+            ),
+          )
 
-        await bench.compare(...rows, options)
-      })
+          await bench.compare(...rows, options)
+        },
+      )
     }
   }
 }
