@@ -1,6 +1,7 @@
 import {
   bellNumber,
   binomialCoefficient,
+  combinations,
   factorial,
   logBellNumber,
   logBinomialCoefficient,
@@ -72,6 +73,7 @@ export const demo: Demo = {
         `20 items give ${factorial(20)} permutations, ${bellNumber(20)} partitions, or ${binomialCoefficient(20, 10)} subsets of size 10.`,
         'Use the exact BigInt functions for counts and the log functions when you only need their magnitude.',
         `nextCombination visits those ${binomialCoefficient(20, 10)} subsets in place, changing ${lastWork.mean.toFixed(2)} positions per step on average and at most ${lastWork.worst}.`,
+        `combinations(4, 2) yields ${Array.from(combinations(4, 2), (pair) => `[${pair.join(', ')}]`).join(' ')}, each a fresh array.`,
       ],
       figures: [
         {

@@ -76,7 +76,7 @@ Counts permutations, combinations, cycles, and set partitions exactly or in log 
 order
 
 - count permutations or unordered combinations exactly
-- visit every combination of k from n items in lexicographic order without allocating per step
+- visit every combination of k from n items in lexicographic order, as fresh arrays or in place without allocating
 - compute Stirling numbers for permutations by cycle count and partitions by block count
 - compute Bell numbers to count all set partitions
 - evaluate log-factorials and log binomial coefficients for large inputs

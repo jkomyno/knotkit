@@ -1,6 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it, test } from 'bun:test'
 import { SamplingInvalidInputError, sampleIndices } from '../../src'
+import { combinations } from 'knotkit/combinatorics'
 import { splitmix32 } from 'knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
 
@@ -9,24 +10,6 @@ function samplesMatch(seed: number, populationSize: number, sampleSize: number):
   const right = sampleIndices(splitmix32(seed), populationSize, sampleSize)
 
   return left.length === right.length && left.every((value, index) => value === right[index])
-}
-
-function combinations(populationSize: number, sampleSize: number): string[] {
-  const result: string[] = []
-
-  function visit(start: number, selected: number[]): void {
-    if (selected.length === sampleSize) {
-      result.push(selected.join(','))
-      return
-    }
-
-    for (let index = start; index < populationSize; index += 1) {
-      visit(index + 1, [...selected, index])
-    }
-  }
-
-  visit(0, [])
-  return result
 }
 
 describe('sampleIndices', () => {
@@ -86,8 +69,8 @@ describe('sampleIndices', () => {
       }
     }
 
-    expect([...observed.keys()].toSorted()).toEqual(combinations(4, 2).toSorted())
-    expect([...observed.values()]).toEqual(combinations(4, 2).map(() => 2))
+    expect([...observed.keys()].toSorted()).toEqual(Array.from(combinations(4, 2), (pair) => pair.join(',')).toSorted())
+    expect([...observed.values()]).toEqual(Array.from(combinations(4, 2), () => 2))
   })
 
   it.each([

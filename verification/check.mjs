@@ -57,6 +57,7 @@ const otherFactories = {
     'bellNumber',
     'logBellNumber',
     'nextCombination',
+    'combinations',
   ],
   distance: [
     'jaccardOverlap',

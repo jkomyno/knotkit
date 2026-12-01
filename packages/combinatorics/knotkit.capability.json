@@ -4,7 +4,7 @@
   "oneLiner": "Counts permutations, combinations, cycles, and set partitions exactly or in log space, and steps through combinations in order",
   "solves": [
     "count permutations or unordered combinations exactly",
-    "visit every combination of k from n items in lexicographic order without allocating per step",
+    "visit every combination of k from n items in lexicographic order, as fresh arrays or in place without allocating",
     "compute Stirling numbers for permutations by cycle count and partitions by block count",
     "compute Bell numbers to count all set partitions",
     "evaluate log-factorials and log binomial coefficients for large inputs"
@@ -80,6 +80,21 @@
           [1, 3],
           [2, 3]
         ]
+      }
+    },
+    {
+      "name": "combinations",
+      "returns": "IterableIterator<number[], void, undefined>",
+      "summary": "Lazily yield every combination of k from n item indices in lexicographic order, each as a fresh array.",
+      "since": "0.1.0",
+      "complexity": {
+        "compute": "O(k) per combination, plus one k-element array"
+      },
+      "mutates": false,
+      "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"],
+      "example": {
+        "file": "__tests__/examples/combinations.ts",
+        "expected": ["Ada + Grace", "Ada + Linus", "Ada + Ken", "Grace + Linus", "Grace + Ken", "Linus + Ken"]
       }
     },
     {

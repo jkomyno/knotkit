@@ -1,5 +1,6 @@
 export { bellNumber, logBellNumber } from './bell-number'
 export { binomialCoefficient, logBinomialCoefficient } from './binomial-coefficient'
+export { combinations } from './combinations'
 export {
   COMBINATORICS_ERROR_CODES,
   COMBINATORICS_INVALID_INPUT_ERROR_CODES,
