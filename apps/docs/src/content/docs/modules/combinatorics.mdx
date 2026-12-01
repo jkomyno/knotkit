@@ -1,6 +1,6 @@
 ---
 title: knotkit/combinatorics
-description: "Counts permutations, combinations, cycles, and set partitions exactly or in log space"
+description: "Counts permutations, combinations, cycles, and set partitions exactly or in log space, and steps through combinations in order"
 sidebar:
   label: combinatorics
 ---
@@ -27,6 +27,17 @@ logBinomialCoefficient(1e15, 1) // 34.538776394910684
 ```
 
 <GuideRunner slug="modules/combinatorics" />
+
+```ts twoslash
+import { nextCombination } from 'knotkit/combinatorics'
+
+const team = ['Ada', 'Grace', 'Linus', 'Ken']
+const pair = [0, 1]
+
+do {
+  console.log(pair.map((index) => team[index]).join(' + ')) // Ada + Grace, Ada + Linus, …, Linus + Ken
+} while (nextCombination(pair, team.length))
+```
 
 ## What it solves
 

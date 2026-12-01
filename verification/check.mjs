@@ -56,6 +56,7 @@ const otherFactories = {
     'logStirlingSecondKind',
     'bellNumber',
     'logBellNumber',
+    'nextCombination',
   ],
   distance: [
     'jaccardOverlap',

@@ -9,5 +9,6 @@ export {
 } from './errors'
 export { factorial, logFactorial } from './factorial'
 export { COMBINATORICS_MAX_COUNT } from './internal/validation'
+export { nextCombination } from './next-combination'
 export { logStirlingFirstKind, stirlingFirstKind, stirlingFirstKindRow } from './stirling-first-kind'
 export { logStirlingSecondKind, stirlingSecondKind, stirlingSecondKindRow } from './stirling-second-kind'

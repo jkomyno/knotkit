@@ -5,6 +5,7 @@ import {
   logBellNumber,
   logBinomialCoefficient,
   logFactorial,
+  nextCombination,
 } from 'knotkit/combinatorics'
 import type { Demo } from '../../scripts/demos/types'
 
@@ -17,6 +18,29 @@ const SCALE = [
   { value: 1e15, label: '1 quadrillion' },
   { value: 1e18, label: '1 quintillion' },
 ]
+
+interface StepWork {
+  readonly mean: number
+  readonly worst: number
+}
+
+function stepWork(start: readonly number[], step: (current: number[]) => boolean): StepWork {
+  const current = [...start]
+
+  let steps = 0
+  let written = 0
+  let worst = 0
+
+  for (let previous = [...current]; step(current); previous = [...current]) {
+    const changed = current.reduce((count, value, position) => count + (value === previous[position] ? 0 : 1), 0)
+
+    steps += 1
+    written += changed
+    worst = Math.max(worst, changed)
+  }
+
+  return { mean: steps === 0 ? 0 : written / steps, worst }
+}
 
 function firstPast(x: readonly number[], count: (n: number) => bigint): number | undefined {
   return x.find((n) => count(n) > BUDGET)
@@ -32,12 +56,22 @@ export const demo: Demo = {
     const partitionsPast = firstPast(x, bellNumber)
     const subsetsPast = firstPast(x, (n) => binomialCoefficient(n, Math.floor(n / 2)))
     const budget = SCALE.find(({ value }) => value === Number(BUDGET))?.label ?? BUDGET.toLocaleString('en-US')
+    const combinationWork = x.map((n) => {
+      const chosen = Math.floor(n / 2)
+
+      return stepWork(
+        Array.from({ length: chosen }, (_, index) => index),
+        (current) => nextCombination(current, n),
+      )
+    })
+    const lastWork = combinationWork[combinationWork.length - 1]
     const crossing = (past: number | undefined): string => (past === undefined ? `over ${last}` : String(past))
 
     return {
       summary: [
         `20 items give ${factorial(20)} permutations, ${bellNumber(20)} partitions, or ${binomialCoefficient(20, 10)} subsets of size 10.`,
         'Use the exact BigInt functions for counts and the log functions when you only need their magnitude.',
+        `nextCombination visits those ${binomialCoefficient(20, 10)} subsets in place, changing ${lastWork.mean.toFixed(2)} positions per step on average and at most ${lastWork.worst}.`,
       ],
       figures: [
         {
@@ -59,6 +93,27 @@ export const demo: Demo = {
                   x,
                   y: x.map((n) => Math.exp(logBinomialCoefficient(n, Math.floor(n / 2)))),
                 },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'successor-work',
+          plots: [
+            {
+              title: `At ${last} items, nextCombination changes ${lastWork.mean.toFixed(2)} positions per step on average and ${lastWork.worst} at most`,
+              xLabel: 'Number of items, choosing half of them',
+              yLabel: 'Positions changed per step',
+              xTicks: [2, 5, 10, 15, 20].map((value) => ({ value, label: String(value) })),
+              series: [
+                {
+                  label: 'Worst step, k positions',
+                  x,
+                  y: combinationWork.map(({ worst }) => worst),
+                  kind: 'step',
+                  colorIndex: 5,
+                },
+                { label: 'nextCombination, mean', x, y: combinationWork.map(({ mean }) => mean) },
               ],
             },
           ],
