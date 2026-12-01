@@ -4,7 +4,8 @@
 
 Count combinations, permutations by cycle count, and set partitions with exact `bigint` results. Use the logarithmic
 functions to work with counts beyond the floating-point range, including factorials and binomial coefficients whose
-inputs reach `Number.MAX_SAFE_INTEGER`. Step through the combinations themselves in lexicographic order, in place.
+inputs reach `Number.MAX_SAFE_INTEGER`. List the combinations themselves in lexicographic order, as fresh arrays or by
+stepping one array in place.
 
 ## Install
 
@@ -25,14 +26,19 @@ logBinomialCoefficient(1e15, 1) // 34.538776394910684
 ```
 
 ```ts
-import { nextCombination } from 'knotkit/combinatorics'
+import { combinations, nextCombination } from 'knotkit/combinatorics'
 
 const team = ['Ada', 'Grace', 'Linus', 'Ken']
-const pair = [0, 1]
+
+for (const pair of combinations(team.length, 2)) {
+  console.log(pair.map((index) => team[index]).join(' + ')) // Ada + Grace, Ada + Linus, …, Linus + Ken
+}
+
+const trio = [0, 1, 2]
 
 do {
-  console.log(pair.map((index) => team[index]).join(' + ')) // Ada + Grace, Ada + Linus, …, Linus + Ken
-} while (nextCombination(pair, team.length))
+  console.log(trio.join()) // 0,1,2  0,1,3  0,2,3  1,2,3: one array, rewritten in place
+} while (nextCombination(trio, team.length))
 ```
 
 ### Demo
@@ -63,6 +69,7 @@ Most steps change only the last position, so the mean stays near 1.5 even when a
 - `binomialCoefficient(n, k)` counts the combinations of k from n items: unordered selections of k distinct items.
 - A combination is written as k strictly increasing item indices from 0 to n − 1. Lexicographic order compares two
   combinations at their first differing position, so `[0, 1, 4]` comes before `[0, 2, 3]`.
+- `combinations(n, k)` yields each combination as a new array the caller owns.
 - `nextCombination(indices, n)` rewrites a combination to its lexicographic successor. After the last combination it
   rewrites `indices` to the first one, `[0, 1, …, k − 1]`, and returns `false`.
 - `stirlingFirstKind(n, k)` counts the permutations of n items with exactly k cycles. These are the unsigned Stirling
@@ -74,23 +81,24 @@ Most steps change only the last position, so the mean stays near 1.5 even when a
 
 ## API
 
-| Export                                                                          | Returns             | Counts or evaluates                                          |
-| ------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------ |
-| `factorial(n)`                                                                  | `bigint`            | Permutations of all n items                                  |
-| `binomialCoefficient(n, k)`                                                     | `bigint`            | Combinations of k from n items                               |
-| `nextCombination(indices, n)`                                                   | `boolean`           | Steps `indices` in place; `false` after the last combination |
-| `stirlingFirstKind(n, k)`                                                       | `bigint`            | Permutations of n items with k cycles                        |
-| `stirlingFirstKindRow(n)`                                                       | `readonly bigint[]` | Unsigned first-kind counts for k from 0 through n            |
-| `stirlingSecondKind(n, k)`                                                      | `bigint`            | Partitions of n items into k non-empty blocks                |
-| `stirlingSecondKindRow(n)`                                                      | `readonly bigint[]` | Second-kind counts for k from 0 through n                    |
-| `bellNumber(n)`                                                                 | `bigint`            | Set partitions of n items across all block counts            |
-| `logFactorial(n)`, `logBinomialCoefficient(n, k)`                               | `number`            | Natural logarithms for any non-negative safe integer input   |
-| `logStirlingFirstKind(n, k)`, `logStirlingSecondKind(n, k)`, `logBellNumber(n)` | `number`            | Natural logarithms within the exact count limit              |
+| Export                                                                          | Returns                            | Counts or evaluates                                          |
+| ------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------ |
+| `factorial(n)`                                                                  | `bigint`                           | Permutations of all n items                                  |
+| `binomialCoefficient(n, k)`                                                     | `bigint`                           | Combinations of k from n items                               |
+| `combinations(n, k)`                                                            | `IterableIterator<number[], void>` | Each combination of k from n items as a fresh index array    |
+| `nextCombination(indices, n)`                                                   | `boolean`                          | Steps `indices` in place; `false` after the last combination |
+| `stirlingFirstKind(n, k)`                                                       | `bigint`                           | Permutations of n items with k cycles                        |
+| `stirlingFirstKindRow(n)`                                                       | `readonly bigint[]`                | Unsigned first-kind counts for k from 0 through n            |
+| `stirlingSecondKind(n, k)`                                                      | `bigint`                           | Partitions of n items into k non-empty blocks                |
+| `stirlingSecondKindRow(n)`                                                      | `readonly bigint[]`                | Second-kind counts for k from 0 through n                    |
+| `bellNumber(n)`                                                                 | `bigint`                           | Set partitions of n items across all block counts            |
+| `logFactorial(n)`, `logBinomialCoefficient(n, k)`                               | `number`                           | Natural logarithms for any non-negative safe integer input   |
+| `logStirlingFirstKind(n, k)`, `logStirlingSecondKind(n, k)`, `logBellNumber(n)` | `number`                           | Natural logarithms within the exact count limit              |
 
-Every count argument is a non-negative safe integer. `nextCombination` accepts any such n, because it never forms a
-count. `COMBINATORICS_MAX_COUNT` is the maximum n for the exact functions and the Stirling and Bell logarithms. A
-request with k > n within a function's input domain returns `0n`, or `-Infinity` in log space. Each count at n = k = 0
-is one.
+Every count argument is a non-negative safe integer. `combinations` and `nextCombination` accept any such n, because
+they never form a count. `combinations(n, k)` yields nothing for k > n. `COMBINATORICS_MAX_COUNT` is the maximum n for
+the exact functions and the Stirling and Bell logarithms. A request with k > n within a function's input domain returns
+`0n`, or `-Infinity` in log space. Each count at n = k = 0 is one.
 
 ## Errors
 
@@ -98,11 +106,11 @@ is one.
 [`knotkit/errors`](https://www.npmjs.com/package/knotkit). Its `moduleName` is `'knotkit/combinatorics'` and its codes
 appear in `COMBINATORICS_INVALID_INPUT_ERROR_CODES` and `COMBINATORICS_ERROR_CODES`.
 
-| Code                  | When it is thrown                                                                  |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| `INVALID_COUNT`       | n or k is negative, fractional, or outside the safe integer range                  |
-| `COUNT_TOO_LARGE`     | n exceeds `COMBINATORICS_MAX_COUNT` for a bounded function                         |
-| `INVALID_COMBINATION` | `indices` is longer than n, or is not strictly increasing integers from 0 to n − 1 |
+| Code                  | When it is thrown                                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------------------------- |
+| `INVALID_COUNT`       | n or k is negative, fractional, or outside the safe integer range                                         |
+| `COUNT_TOO_LARGE`     | n exceeds `COMBINATORICS_MAX_COUNT` for a bounded function, or `combinations` gets a k ≤ n above 2^32 − 1 |
+| `INVALID_COMBINATION` | `indices` is longer than n, or is not strictly increasing integers from 0 to n − 1                        |
 
 ## Performance
 
@@ -113,8 +121,10 @@ multiplications. The exact binomial coefficient uses O(min(k, n − k)) multipli
 of bits it processes.
 
 `nextCombination` checks every index and so reads all k positions per call, but it writes only the position it advances
-and the suffix after it. Visiting all C(n, k) combinations allocates nothing. Stepping through all 184,756 combinations
-of 10 from 20 items took a median 1.84 ms on an Apple M1 Pro with Bun 1.4.4, about 10 ns per step.
+and the suffix after it. Visiting all C(n, k) combinations allocates nothing. `combinations` copies each one into a new
+array. On an Apple M1 Pro with Bun 1.4.4, visiting all 184,756 combinations of 10 from 20 items took a median 1.84 ms
+with `nextCombination`, about 10 ns per step, and 4.50 ms with `combinations`. Use `combinations` when the loop keeps or
+passes on each combination, and `nextCombination` when it reads each one and moves on.
 
 At `COMBINATORICS_MAX_COUNT = 2048`, median full-row times on an Apple M1 Pro with Bun 1.4.4 were 680 ms for the first
 kind and 585 ms for the second, over seven measured runs per kind.

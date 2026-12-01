@@ -1,8 +1,8 @@
-import { binomialCoefficient, factorial } from 'knotkit/combinatorics'
+import { binomialCoefficient, combinations, factorial } from 'knotkit/combinatorics'
 import { hypergeometricDistribution } from 'knotkit/distribution'
 import type { RandomSource } from 'knotkit/prng'
 import { weightedChoice } from 'knotkit/sampling'
-import { subsets, type WeightedSubset } from './subset-oracle'
+import type { WeightedSubset } from './subset-oracle'
 
 export interface PoolLaw {
   readonly target: readonly number[]
@@ -141,7 +141,7 @@ export function relativeVarianceFromOverlap(
 
     let secondMoment = 0
 
-    for (const items of subsets(proposal.length, size)) {
+    for (const items of combinations(proposal.length, size)) {
       const proposalMass = items.reduce((mass, item) => mass * proposal[item], 1)
 
       let inclusion = 0

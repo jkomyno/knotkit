@@ -1,3 +1,5 @@
+import { combinations } from 'knotkit/combinatorics'
+
 export interface IntegerCandidate {
   readonly features: readonly number[]
   readonly quality: number
@@ -6,20 +8,6 @@ export interface IntegerCandidate {
 export interface WeightedSubset {
   readonly indices: readonly number[]
   readonly weight: number
-}
-
-/** Enumerate fixed-size subsets of a tiny fixture in lexicographic order. */
-export function* subsets(populationSize: number, subsetSize: number, start = 0): IterableIterator<readonly number[]> {
-  if (subsetSize === 0) {
-    yield []
-    return
-  }
-
-  for (let index = start; index <= populationSize - subsetSize; index += 1) {
-    for (const tail of subsets(populationSize, subsetSize - 1, index + 1)) {
-      yield [index, ...tail]
-    }
-  }
 }
 
 function dot(left: readonly bigint[], right: readonly bigint[]): bigint {
@@ -66,7 +54,7 @@ export function subsetWeights(candidates: readonly IntegerCandidate[], subsetSiz
     return { vector, squaredLength: dot(vector, vector), quality: BigInt(quality) }
   })
 
-  return Array.from(subsets(rows.length, subsetSize), (indices) => {
+  return Array.from(combinations(rows.length, subsetSize), (indices) => {
     const selected = indices.map((index) => rows[index])
     const determinant = gramDeterminant(selected.map(({ vector }) => vector))
     const qualityProduct = selected.reduce((product, row) => product * row.quality, 1n)

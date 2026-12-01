@@ -15,7 +15,10 @@ import { assertCombination } from './internal/validation'
  */
 export function nextCombination(indices: number[], n: number): boolean {
   assertCombination(indices, n)
+  return stepCombination(indices, n)
+}
 
+export function stepCombination(indices: number[], n: number): boolean {
   const k = indices.length
 
   let position = k - 1

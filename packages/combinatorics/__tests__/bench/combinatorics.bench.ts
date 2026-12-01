@@ -4,6 +4,7 @@ import {
   COMBINATORICS_MAX_COUNT,
   bellNumber,
   binomialCoefficient,
+  combinations,
   factorial,
   logBinomialCoefficient,
   logFactorial,
@@ -79,5 +80,17 @@ benchmark(`nextCombination (n = ${sweepItems}, k = ${sweepChosen}, every combina
     }
 
     sink[0] = steps + indices[sweepChosen - 1]
+  }).run(sweepOptions)
+})
+
+benchmark(`combinations (n = ${sweepItems}, k = ${sweepChosen}, every combination)`, async ({ bench }) => {
+  await bench('combinations', () => {
+    let steps = 0
+
+    for (const combination of combinations(sweepItems, sweepChosen)) {
+      steps += combination[0]
+    }
+
+    sink[0] = steps
   }).run(sweepOptions)
 })
