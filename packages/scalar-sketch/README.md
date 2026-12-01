@@ -261,7 +261,10 @@ live ones because compatibility never relies on `instanceof`.
 The runtime conformance cases in `__tests__/runtime` compare these bytes under Bun and under `Bun.WebView`, against the
 frozen `__tests__/runtime/expected.json`. After changing an encoding, a factory, or `SCALAR_SKETCH_WIRE_VERSION`,
 regenerate that fixture with `bun run test:runtime:capture` from `packages/scalar-sketch`, then re-run
-`bun run evaluate` so the committed evaluation report re-pins `runtimeFixtureSha256` to the new file.
+`bun run evaluate` so the committed evaluation report re-pins `runtimeFixtureSha256` to the new file. A release bump
+changes only the producer version in both fixtures; `bun run version-packages` restamps them, and
+`bun run test:fixtures:capture` refuses to restamp `__tests__/fixtures/sketch-vectors.json` if any decoded state
+changed.
 
 ## Errors
 

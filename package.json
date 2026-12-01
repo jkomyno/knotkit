@@ -88,7 +88,7 @@
     "docs:build": "cd apps/docs && bun run build",
     "docs:check": "cd apps/docs && bun run check",
     "changeset": "changeset",
-    "version-packages": "changeset version && bun install && bun run build && bun run capabilities:build",
+    "version-packages": "changeset version && bun install && bun run build && bun run capabilities:build && cd packages && bun run test:runtime:capture && bun run test:fixtures:capture",
     "release:status": "changeset status",
     "check:packed": "bun scripts/verify-packed-package.mjs",
     "capabilities:build": "bun scripts/capabilities.mjs build",

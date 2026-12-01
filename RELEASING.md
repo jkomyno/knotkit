@@ -20,7 +20,11 @@ Add a changeset only for a consumer-visible change, and only once `knotkit` is p
 Once the bootstrap below is complete, the **Release** workflow in `.github/workflows/release.yaml` does the rest:
 
 - Pushing changesets to `main` opens or updates a version pull request with the version bump and the changelog. The same
-  step rebuilds the package and regenerates `packages/capabilities.json`, which records the version.
+  step, `bun run version-packages`, rebuilds the package, regenerates `packages/capabilities.json`, which records the
+  version, and restamps the producer version in the two scalar-sketch fixtures that pin serialized bytes. The restamp of
+  `sketch-vectors.json` refuses to write if any vector decodes to a different state, so only the version changes.
+- A factory added since the last release carries the next version in its record's `since`. Set it in the version pull
+  request, after the bump: `check:capabilities` rejects a `since` above the manifest version.
 - Merging that pull request runs the complete repository checks, validates the packed tarball, and lets Changesets
   publish through [npm trusted publishing](https://docs.npmjs.com/trusted-publishers). No long-lived npm token is
   involved.
