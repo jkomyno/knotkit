@@ -72,7 +72,9 @@ const text = isTextExport(Astro.url.pathname)
 
   <details class="kx-range__source">
     <summary>View the TypeScript</summary>
-    <GuideCode snippet={firstGuide} code={example} />
+    <div class="kx-range__code" role="region" aria-label="TypeScript source" tabindex="0">
+      <GuideCode snippet={firstGuide} code={example} />
+    </div>
   </details>
 </figure>
 
@@ -226,5 +228,26 @@ const text = isTextExport(Astro.url.pathname)
 
   .kx-range__source summary {
     cursor: pointer;
+  }
+
+  .kx-range__code {
+    max-block-size: min(22rem, 40vh);
+    overflow-y: auto;
+  }
+
+  .kx-range__code > :global(.expressive-code > .frame > pre > code > .ec-line > .code) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  @media (pointer: coarse) {
+    .kx-range label span,
+    .kx-range__source summary {
+      min-block-size: 2.75rem;
+    }
+
+    .kx-range__source summary {
+      padding-block: 0.5rem;
+    }
   }
 </style>

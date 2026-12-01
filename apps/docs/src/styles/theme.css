@@ -1864,7 +1864,7 @@ nav.sidebar .sidebar-content {
 .kx-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  align-items: center;
+  align-items: start;
   gap: var(--kx-gutter);
   padding-block: clamp(2.75rem, 6vw, 5.25rem);
 }
