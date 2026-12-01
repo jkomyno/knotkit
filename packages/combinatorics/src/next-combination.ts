@@ -8,7 +8,8 @@ import { assertCombination } from './internal/validation'
  * `[n - k, …, n - 1]`, it rewrites `indices` to the first one and returns `false`, so a `do…while` loop visits each
  * combination once.
  *
- * O(k) time per call, including the check of `indices`, and no allocation.
+ * O(k) time per call, including the check of `indices`, and no allocation. `combinationCursor` checks once and
+ * skips the per-call check.
  *
  * @throws {CombinatoricsInvalidInputError} With `INVALID_COUNT` if n is not a non-negative safe integer, or
  * `INVALID_COMBINATION` if `indices` is longer than n or is not strictly increasing integers from 0 to n - 1.

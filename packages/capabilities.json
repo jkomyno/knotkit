@@ -695,6 +695,54 @@
           }
         },
         {
+          "name": "combinationCursor",
+          "returns": "CombinationCursor",
+          "summary": "Start at the first combination of k from n item indices and step through every combination in lexicographic order in one owned array, with the arguments checked once.",
+          "since": "0.1.0",
+          "complexity": {
+            "create": "O(k), one k-element array",
+            "step": "O(k) worst case, 1.5 positions changed on average at n = 20, k = 10, no check and no allocation"
+          },
+          "mutates": true,
+          "throws": ["INVALID_COUNT", "INVALID_COMBINATION", "COUNT_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/combinationCursor.ts",
+            "expected": ["01", "02", "03", "12", "13", "23"]
+          }
+        },
+        {
+          "name": "permutationCursor",
+          "returns": "PermutationCursor",
+          "summary": "Start at a sorted copy of some numbers and step through every distinct arrangement in lexicographic order in one owned array, with the values checked once.",
+          "since": "0.1.0",
+          "complexity": {
+            "create": "O(n log n) to sort the copy",
+            "step": "O(n) worst case, no check and no allocation"
+          },
+          "mutates": true,
+          "throws": ["INVALID_PERMUTATION"],
+          "example": {
+            "file": "__tests__/examples/permutationCursor.ts",
+            "expected": ["112", "121", "211"]
+          }
+        },
+        {
+          "name": "tupleCursor",
+          "returns": "TupleCursor",
+          "summary": "Start at the all-zero tuple over a copy of the radices and step through the whole Cartesian product in lexicographic order in one owned array, with the radices checked once.",
+          "since": "0.1.0",
+          "complexity": {
+            "create": "O(m), two m-element arrays",
+            "step": "O(m) worst case, under two digits changed on average for radices of 2 or more, no check and no allocation"
+          },
+          "mutates": true,
+          "throws": ["INVALID_TUPLE"],
+          "example": {
+            "file": "__tests__/examples/tupleCursor.ts",
+            "expected": ["S red", "S blue", "S green", "M red", "M blue", "M green"]
+          }
+        },
+        {
           "name": "stirlingFirstKind",
           "returns": "bigint",
           "summary": "Permutations of n items with k cycles, the unsigned Stirling number of the first kind.",

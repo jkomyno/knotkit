@@ -3,6 +3,8 @@ import { CombinatoricsInvalidInputError } from '../errors'
 /** Largest item count for the exact functions and the Stirling and Bell logarithms. */
 export const COMBINATORICS_MAX_COUNT = 2048
 
+const MAX_ARRAY_LENGTH = 2 ** 32 - 1
+
 function received(value: unknown): string {
   return typeof value === 'number' ? String(value) : typeof value
 }
@@ -45,16 +47,40 @@ export function assertCombination(indices: readonly number[], n: number): void {
   }
 }
 
-export function assertPermutation(values: readonly number[]): void {
+export function assertArrayLength(k: number, caller: string): void {
+  if (k > MAX_ARRAY_LENGTH) {
+    throw new CombinatoricsInvalidInputError(
+      'COUNT_TOO_LARGE',
+      `${caller}: k must not exceed ${MAX_ARRAY_LENGTH}, the longest array, received ${k}`,
+    )
+  }
+}
+
+export function assertPermutation(values: readonly number[], caller: string): void {
   for (let position = 0; position < values.length; position += 1) {
     const value = values[position]
 
     if (typeof value !== 'number' || Number.isNaN(value)) {
       throw new CombinatoricsInvalidInputError(
         'INVALID_PERMUTATION',
-        `nextPermutation: values[${position}] must be a number other than NaN, received ${received(value)}`,
+        `${caller}: values[${position}] must be a number other than NaN, received ${received(value)}`,
       )
     }
+  }
+}
+
+function assertRadix(radix: number, position: number, caller: string): void {
+  if (!Number.isSafeInteger(radix) || radix < 1) {
+    throw new CombinatoricsInvalidInputError(
+      'INVALID_TUPLE',
+      `${caller}: radices[${position}] must be a positive safe integer, received ${received(radix)}`,
+    )
+  }
+}
+
+export function assertRadices(radices: readonly number[], caller: string): void {
+  for (let position = 0; position < radices.length; position += 1) {
+    assertRadix(radices[position], position, caller)
   }
 }
 
@@ -70,12 +96,7 @@ export function assertTuple(digits: readonly number[], radices: readonly number[
     const radix = radices[position]
     const digit = digits[position]
 
-    if (!Number.isSafeInteger(radix) || radix < 1) {
-      throw new CombinatoricsInvalidInputError(
-        'INVALID_TUPLE',
-        `nextTuple: radices[${position}] must be a positive safe integer, received ${received(radix)}`,
-      )
-    }
+    assertRadix(radix, position, 'nextTuple')
 
     if (!Number.isSafeInteger(digit) || digit < 0 || digit >= radix) {
       throw new CombinatoricsInvalidInputError(
@@ -84,6 +105,10 @@ export function assertTuple(digits: readonly number[], radices: readonly number[
       )
     }
   }
+}
+
+export function ownedCopy(values: readonly number[]): number[] {
+  return Array.from({ length: values.length }, (_, position) => values[position])
 }
 
 export function assertBoundedCount(n: number): void {

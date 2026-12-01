@@ -9,14 +9,18 @@ import { assertTuple } from './internal/validation'
  * last tuple, each digit at its radix minus one, it rewrites every digit to 0 and returns `false`, so a `do…while`
  * loop visits each tuple once.
  *
- * O(m) time per call for m digits, including the check of both arrays, and no allocation.
+ * O(m) time per call for m digits, including the check of both arrays, and no allocation. `tupleCursor` checks once
+ * and skips the per-call check.
  *
  * @throws {CombinatoricsInvalidInputError} With `INVALID_TUPLE` if the arrays differ in length, a radix is not a
  * positive safe integer, or a digit is not an integer from 0 to its radix minus one.
  */
 export function nextTuple(digits: number[], radices: readonly number[]): boolean {
   assertTuple(digits, radices)
+  return stepTuple(digits, radices)
+}
 
+export function stepTuple(digits: number[], radices: readonly number[]): boolean {
   for (let position = digits.length - 1; position >= 0; position -= 1) {
     if (digits[position] + 1 < radices[position]) {
       digits[position] += 1

@@ -749,19 +749,21 @@ for a correlation over a constant sample. A quantile probability outside [0, 1] 
 
 ## Combinatorics vocabulary
 
-| Name                                          | Means                                                                  | Never spelled                                                 |
-| --------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `factorial`                                   | ordered permutations of all items                                      | `fact`                                                        |
-| `binomialCoefficient`                         | combinations of k from n items                                         | `choose`, `nCr`                                               |
-| `stirlingFirstKind`, `stirlingFirstKindRow`   | permutations by cycle count, unsigned                                  | `stirling1`, `s1`                                             |
-| `stirlingSecondKind`, `stirlingSecondKindRow` | partitions by block count                                              | `stirling2`, `s2`                                             |
-| `bellNumber`                                  | all partitions of the items                                            | `bell`, `B`                                                   |
-| `log` prefix                                  | natural logarithm of the count                                         | `ln` prefix                                                   |
-| `COMBINATORICS_MAX_COUNT`                     | largest n the exact bigint counts accept                               | `MAX_N`                                                       |
-| `combinations`                                | lazily yield every combination of k from n items as fresh index arrays | `choose`, `subsets`, `kSubsets`, `combinationsOf`             |
-| `nextPermutation`                             | rearrange numbers into their lexicographic successor, in place         | `next_permutation`, `permute`, `nextOrdering`                 |
-| `nextTuple`                                   | step a mixed-radix tuple to its lexicographic successor, in place      | `odometer`, `cartesianProduct`, `nextMixedRadix`, `increment` |
-| `nextCombination`                             | step a combination to its lexicographic successor, in place            | `successor`, `advance`, `nextSubset`, `next_combination`      |
+| Name                                                    | Means                                                                  | Never spelled                                                 |
+| ------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `factorial`                                             | ordered permutations of all items                                      | `fact`                                                        |
+| `binomialCoefficient`                                   | combinations of k from n items                                         | `choose`, `nCr`                                               |
+| `stirlingFirstKind`, `stirlingFirstKindRow`             | permutations by cycle count, unsigned                                  | `stirling1`, `s1`                                             |
+| `stirlingSecondKind`, `stirlingSecondKindRow`           | partitions by block count                                              | `stirling2`, `s2`                                             |
+| `bellNumber`                                            | all partitions of the items                                            | `bell`, `B`                                                   |
+| `log` prefix                                            | natural logarithm of the count                                         | `ln` prefix                                                   |
+| `COMBINATORICS_MAX_COUNT`                               | largest n the exact bigint counts accept                               | `MAX_N`                                                       |
+| `combinations`                                          | lazily yield every combination of k from n items as fresh index arrays | `choose`, `subsets`, `kSubsets`, `combinationsOf`             |
+| `nextPermutation`                                       | rearrange numbers into their lexicographic successor, in place         | `next_permutation`, `permute`, `nextOrdering`                 |
+| `nextTuple`                                             | step a mixed-radix tuple to its lexicographic successor, in place      | `odometer`, `cartesianProduct`, `nextMixedRadix`, `increment` |
+| `combinationCursor`, `permutationCursor`, `tupleCursor` | an owned array that steps through one enumeration, checked once        | `stepper`, `walker`, `enumerator`, `iterator`                 |
+| `current`, `step`                                       | a cursor's arrangement, and the move to its successor                  | `value`, `state`; `next`, `advance`                           |
+| `nextCombination`                                       | step a combination to its lexicographic successor, in place            | `successor`, `advance`, `nextSubset`, `next_combination`      |
 
 `n` is the number of items and `k` the number of cycles, blocks, or chosen items; a count is the function's result.
 "First kind" and "second kind" are the literature's numbering of Stirling numbers and unrelated to the `kind`
@@ -772,6 +774,13 @@ arrangement as a mutable index array, rewrites it to the following one, and retu
 it rewrites the array to the first one and returns `false`, as C++ `std::next_permutation` does, so one `do…while` loop
 visits each arrangement once. This is not the bitset `ceiling` verb, which reads a stored neighbour and never mutates. A
 combination is k strictly increasing item indices; its items are the caller's, reached by index.
+
+A `*Cursor` factory checks its arguments once and returns `{ current, step }`. `current` is an array the cursor owns,
+typed `readonly`; `step()` runs the same step as the matching `next*` function on it without checking again and returns
+the same boolean. The member is `step`, not `next`, because `next` belongs to the iterator protocol and returns an
+`IteratorResult`. Every enumeration is lexicographic. A cursor and `combinations` start from the first arrangement; a
+`next*` function continues from the arrangement the caller passes, as the module README's Enumeration order section
+states.
 
 `CombinatoricsInvalidInputError` carries `INVALID_COUNT` for an input outside the nonnegative safe integers,
 `COUNT_TOO_LARGE` for an input above the bounded function's supported count or a combination longer than an array can

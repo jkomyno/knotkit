@@ -4,6 +4,7 @@ import {
   COMBINATORICS_MAX_COUNT,
   bellNumber,
   binomialCoefficient,
+  combinationCursor,
   combinations,
   factorial,
   logBinomialCoefficient,
@@ -11,8 +12,10 @@ import {
   nextCombination,
   nextPermutation,
   nextTuple,
+  permutationCursor,
   stirlingFirstKindRow,
   stirlingSecondKindRow,
+  tupleCursor,
 } from '../../src'
 
 const benchmark = benchmarkTest(test)
@@ -126,5 +129,47 @@ benchmark(`nextTuple (m = ${tupleRadices.length}, radix = ${tupleRadices[0]}, ev
     }
 
     sink[0] = steps + digits[0]
+  }).run(sweepOptions)
+})
+
+benchmark(`combinationCursor (n = ${sweepItems}, k = ${sweepChosen}, every combination)`, async ({ bench }) => {
+  const cursor = combinationCursor(sweepItems, sweepChosen)
+
+  await bench('combinationCursor', () => {
+    let steps = 0
+
+    while (cursor.step()) {
+      steps += 1
+    }
+
+    sink[0] = steps + cursor.current[sweepChosen - 1]
+  }).run(sweepOptions)
+})
+
+benchmark(`permutationCursor (n = ${permutedItems}, every permutation)`, async ({ bench }) => {
+  const cursor = permutationCursor(Array.from({ length: permutedItems }, (_, index) => index))
+
+  await bench('permutationCursor', () => {
+    let steps = 0
+
+    while (cursor.step()) {
+      steps += 1
+    }
+
+    sink[0] = steps + cursor.current[0]
+  }).run(sweepOptions)
+})
+
+benchmark(`tupleCursor (m = ${tupleRadices.length}, radix = ${tupleRadices[0]}, every tuple)`, async ({ bench }) => {
+  const cursor = tupleCursor(tupleRadices)
+
+  await bench('tupleCursor', () => {
+    let steps = 0
+
+    while (cursor.step()) {
+      steps += 1
+    }
+
+    sink[0] = steps + cursor.current[0]
   }).run(sweepOptions)
 })

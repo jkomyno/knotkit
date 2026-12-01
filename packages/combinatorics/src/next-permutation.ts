@@ -15,16 +15,21 @@ function reverse(values: number[], start: number): void {
  * Equal values are interchangeable, so a sequence with repeats visits each distinct arrangement once. Start from the
  * values sorted in ascending order to visit every arrangement. Returns `true` after a step. After the last
  * arrangement, sorted in descending order, it rewrites `values` in ascending order and returns `false`, as C++
- * `std::next_permutation` does. To permute other items, permute numeric ranks that give equal items the same rank:
+ * `std::next_permutation` does. Equal numbers, 0 and -0 among them, count as one value, and the wrap reverses the
+ * array, so it can trade their positions. To permute other items, permute numeric ranks that give equal items the same rank:
  * permuting their indices instead treats every item as distinct.
  *
- * O(n) time per call, including the check of `values`, and no allocation.
+ * O(n) time per call, including the check of `values`, and no allocation. `permutationCursor` checks once and skips
+ * the per-call check.
  *
  * @throws {CombinatoricsInvalidInputError} With `INVALID_PERMUTATION` if a value is NaN or not a number.
  */
 export function nextPermutation(values: number[]): boolean {
-  assertPermutation(values)
+  assertPermutation(values, 'nextPermutation')
+  return stepPermutation(values)
+}
 
+export function stepPermutation(values: number[]): boolean {
   let pivot = values.length - 2
 
   while (pivot >= 0 && values[pivot] >= values[pivot + 1]) {
