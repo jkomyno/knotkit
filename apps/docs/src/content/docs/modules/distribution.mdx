@@ -12,6 +12,10 @@ import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="distribution" />
+
 ## Use
 
 ```ts twoslash
@@ -58,10 +62,6 @@ const nextCount = calls.draw(splitmix32(20261119))
 ## Performance
 
 <ModuleReference module="distribution" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="distribution" />
 
 ## See also
 

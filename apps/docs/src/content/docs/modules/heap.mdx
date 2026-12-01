@@ -10,6 +10,12 @@ import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="heap" />
+
+## Overview
+
 Four structures in one module: a binary heap, a k-ary heap, and an indexed priority queue over each. The first two hold
 values and answer "what is the best remaining item". The priority queues hold keyed entries and answer it when a
 resident entry's key changes, which is the case Dijkstra, Prim, and A\* are built on.
@@ -98,10 +104,6 @@ the heap invariant rather than trusted — a truncated artifact fails with a cod
 ## When not to use it
 
 <ModuleReference module="heap" part="not-for" />
-
-## Prompt an agent
-
-<AgentPrompt module="heap" />
 
 ## See also
 

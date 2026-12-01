@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { chromium, type Page } from 'playwright'
+import { benchmarks } from '../src/lib/catalog'
 
 const dist = path.resolve(import.meta.dir, '../dist')
 assert.ok(await Bun.file(path.join(dist, 'index.html')).exists(), 'Run bun run build before checking the site')
@@ -238,22 +239,94 @@ async function checkBenchmarkLinks(page: Page): Promise<void> {
 
   assert.equal(links.length, titles.length)
 
+  await page.goto(new URL('/benchmarks/', server.url).href)
+  const workloads = benchmarks.comparisons.flatMap((comparison) => comparison.workloads)
+  const tables = page.getByRole('table')
+
+  assert.equal(await tables.count(), workloads.length, 'Every workload must be visible without JavaScript')
+  assert.equal(
+    await tables.locator('tbody tr').count(),
+    workloads.reduce((sum, workload) => sum + workload.rows.length, 0),
+  )
+
+  const comparisons = page.getByRole('navigation', { name: 'Benchmark comparisons' })
+
+  await comparisons.getByRole('link', { name: 'Heap', exact: true }).click()
+  assert.equal(await page.locator(':target').innerText(), 'Heap')
+
   for (const [index, title] of titles.entries()) {
     const link = links[index]
 
     assert.ok(link)
     const url = new URL(link, server.url)
 
-    await page.goto(server.url.href)
     await page.goto(url.href)
-    await page.waitForFunction((id) => {
-      const selector = document.querySelector<HTMLSelectElement>('[data-benchmark-comparison]')
 
-      return selector?.value === id
-    }, url.hash.slice(1))
-    const workload = await page.locator('[data-benchmark-workload] option:checked').textContent()
+    assert.equal(
+      await page.locator(':target').innerText(),
+      title,
+      `${link} must target the workload cited on the homepage`,
+    )
+    await page.getByRole('table', { name: title, exact: true }).waitFor()
+  }
+}
 
-    assert.equal(workload?.split(' · ')[0], title, `${link} must select the workload cited on the homepage`)
+async function checkLandingFirstUse(page: Page): Promise<void> {
+  await page.goto(server.url.href)
+  const preview = page.getByRole('figure', { name: 'Read a key range from bytes' })
+  const output = preview.getByRole('status')
+
+  assert.equal(await output.innerText(), '23, 31')
+  await preview.getByRole('radio', { name: '20–39' }).press('ArrowRight')
+  assert.equal(await output.innerText(), '42, 56')
+  assert.deepEqual(await preview.locator('[data-matched]').allTextContents(), ['42', '56'])
+
+  await page.getByRole('link', { name: 'Run the TypeScript example' }).click()
+  const runner = page.locator('[data-run="sorted-shards"]')
+  const result = runner.locator('[data-run-output]')
+
+  await runner.getByRole('button', { name: 'Run', exact: true }).click()
+  await runner.locator('[data-run-status][data-state="pass"]').waitFor()
+  assert.match(await result.innerText(), /readIds\(20, 40\).+\[23, 31\]/)
+  const bounds = await result.boundingBox()
+  const viewport = page.viewportSize()
+
+  assert.ok(
+    bounds && viewport && bounds.y + bounds.height <= viewport.height,
+    'Run results are visible without scrolling',
+  )
+
+  await runner.getByRole('tab', { name: 'Thousands of items' }).click()
+  await runner.getByRole('button', { name: 'Run', exact: true }).click()
+  await runner.locator('[data-run-status][data-state="pass"]').waitFor()
+  assert.match(await result.innerText(), /packed\.byteLength < fullKeys\.byteLength/)
+}
+
+async function checkLegacyBenchmarkLink(page: Page): Promise<void> {
+  await page.goto(new URL('/benchmarks/?workload=2#bitset', server.url).href)
+  await page.waitForURL((url) => url.hash === '#bitset-workload-2')
+  assert.equal(await page.locator(':target').innerText(), 'Intersection cardinality')
+}
+
+async function checkAgentPlacement(page: Page): Promise<void> {
+  await page.goto(new URL('/choosing/', server.url).href)
+  const content = page.locator('.sl-markdown-content')
+
+  assert.match(await content.locator(':scope > :first-child').innerText(), /^For coding agents/)
+
+  for (const task of await content.locator('.kx-router__need').allTextContents()) {
+    assert.match(task, /^\p{Lu}/u)
+  }
+
+  for (const [pathname, heading] of [
+    ['/getting-started/', 'Set up your coding agent'],
+    ['/modules/cache/', 'Prompt an agent'],
+    ['/modules/heap/', 'Prompt an agent'],
+    ['/modules/sorted-merge/', 'Prompt an agent'],
+  ]) {
+    await page.goto(new URL(pathname, server.url).href)
+    assert.equal(await content.getByRole('heading', { level: 2 }).first().innerText(), heading)
+    await content.getByRole('button', { name: 'Copy prompt' }).waitFor()
   }
 }
 
@@ -308,9 +381,15 @@ try {
       checkHybridDocsDemo,
       checkDocsSearch,
       checkEffectRateLimitDemo,
+      checkLandingFirstUse,
       checkBenchmarkLinks,
+      checkLegacyBenchmarkLink,
+      checkAgentPlacement,
     ]) {
-      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+        javaScriptEnabled: check !== checkBenchmarkLinks,
+      })
 
       page.setDefaultTimeout(8_000)
 

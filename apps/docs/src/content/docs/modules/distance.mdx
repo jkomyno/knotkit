@@ -11,6 +11,10 @@ import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="distance" />
+
 ## Use
 
 ```ts twoslash
@@ -65,10 +69,6 @@ const scores = DISTANCE_KINDS.flatMap((kind) => {
 ## Performance
 
 <ModuleReference module="distance" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="distance" />
 
 ## See also
 

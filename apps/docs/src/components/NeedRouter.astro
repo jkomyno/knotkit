@@ -18,7 +18,7 @@ const total = groups.reduce((sum, group) => sum + group.rows.length, 0)
 <div class="kx-filter not-content">
   <input
     type="search"
-    placeholder={`Describe the task: “top k”, “dedupe ids”, “p-value”… (${total} tasks)`}
+    placeholder={`Search ${total} tasks, e.g. “top k”`}
     aria-label="Filter tasks"
     data-filter-input
   />
@@ -32,7 +32,7 @@ const total = groups.reduce((sum, group) => sum + group.rows.length, 0)
         <ul>
           {group.rows.map((row) => (
             <li data-filter-item data-search={`${row.need} ${row.module.name}`.toLowerCase()}>
-              <span class="kx-router__need">{row.need}</span>
+              <span class="kx-router__need">{row.need.charAt(0).toUpperCase() + row.need.slice(1)}</span>{' '}
               <a class="kx-router__module" href={row.module.pageUrl}>
                 {row.module.name}
               </a>

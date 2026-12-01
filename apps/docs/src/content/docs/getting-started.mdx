@@ -1,33 +1,26 @@
 ---
 title: Getting started
-description: Run your first example in the browser or build the package for your own project.
+description: Run an example in your browser or install Knotkit in your TypeScript project.
 ---
 
 import { Aside, TabItem, Tabs } from '@astrojs/starlight/components'
 import AgentPrompt from '../../components/AgentPrompt.astro'
 
+## Set up your coding agent
+
+Paste this prompt into your coding agent to install Knotkit and add the module-selection skill.
+
+<AgentPrompt preset="quickstart" />
+
 ## Try it in the browser
 
-Open [Change the priority of queued work](/guides/reprioritize/) and click **Run**. The queue moves the layout task to
-the front when its priority changes, then returns it first.
+Open [Read a key range from saved shards](/guides/sorted-shards/) and click **Run**. The program writes three sorted
+shards to a binary block, restores it, and returns IDs 23 and 31 for the chosen range.
 
-## Install from source
-
-Knotkit is preparing its first npm release. To use it in your project today, build a package tarball from a checkout.
-You’ll need Bun to build it and npm to pack it.
+## Install
 
 ```bash
-git clone https://github.com/jkomyno/knotkit.git
-cd knotkit
-bun install --frozen-lockfile
-bun run build
-npm pack ./packages
-```
-
-In your project, install the tarball using its absolute path. Use the filename printed by `npm pack`.
-
-```bash
-npm install /path/to/knotkit/knotkit-0.1.0.tgz
+npm install knotkit
 ```
 
 Knotkit is ESM only. With TypeScript, use 5.x or later and set `moduleResolution` to `"bundler"` or `"nodenext"`.
@@ -84,11 +77,23 @@ try {
 
 Each module page lists its error codes. [Conventions](/conventions/) covers errors, layouts, and seeding in one place.
 
-## Set up your coding agent
+## Install from source
 
-Paste this into Claude Code, Cursor, Codex, or any agent that can run commands:
+To try changes ahead of the npm release, use Bun to build a checkout and npm to pack it.
 
-<AgentPrompt preset="quickstart" />
+```bash
+git clone https://github.com/jkomyno/knotkit.git
+cd knotkit
+bun install --frozen-lockfile
+bun run build
+npm pack ./packages
+```
+
+In your project, install the tarball by its absolute path. Use the filename printed by `npm pack`.
+
+```bash
+npm install /path/to/knotkit/knotkit-0.1.0.tgz
+```
 
 ## Where to go next
 

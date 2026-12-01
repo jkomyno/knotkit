@@ -12,6 +12,10 @@ import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="inverted-index" />
+
 ## Use
 
 ```ts twoslash
@@ -63,10 +67,6 @@ index.forEachAny(['urgent', 'open'], (id) => titles.push(issues[id].title))
 ## Performance
 
 <ModuleReference module="inverted-index" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="inverted-index" />
 
 ## See also
 

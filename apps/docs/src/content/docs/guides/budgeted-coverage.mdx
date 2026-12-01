@@ -9,11 +9,15 @@ import GuideRunner from '../../../components/GuideRunner.astro'
 import variant0 from '../../../guides/budgeted-coverage.ts?raw'
 import variant1 from '../../../guides/budgeted-coverage.scale.ts?raw'
 
+Click **Run** to check the results shown in the comments. Use **Edit** to try your own inputs.
+
 <GuideRunner
   slug="budgeted-coverage"
   labels={["Few items","Thousands of items"]}
   codes={[variant0, variant1]}
 />
+
+## How it works
 
 Gains only shrink as the selection grows, so a stale gain is an upper bound: when the refreshed top still beats every other bound, it is the greedy choice without evaluating the rest. [The algorithm page](/problems/budget-allocation/) explains the guarantee and the measured savings.
 

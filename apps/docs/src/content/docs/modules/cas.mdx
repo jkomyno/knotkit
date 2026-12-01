@@ -12,6 +12,10 @@ import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="cas" />
+
 ## Use
 
 ```ts twoslash
@@ -77,10 +81,6 @@ const envelope = await store.get(address) // re-hashed, then decoded
 ## Performance
 
 <ModuleReference module="cas" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="cas" />
 
 ## See also
 

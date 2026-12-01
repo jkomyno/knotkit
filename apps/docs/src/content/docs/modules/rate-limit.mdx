@@ -12,6 +12,10 @@ import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="rate-limit" />
+
 ## Use
 
 ```ts twoslash
@@ -74,10 +78,6 @@ limits.take('client-7', 1) // { outcome: 'allowed', untracked: false }
 ## Performance
 
 <ModuleReference module="rate-limit" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="rate-limit" />
 
 ## See also
 

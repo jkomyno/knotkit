@@ -15,14 +15,14 @@ Group long transcriptome reads by the gene they came from, without a reference g
 
 > inline-singleton clusters in 300.1 ms and retains 5,367,998 bytes per index; map-of-sets takes 322.5 ms and retains 26,328,798
 
+## Figures
+
+<DemoFigures problem="read-clustering" />
+
 ## Modules
 
 - [`knotkit/inverted-index`](/modules/inverted-index/): Indexes records by exact keys and scans sorted record IDs for one key or the union of several, using packed posting lists
 - [`knotkit/deque`](/modules/deque/): Queues elements at both ends in O(1) amortized time, over array and Float64Array ring buffers, with an optional fixed capacity that turns the queue into a sliding window
-
-## Figures
-
-<DemoFigures problem="read-clustering" />
 
 ## Reproduce
 

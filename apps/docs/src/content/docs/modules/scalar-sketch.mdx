@@ -12,6 +12,10 @@ import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="scalar-sketch" />
+
 ## Use
 
 ```ts twoslash
@@ -85,10 +89,6 @@ if (restored.kind === 'split-block-bloom-filter' && restored.scalarKind === 'str
 ## Performance
 
 <ModuleReference module="scalar-sketch" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="scalar-sketch" />
 
 ## See also
 

@@ -1,130 +1,138 @@
 ---
-/**
- * The home page. Every number on it is a published benchmark result, linked to
- * the page that states its baseline.
- */
-import GuideCode from './GuideCode.astro'
 import AgentPrompt from './AgentPrompt.astro'
+import ShardRangePreview from './ShardRangePreview.astro'
+import { firstGuide } from '../guides/catalog'
 import { modules } from '../lib/catalog'
+import { isTextExport } from '../lib/markdown-path'
 import { domains } from '../../../../scripts/module-domains'
 import { repoUrl } from '../../scripts/lib/site'
-import example from '../guides/reprioritize.ts?raw'
+
+const firstGuideUrl = '/guides/' + firstGuide + '/'
+const wireCount = modules.filter((module) => module.serialization?.entrypoint?.endsWith('/wire')).length
+const provenance = repoUrl + '/blob/main/packages/hypothesis-test/__tests__/fixtures/PROVENANCE.md'
+const text = isTextExport(Astro.url.pathname)
 
 const results = [
   { value: '528×', what: 'Count the overlap between two bitsets', baseline: 'a manual Set loop', comparison: 'bitset', workload: 2 },
-  {
-    value: '408×',
-    what: 'Read the first 32 sorted IDs',
-    baseline: 'materializing and sorting all IDs',
-    comparison: 'sorted-merge',
-    workload: 0,
-  },
-  {
-    value: '272×',
-    what: 'Build a queue and update all 1,000 priorities',
-    baseline: 'heap-js linear remove and push',
-    comparison: 'priority-queue',
-    workload: 1,
-  },
+  { value: '408×', what: 'Read the first 32 sorted IDs', baseline: 'materializing and sorting all IDs', comparison: 'sorted-merge', workload: 0 },
+  { value: '272×', what: 'Build a queue and update all 1,000 priorities', baseline: 'heap-js linear remove and push', comparison: 'priority-queue', workload: 1 },
   { value: '164×', what: 'Build 100,000 singleton sets', baseline: 'a Map of Sets', comparison: 'disjoint-set', workload: 0 },
 ]
 
-/**
- * Inline code in a card: `name` renders as a code element, the same convention
- * the MDX pages use. Everything else is escaped, so a card never needs HTML.
- */
-const inlineCode = (text: string): string =>
-  text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
-
-const conventions = [
+const jobs = [
   {
-    title: 'Construct a value once',
-    code: 'const p = Probability.make(0.95)',
-    text: 'A value with a rule is checked where it enters, by a constructor such as `Probability.make`, and carries a branded type from there. No caller re-asserts a number.',
+    title: 'Database storage',
+    detail: 'Compare two LSM compaction policies on the same update trace.',
+    href: '/problems/lsm-compaction/',
   },
   {
-    title: 'Pass the seed',
-    code: 'shuffled(splitmix32(42), cards)',
-    text: 'A random source is an argument, not a global, so a probabilistic call cannot run without the one you pass. Record the seed and the draw replays in a test, a benchmark, or someone else’s browser.',
+    title: 'Simulation',
+    detail: 'Draw from a probability distribution with an explicit random source.',
+    href: '/modules/distribution/#use',
   },
   {
-    title: 'Errors carry codes',
-    code: "if (error.code === 'EMPTY') { … }",
-    text: 'Every failure is a package error carrying a `code` from an exported list, so a `switch` that misses one added in a new release fails the typecheck.',
+    title: 'Binary payloads',
+    detail: 'Write a bitset to bytes and restore the same layout in a worker.',
+    href: '/guides/save-and-load/',
   },
   {
-    title: 'Choose a layout by kind',
-    code: "roaringBitset()  // kind: 'roaring'\ndenseBitset()    // kind: 'dense'",
-    text: 'The `kind` string survives serialization and two copies of the package in one bundle, while `instanceof` survives neither.',
+    title: 'Reproducible sampling',
+    detail: 'Keep a fixed-size sample of a stream and replay it from a seed.',
+    href: '/guides/stream-sample/',
   },
 ]
 ---
 
 <div class="kx-landing not-content">
   <section class="kx-hero">
-    <h1 id="_top" class="kx-hero__headline">
-      <slot />
-    </h1>
-
-    <div class="kx-hero__grid">
-      <div class="kx-thesis">
-        <h2>What Python ships, in one TypeScript package.</h2>
-        <p>
-          Python ships <code>heapq</code>, <code>bisect</code>, and <code>scipy.stats</code> as standard tools. In
-          TypeScript, teams hand-roll priority queues, maintain WebAssembly bridges, or sort a whole array to read 32
-          items.
-        </p>
-        <p>
-          Knotkit is one zero-dependency package: <strong>{modules.length} modules</strong> behind subpath imports, 16
-          probability distributions, and hypothesis tests whose p-values match SciPy 1.15.3 to <code>1e-9</code>. Each
-          structure hands back a typed value you can pass to a service, a test, or a widget that draws what the
-          algorithm does.
-        </p>
-        <p>
-          Seeded inputs make a run replayable, so the block behind a request can also redraw a figure in a lecture.
-          Where a native <code>Set</code> or <code>Map</code> is the better answer, the module page says so.
-        </p>
+    <div class="kx-hero__intro">
+      {text ? <p><strong><slot /></strong></p> : <h1 id="_top" class="kx-hero__headline"><slot /></h1>}
+      <p>
+        Knotkit combines data structures, probability, statistics, and binary serialization in one zero-dependency
+        package for browsers, Node.js, and Bun. We design its modules for performance, correctness, and composability.
+      </p>
+      <div class="kx-hero__actions">
+        <a class="kx-button kx-button--primary" href={firstGuideUrl}>Run the TypeScript example</a>{' '}
+        <a class="kx-button" href="/getting-started/#install">Install Knotkit</a>
       </div>
-
-      <div class="kx-hero__right">
-        <div class="kx-hero__cta-row">
-          <a class="kx-block-btn kx-block-btn--ink" href="/getting-started/">
-            <span>Read the docs</span>
-            <span aria-hidden="true">→</span>
-          </a>
-          <a class="kx-block-btn kx-block-btn--accent" href="/guides/reprioritize/">
-            <span>Run this example</span>
-            <span aria-hidden="true">→</span>
-          </a>
-        </div>
-        <div class="kx-hero__code">
-          <GuideCode snippet="landing" code={example} title="schedule.ts" twoslash={false} />
-        </div>
-      </div>
+      <p class="kx-hero__agent"><a href="#agents">Set up your coding agent</a></p>
     </div>
+    <ShardRangePreview />
+  </section>
+
+  <section class="kx-pillars" aria-label="What Knotkit includes">
+    <div>
+      <h2><a href="/modules/">Data structures</a></h2>
+      <p>Update queued priorities in place, merge sorted feeds lazily, and query bitsets, ordered maps, and indexes.</p>
+    </div>
+    <div>
+      <h2><a href="/modules/hypothesis-test/">Probability and statistics</a></h2>
+      <p>
+        Draw from seeded distributions and test samples. On pinned fixtures, t-test, ANOVA, and rank-test p-values
+        agree with SciPy 1.15.3 to a relative tolerance of <code>1e-9</code>. <a href={provenance}>See the fixtures</a>.
+      </p>
+    </div>
+    <div>
+      <h2><a href="/conventions/#saving-and-loading-is-a-separate-import">Binary serialization</a></h2>
+      <p>
+        Save versioned bytes and restore the original <code>kind</code>. {wireCount} modules expose serialization
+        through a separate <code>/wire</code> import.
+      </p>
+    </div>
+    <div>
+      <h2><a href="/conventions/">Shared conventions</a></h2>
+      <p>Use typed factories, pass seeds and comparators as inputs, and handle failures by error code.</p>
+    </div>
+  </section>
+
+  <section class="kx-section kx-agents" aria-labelledby="agents">
+    <div class="kx-agents__copy">
+      <h2 id="agents">Set up your coding agent</h2>
+      <p>
+        Paste the prompt to install Knotkit and add <code>knotkit-select</code>. The skill reads the installed
+        package's module index, layout rules, and error codes.
+      </p>
+      <p><a href="/agents/">Read the agent guide</a></p>
+    </div>
+    <div class="kx-agents__prompt">
+      <AgentPrompt preset="quickstart" />
+    </div>
+  </section>
+
+  <section class="kx-section" aria-labelledby="jobs">
+    <div class="kx-section__head">
+      <h2 id="jobs">Find an example for your job</h2>
+    </div>
+    <ul class="kx-jobs">
+      {
+        jobs.map(({ title, detail, href }) => (
+          <li>
+            <h3><a href={href}>{title}</a></h3>
+            <p>{detail}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="kx-section__more"><a href="/guides/">Browse all guides</a> · <a href="/problems/">Explore larger workloads</a></p>
   </section>
 
   <section class="kx-band" aria-labelledby="results">
     <div class="kx-band__head">
-      <h2 id="results">Less work shows up in the timings.</h2>
+      <h2 id="results">Measured against named baselines</h2>
       <p>
-        A lazy merge can stop after 32 IDs. An indexed queue can update a task in place. See what these choices saved
-        on the recorded workloads. <a href="/evidence/">Read the measurements and baselines →</a>
+        Lazy merge stops after the requested prefix. An indexed queue moves an entry in place. Each ratio below
+        applies to one recorded workload. <a href="/evidence/">Read the measurements and baselines</a>.
       </p>
     </div>
     <dl class="kx-results">
       {
-        results.map((result) => (
+        results.map(({ comparison, workload, what, value, baseline }) => (
           <div>
             <dt>
-              <a href={`/benchmarks/?workload=${result.workload}#${result.comparison}`}>{result.what}</a>
+              <a href={'/benchmarks/#' + comparison + '-workload-' + workload}>{what}</a>
             </dt>
-            <dd class="kx-results__value">{result.value}</dd>
-            <dd class="kx-results__baseline">faster than {result.baseline}</dd>
+            <dd class="kx-results__value">{value}</dd>
+            <dd class="kx-results__baseline">faster than {baseline}</dd>
           </div>
         ))
       }
@@ -133,36 +141,26 @@ const conventions = [
 
   <section class="kx-section" aria-labelledby="modules">
     <div class="kx-section__head">
-      <h2 id="modules">{modules.length} modules, one import rule.</h2>
+      <h2 id="modules">Find a module</h2>
       <p>
-        Import a subpath and the bundle carries that module alone. Every structure is property-tested against a
-        reference model, the TLA+ models replay against the implementations, and the statistical modules hold their
-        p-values to SciPy 1.15.3 within <code>1e-9</code>.
-      </p>
-      <p>
-        Module pages draw their figures from that module's own <code>demo.ts</code>. Where the demo declares inputs,
-        moving one reruns the module in a web worker.
+        Each of the {modules.length} modules has its own import path. Module pages list operation costs, layout
+        choices, examples, and error codes.
       </p>
     </div>
     <div class="kx-catalog">
       {
         domains.map((domain) => {
           const domainModules = modules.filter((module) => module.domain === domain.id)
+
           return (
             <div class="kx-catalog__group">
               <div class="kx-catalog__head">
                 <h3>{domain.label}</h3>
-                <span class="kx-catalog__count">{domainModules.length}</span>
               </div>
               <ul>
                 {domainModules.map((module) => (
                   <li>
-                    <a href={module.pageUrl} title={module.oneLiner}>
-                      <span>{module.name}</span>
-                      <span class="kx-catalog__arrow" aria-hidden="true">
-                        →
-                      </span>
-                    </a>
+                    <a href={module.pageUrl} title={module.oneLiner}>{module.name}</a>
                   </li>
                 ))}
               </ul>
@@ -171,67 +169,42 @@ const conventions = [
         })
       }
     </div>
-    <p class="kx-section__more"><a href="/choosing/">Search modules by task →</a></p>
+    <p class="kx-section__more"><a href="/choosing/">Search modules by task</a></p>
   </section>
 
-  <section class="kx-section" aria-labelledby="conventions">
-    <div class="kx-section__head">
-      <h2 id="conventions">Four rules, in every module.</h2>
-      <p>
-        Every structure comes from a factory that hands you a typed value, and these rules decide how that value
-        behaves, in a service and in an explainer alike.
-      </p>
-    </div>
-    <ul class="kx-steps">
-      {
-        conventions.map((item) => (
-          <li>
-            <div class="kx-steps__copy">
-              <h3>{item.title}</h3>
-              <p set:html={inlineCode(item.text)} />
-            </div>
-            <pre><code>{item.code}</code></pre>
-          </li>
-        ))
-      }
+  <section class="kx-author" aria-labelledby="author">
+    <h2 id="author">Built by Alberto Schiabel</h2>
+    <ul>
+      <li><a href="https://jkomyno.dev/">jkomyno.dev</a></li>
+      <li><a href="https://x.com/jkomyno">@jkomyno on X</a></li>
     </ul>
-    <p class="kx-section__more"><a href="/conventions/">Read the conventions →</a></p>
-  </section>
-
-  <section class="kx-section kx-agents" aria-labelledby="agents">
-    <div class="kx-agents__copy">
-      <h2 id="agents">Give your agent the right API on the first try.</h2>
-      <p>
-        The module-selection skill gives your agent the available imports, layout rules, and error codes for the
-        version you installed. Give it a task and let it look up the relevant module before it writes code.
-      </p>
-      <ul class="kx-endpoints">
-        <li><code>/llms.txt</code><span>docs in full, abridged, or by topic</span></li>
-        <li><code>/modules/heap.md</code><span>the heap page in Markdown</span></li>
-        <li><code>knotkit/capabilities.json</code><span>shipped in the package</span></li>
-        <li><code>knotkit-select</code><span>skill that picks the module</span></li>
-      </ul>
-      <p><a href="/agents/">Agent setup →</a></p>
-    </div>
-    <div class="kx-agents__prompt">
-      <AgentPrompt preset="quickstart" />
-    </div>
-  </section>
-
-  <section class="kx-cta">
-    <div class="kx-cta__copy">
-      <h2>Run a guide or explore a complete solution.</h2>
-      <p>Enjoying Knotkit? A star on GitHub helps more people find it.</p>
-    </div>
-    <div class="kx-hero__actions">
-      <a class="kx-button kx-button--primary" href="/guides/">Browse guides</a>
-      <a class="kx-button" href="/problems/">Explore examples</a>
-      <a class="kx-button kx-button--star" href={repoUrl} target="_blank" rel="noopener noreferrer">
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M8 1.75l1.85 3.75 4.15.6-3 2.92.71 4.13L8 11.2l-3.71 1.95.71-4.13-3-2.92 4.15-.6L8 1.75z" />
-        </svg>
-        <span>Star on GitHub</span>
-      </a>
-    </div>
   </section>
 </div>
+
+<style>
+  .kx-author,
+  .kx-author ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1.25rem;
+  }
+
+  .kx-author {
+    padding-block: 1.25rem;
+    border-block-start: 1px solid var(--kx-line);
+  }
+
+  .kx-author h2 {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .kx-author ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+  }
+</style>

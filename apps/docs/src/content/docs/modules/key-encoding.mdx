@@ -11,6 +11,10 @@ import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="key-encoding" />
+
 ## Use
 
 ```ts twoslash
@@ -62,10 +66,6 @@ const end = bytesPrefixEnd(prefix)
 ## Performance
 
 <ModuleReference module="key-encoding" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="key-encoding" />
 
 ## See also
 

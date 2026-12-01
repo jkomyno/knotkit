@@ -12,6 +12,10 @@ import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="prefix-index" />
+
 ## Use
 
 ```ts twoslash
@@ -67,10 +71,6 @@ const hits = index.search(terms, { limit: 5 })
 ## Performance
 
 <ModuleReference module="prefix-index" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="prefix-index" />
 
 ## See also
 

@@ -21,7 +21,7 @@ Use **API name** to find `compressedSparseRowGraph`. Try **Customer quotas** to 
 
 Knotkit builds the keyword index once. NumPyTS multiplies the document matrix by the query vector to score every document. With unit-length embeddings, the dot product is cosine similarity. [Reciprocal rank fusion](https://cormack.uwaterloo.ca/cormack/cormacksigir09-rrf.pdf) combines the first ten hits from each method. A document gets more credit for appearing higher in either list.
 
-Use [Knotkit from source](/getting-started/#install-from-source) and install `numpy-ts@1.8.0`. Pass documents and query vectors produced by the same embedding model.
+Install [Knotkit](/getting-started/#install) and `numpy-ts@1.8.0`. Pass documents and query vectors produced by the same embedding model.
 
 The demo bundles [BGE-small embeddings](https://huggingface.co/BAAI/bge-small-en-v1.5) for the module summaries and example queries. The first custom search downloads the 34 MB model and the WebAssembly runtime. The fixture generator at `apps/docs/scripts/embed-hybrid-search.py` records the model revision and reads the module summaries and API names from the capability catalog.
 

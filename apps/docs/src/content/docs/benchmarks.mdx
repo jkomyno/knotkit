@@ -1,21 +1,17 @@
 ---
-title: Benchmark explorer
-description: Every recorded Knotkit comparison, selectable, with the raw per-repeat timings behind each bar.
+title: Benchmarks
+description: Browse every recorded Knotkit workload and compare timings against its baseline.
 ---
 
-import BenchmarkExplorer from '../../components/BenchmarkExplorer.astro'
+import BenchmarkResults from '../../components/BenchmarkResults.astro'
 
-Recorded timings for each comparison. A bar is the median of five within-run p50s, and the whisker spans the smallest to
-largest of those five. Rows in grey are the reference implementation the README names. Pick a comparison and a workload;
-the same numbers are in
-[`evidence/benchmarks/results.json`](https://github.com/jkomyno/knotkit/blob/main/evidence/benchmarks/results.json).
+## Comparisons
 
-<BenchmarkExplorer initial="heap" />
+<BenchmarkResults />
 
 ## Reading the baselines
 
-A ratio against a baseline means different things depending on what the baseline does. These are algorithmic-class
-comparisons, where Knotkit does less work by design, not the same algorithm in faster code:
+In the following workloads, Knotkit and the baseline do different amounts of work.
 
 - **Indexed priority queue** — the `heap-js` adapter finds each item by value with a linear search, removes it, then
   pushes the replacement. Knotkit updates the key in place through its index.
@@ -39,11 +35,13 @@ reading a committed report.
 
 ## How these are measured
 
-Each point is the median of five within-run p50s; each whisker spans the smallest to largest. The harness warms the
-implementations and repeats each comparison in the same process in registration order. Times cover a whole workload
-invocation, including construction where the panel says build, fill, or heapify. Read-only lookups use prebuilt
-structures.
+The benchmark runner warms up the implementations and repeats each comparison in the same process in registration order.
+Times cover the whole workload, including construction for workloads that build, fill, or heapify a structure. Read-only
+lookups use prebuilt structures.
 
 These are local microbenchmarks. Results depend on the runtime, the machine, and the input distribution, and the panels
 are historical: one machine per gallery, recorded once. For caller workloads, run the suite yourself —
 `bun --bun run bench` — or read the per-problem numbers, which pin a seed and a fixture.
+
+The [raw per-run timings](https://github.com/jkomyno/knotkit/blob/main/evidence/benchmarks/results.json) include every
+sample used in the tables.

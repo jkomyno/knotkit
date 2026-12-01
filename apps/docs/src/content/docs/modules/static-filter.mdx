@@ -11,6 +11,10 @@ import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="static-filter" />
+
 ## Use
 
 ```ts twoslash
@@ -60,10 +64,6 @@ filter.byteLength // 12: one byte per slot
 ## Performance
 
 <ModuleReference module="static-filter" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="static-filter" />
 
 ## See also
 

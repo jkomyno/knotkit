@@ -15,6 +15,10 @@ Find the nearest vectors by squared Euclidean distance. Two IVF-Flat layouts iso
 
 > On SIFT10K, HNSW at width 32 reaches 99.4% held-out recall@10 at 0.21 ms p95, against 1.5 ms for exhaustive search
 
+## Figures
+
+<DemoFigures problem="nearest-neighbors" />
+
 ## Modules
 
 - [`knotkit/inverted-index`](/modules/inverted-index/): Indexes records by exact keys and scans sorted record IDs for one key or the union of several, using packed posting lists
@@ -24,10 +28,6 @@ Find the nearest vectors by squared Euclidean distance. Two IVF-Flat layouts iso
 - [`knotkit/distance`](/modules/distance/): Compares vectors, probability distributions, and sets and exposes each rule’s mathematical guarantees
 - [`knotkit/prng`](/modules/prng/): Generates seeded pseudorandom numbers and unbiased integers for reproducible simulations and tests
 - [`knotkit/sampling`](/modules/sampling/): Draws unbiased subsets, pairs, shuffles, and weighted samples over injected randomness
-
-## Figures
-
-<DemoFigures problem="nearest-neighbors" />
 
 ## Reproduce
 

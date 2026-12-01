@@ -9,11 +9,15 @@ import GuideRunner from '../../../components/GuideRunner.astro'
 import variant0 from '../../../guides/reprioritize.ts?raw'
 import variant1 from '../../../guides/reprioritize.scale.ts?raw'
 
+Click **Run** to check the results shown in the comments. Use **Edit** to try your own inputs.
+
 <GuideRunner
   slug="reprioritize"
   labels={["Few items","Thousands of items"]}
   codes={[variant0, variant1]}
 />
+
+## How it works
 
 Use an indexed queue when jobs can change priority while they wait. The first key lookup or update builds the index in `O(n)`. After that, a binary queue finds an entry by value and changes its priority in `O(log n)`.
 
