@@ -281,6 +281,25 @@ async function checkLandingFirstUse(page: Page): Promise<void> {
   assert.equal(await output.innerText(), '42, 56')
   assert.deepEqual(await preview.locator('[data-matched]').allTextContents(), ['42', '56'])
 
+  await page.evaluate(async () => {
+    await document.fonts.ready
+  })
+  const headline = page.getByRole('heading', { level: 1 })
+  const position = await headline.boundingBox()
+  const disclosure = preview.getByText('View the TypeScript', { exact: true })
+  const code = preview.getByRole('region', { name: 'TypeScript source' })
+
+  assert.ok(position)
+  await disclosure.press('Enter')
+  await code.waitFor()
+  assert.equal((await headline.boundingBox())?.y, position.y, 'Opening the source must keep the headline in place')
+  assert.ok(await code.evaluate((pane) => pane.scrollHeight > pane.clientHeight), 'The source scrolls within the demo')
+  const source = code.locator('.expressive-code > .frame > pre').first()
+
+  assert.ok(await source.evaluate((pane) => pane.scrollWidth <= pane.clientWidth), 'Long source lines wrap in the demo')
+  await disclosure.press('Enter')
+  await code.waitFor({ state: 'hidden' })
+
   await page.getByRole('link', { name: 'Run the TypeScript example' }).click()
   const runner = page.locator('[data-run="sorted-shards"]')
   const result = runner.locator('[data-run-output]')
