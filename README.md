@@ -1,6 +1,8 @@
 # Knotkit
 
 [![GitHub Actions](https://github.com/jkomyno/knotkit/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/jkomyno/knotkit/actions/workflows/ci.yaml)
+[![npm](https://img.shields.io/npm/v/knotkit?style=flat-square&color=cb3837)](https://www.npmjs.com/package/knotkit)
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![ESM only](https://img.shields.io/badge/module-ESM%20only-blue?style=flat-square)](#modules)
 
@@ -21,8 +23,10 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
 - **Small and tree-shakable.** One ESM-only package targeting ES2024. Every module is its own entrypoint, such as
   `knotkit/heap`, so a bundle carries only the modules it imports.
 
-Read the documentation at [knotkit.jkomyno.dev](https://knotkit.jkomyno.dev): guides that run in the browser, a page per
-module, and the API reference.
+Read the documentation at [knotkit.jkomyno.dev](https://knotkit.jkomyno.dev):
+[get started](https://knotkit.jkomyno.dev/getting-started/), [choose a module](https://knotkit.jkomyno.dev/choosing/)
+for your task, read [a page per module](https://knotkit.jkomyno.dev/modules/), or look up the
+[API reference](https://knotkit.jkomyno.dev/reference/). Its guides run in the browser.
 
 Knotkit grew out of BSc and MSc computer science coursework, [`jkomyno/jkds`](https://github.com/jkomyno/jkds),
 conference talks, and the interactive visual explainers on [jkomyno.dev](https://jkomyno.dev).
