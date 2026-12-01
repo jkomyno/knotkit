@@ -1,19 +1,23 @@
 {
   "module": "knotkit/combinatorics",
   "layer": "substrate",
-  "oneLiner": "Counts permutations, combinations, cycles, and set partitions exactly or in log space, and steps through combinations and permutations in order",
+  "oneLiner": "Counts permutations, combinations, cycles, and set partitions exactly or in log space, and steps through combinations, permutations, and Cartesian products in order",
   "solves": [
     "count permutations or unordered combinations exactly",
     "visit every combination of k from n items in lexicographic order, as fresh arrays or in place without allocating",
     "visit every distinct ordering of a list, including one with repeated values, in lexicographic order",
-    "compute Stirling numbers for permutations by cycle count and partitions by block count",
-    "compute Bell numbers to count all set partitions",
+    "visit every choice of one option per slot, the Cartesian product of option lists, without nested loops",
+    "count permutations by cycle count, and set partitions by block count or in total, with Stirling and Bell numbers",
     "evaluate log-factorials and log binomial coefficients for large inputs"
   ],
   "notFor": [
     {
       "need": "simulate selecting items without replacement",
       "use": "knotkit/sampling"
+    },
+    {
+      "need": "visit combinations so each differs from the previous one by a single swapped item",
+      "use": "a revolving-door Gray-code generator, such as the construction in cp-algorithms' Generating all K-combinations"
     }
   ],
   "factories": [
@@ -114,6 +118,21 @@
       }
     },
     {
+      "name": "nextTuple",
+      "returns": "boolean",
+      "summary": "Advance a mixed-radix tuple, one digit per option list, to its lexicographic successor in place like an odometer, wrapping to all zeros and returning false after the last.",
+      "since": "0.1.0",
+      "complexity": {
+        "compute": "O(m) per step for m digits, including the check of digits and radices, with no allocation"
+      },
+      "mutates": true,
+      "throws": ["INVALID_TUPLE"],
+      "example": {
+        "file": "__tests__/examples/nextTuple.ts",
+        "expected": ["S red", "S blue", "S green", "M red", "M blue", "M green"]
+      }
+    },
+    {
       "name": "stirlingFirstKind",
       "returns": "bigint",
       "summary": "Permutations of n items with k cycles, the unsigned Stirling number of the first kind.",
@@ -207,7 +226,7 @@
   "serialization": null,
   "errors": {
     "classes": ["CombinatoricsInvalidInputError"],
-    "codes": ["INVALID_COUNT", "COUNT_TOO_LARGE", "INVALID_COMBINATION", "INVALID_PERMUTATION"]
+    "codes": ["INVALID_COUNT", "COUNT_TOO_LARGE", "INVALID_COMBINATION", "INVALID_PERMUTATION", "INVALID_TUPLE"]
   },
   "evidence": {
     "bench": "packages/combinatorics/__tests__/bench",

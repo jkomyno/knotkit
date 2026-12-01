@@ -192,6 +192,14 @@ a package that ships because a table had a gap is a package somebody has to keep
 
 ### `knotkit/combinatorics`
 
+- **Revolving-door order for combinations.** Consecutive k-subsets in the Gray-code order G(n, k) = 0·G(n − 1, k) ∪
+  1·G(n − 1, k − 1)ᴿ differ by one item out and one in, so an objective that updates from a single swap never
+  re-evaluates a whole subset. Start when a caller's objective has such an update and a profile shows the full
+  re-evaluation after each lexicographic `nextCombination` step dominating.
+- **Unchecked steps for solver loops.** `nextCombination`, `nextPermutation`, and `nextTuple` check their whole array on
+  every call, a second O(m) pass for a solver loop that already does O(m) work per tuple. The exhaustive bit-width
+  allocation search keeps its own odometer for that reason. Start when a profile of a second solver shows that check
+  dominating its step.
 - **Published accuracy comparison for log counts.** Compare log-factorials and log binomial coefficients where jStat or
   stdlib-js provides the same operation. Start when a caller is choosing a library for those counts.
 

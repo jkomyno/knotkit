@@ -58,6 +58,34 @@ export function assertPermutation(values: readonly number[]): void {
   }
 }
 
+export function assertTuple(digits: readonly number[], radices: readonly number[]): void {
+  if (digits.length !== radices.length) {
+    throw new CombinatoricsInvalidInputError(
+      'INVALID_TUPLE',
+      `nextTuple: digits must hold one digit per radix, ${radices.length}, received ${digits.length}`,
+    )
+  }
+
+  for (let position = 0; position < radices.length; position += 1) {
+    const radix = radices[position]
+    const digit = digits[position]
+
+    if (!Number.isSafeInteger(radix) || radix < 1) {
+      throw new CombinatoricsInvalidInputError(
+        'INVALID_TUPLE',
+        `nextTuple: radices[${position}] must be a positive safe integer, received ${received(radix)}`,
+      )
+    }
+
+    if (!Number.isSafeInteger(digit) || digit < 0 || digit >= radix) {
+      throw new CombinatoricsInvalidInputError(
+        'INVALID_TUPLE',
+        `nextTuple: digits[${position}] must be an integer from 0 to ${radix - 1}, received ${received(digit)}`,
+      )
+    }
+  }
+}
+
 export function assertBoundedCount(n: number): void {
   assertCount(n, 'n')
   assertSupportedCount(n)

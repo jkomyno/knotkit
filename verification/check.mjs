@@ -59,6 +59,7 @@ const otherFactories = {
     'nextCombination',
     'combinations',
     'nextPermutation',
+    'nextTuple',
   ],
   distance: [
     'jaccardOverlap',

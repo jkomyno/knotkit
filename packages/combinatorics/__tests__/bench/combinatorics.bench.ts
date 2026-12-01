@@ -10,6 +10,7 @@ import {
   logFactorial,
   nextCombination,
   nextPermutation,
+  nextTuple,
   stirlingFirstKindRow,
   stirlingSecondKindRow,
 } from '../../src'
@@ -109,5 +110,21 @@ benchmark(`nextPermutation (n = ${permutedItems}, every permutation)`, async ({ 
     }
 
     sink[0] = steps + values[0]
+  }).run(sweepOptions)
+})
+
+const tupleRadices = [4, 4, 4, 4, 4, 4, 4, 4, 4]
+
+benchmark(`nextTuple (m = ${tupleRadices.length}, radix = ${tupleRadices[0]}, every tuple)`, async ({ bench }) => {
+  const digits = tupleRadices.map(() => 0)
+
+  await bench('nextTuple', () => {
+    let steps = 0
+
+    while (nextTuple(digits, tupleRadices)) {
+      steps += 1
+    }
+
+    sink[0] = steps + digits[0]
   }).run(sweepOptions)
 })
