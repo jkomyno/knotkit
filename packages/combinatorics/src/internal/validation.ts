@@ -45,6 +45,19 @@ export function assertCombination(indices: readonly number[], n: number): void {
   }
 }
 
+export function assertPermutation(values: readonly number[]): void {
+  for (let position = 0; position < values.length; position += 1) {
+    const value = values[position]
+
+    if (typeof value !== 'number' || Number.isNaN(value)) {
+      throw new CombinatoricsInvalidInputError(
+        'INVALID_PERMUTATION',
+        `nextPermutation: values[${position}] must be a number other than NaN, received ${received(value)}`,
+      )
+    }
+  }
+}
+
 export function assertBoundedCount(n: number): void {
   assertCount(n, 'n')
   assertSupportedCount(n)

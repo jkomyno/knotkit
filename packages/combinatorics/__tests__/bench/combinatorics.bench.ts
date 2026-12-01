@@ -9,6 +9,7 @@ import {
   logBinomialCoefficient,
   logFactorial,
   nextCombination,
+  nextPermutation,
   stirlingFirstKindRow,
   stirlingSecondKindRow,
 } from '../../src'
@@ -92,5 +93,21 @@ benchmark(`combinations (n = ${sweepItems}, k = ${sweepChosen}, every combinatio
     }
 
     sink[0] = steps
+  }).run(sweepOptions)
+})
+
+const permutedItems = 9
+
+benchmark(`nextPermutation (n = ${permutedItems}, every permutation)`, async ({ bench }) => {
+  const values = Array.from({ length: permutedItems }, (_, index) => index)
+
+  await bench('nextPermutation', () => {
+    let steps = 0
+
+    while (nextPermutation(values)) {
+      steps += 1
+    }
+
+    sink[0] = steps + values[0]
   }).run(sweepOptions)
 })

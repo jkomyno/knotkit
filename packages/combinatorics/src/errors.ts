@@ -5,6 +5,7 @@ export const COMBINATORICS_INVALID_INPUT_ERROR_CODES = [
   'INVALID_COUNT',
   'COUNT_TOO_LARGE',
   'INVALID_COMBINATION',
+  'INVALID_PERMUTATION',
 ] as const
 
 /** Every machine-readable error code emitted by `knotkit/combinatorics`. */
@@ -17,7 +18,7 @@ export type CombinatoricsInvalidInputErrorCode = (typeof COMBINATORICS_INVALID_I
 /** A machine-readable error code emitted by `knotkit/combinatorics`. */
 export type CombinatoricsErrorCode = CombinatoricsInvalidInputErrorCode
 
-/** Thrown when a count is outside the supported domain or an index array is not a combination. */
+/** Thrown when a count is outside the supported domain or an array is not a combination or a permutation. */
 export class CombinatoricsInvalidInputError extends InvalidInputError<CombinatoricsInvalidInputErrorCode> {
   readonly moduleName = 'knotkit/combinatorics' as const
 }

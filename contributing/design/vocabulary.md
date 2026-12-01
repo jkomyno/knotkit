@@ -759,6 +759,7 @@ for a correlation over a constant sample. A quantile probability outside [0, 1] 
 | `log` prefix                                  | natural logarithm of the count                                         | `ln` prefix                                              |
 | `COMBINATORICS_MAX_COUNT`                     | largest n the exact bigint counts accept                               | `MAX_N`                                                  |
 | `combinations`                                | lazily yield every combination of k from n items as fresh index arrays | `choose`, `subsets`, `kSubsets`, `combinationsOf`        |
+| `nextPermutation`                             | rearrange numbers into their lexicographic successor, in place         | `next_permutation`, `permute`, `nextOrdering`            |
 | `nextCombination`                             | step a combination to its lexicographic successor, in place            | `successor`, `advance`, `nextSubset`, `next_combination` |
 
 `n` is the number of items and `k` the number of cycles, blocks, or chosen items; a count is the function's result.
@@ -773,8 +774,8 @@ combination is k strictly increasing item indices; its items are the caller's, r
 
 `CombinatoricsInvalidInputError` carries `INVALID_COUNT` for an input outside the nonnegative safe integers,
 `COUNT_TOO_LARGE` for an input above the bounded function's supported count or a combination longer than an array can
-hold, and `INVALID_COMBINATION` for an index array that is longer than n or is not strictly increasing integers from 0
-to n − 1.
+hold, `INVALID_COMBINATION` for an index array that is longer than n or is not strictly increasing integers from 0 to n
+− 1, and `INVALID_PERMUTATION` for a value `nextPermutation` cannot order, which is NaN.
 
 ## Key encoding vocabulary
 
