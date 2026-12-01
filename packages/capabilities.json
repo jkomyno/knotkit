@@ -563,18 +563,15 @@
     {
       "module": "knotkit/combinatorics",
       "layer": "substrate",
-      "oneLiner": "Counts permutations, combinations, cycles, and set partitions exactly or in log space",
+      "oneLiner": "Counts permutations, combinations, cycles, and set partitions exactly or in log space, and steps through combinations in order",
       "solves": [
         "count permutations or unordered combinations exactly",
+        "visit every combination of k from n items in lexicographic order without allocating per step",
         "compute Stirling numbers for permutations by cycle count and partitions by block count",
         "compute Bell numbers to count all set partitions",
         "evaluate log-factorials and log binomial coefficients for large inputs"
       ],
       "notFor": [
-        {
-          "need": "list the permutations or combinations themselves",
-          "use": "a generator that enumerates permutations or combinations"
-        },
         {
           "need": "simulate selecting items without replacement",
           "use": "knotkit/sampling"
@@ -624,6 +621,28 @@
           },
           "mutates": false,
           "throws": ["INVALID_COUNT"]
+        },
+        {
+          "name": "nextCombination",
+          "returns": "boolean",
+          "summary": "Advance a combination of k from n item indices to its lexicographic successor in place, wrapping to the first combination and returning false after the last.",
+          "since": "0.1.0",
+          "complexity": {
+            "compute": "O(k) per step, including the check of the indices, with no allocation"
+          },
+          "mutates": true,
+          "throws": ["INVALID_COUNT", "INVALID_COMBINATION"],
+          "example": {
+            "file": "__tests__/examples/nextCombination.ts",
+            "expected": [
+              [0, 1],
+              [0, 2],
+              [0, 3],
+              [1, 2],
+              [1, 3],
+              [2, 3]
+            ]
+          }
         },
         {
           "name": "stirlingFirstKind",
@@ -719,7 +738,7 @@
       "serialization": null,
       "errors": {
         "classes": ["CombinatoricsInvalidInputError"],
-        "codes": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+        "codes": ["INVALID_COUNT", "COUNT_TOO_LARGE", "INVALID_COMBINATION"]
       },
       "evidence": {
         "bench": "packages/combinatorics/__tests__/bench",

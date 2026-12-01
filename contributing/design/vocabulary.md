@@ -749,22 +749,30 @@ for a correlation over a constant sample. A quantile probability outside [0, 1] 
 
 ## Combinatorics vocabulary
 
-| Name                                          | Means                                    | Never spelled     |
-| --------------------------------------------- | ---------------------------------------- | ----------------- |
-| `factorial`                                   | ordered permutations of all items        | `fact`            |
-| `binomialCoefficient`                         | combinations of k from n items           | `choose`, `nCr`   |
-| `stirlingFirstKind`, `stirlingFirstKindRow`   | permutations by cycle count, unsigned    | `stirling1`, `s1` |
-| `stirlingSecondKind`, `stirlingSecondKindRow` | partitions by block count                | `stirling2`, `s2` |
-| `bellNumber`                                  | all partitions of the items              | `bell`, `B`       |
-| `log` prefix                                  | natural logarithm of the count           | `ln` prefix       |
-| `COMBINATORICS_MAX_COUNT`                     | largest n the exact bigint counts accept | `MAX_N`           |
+| Name                                          | Means                                                       | Never spelled                                            |
+| --------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------- |
+| `factorial`                                   | ordered permutations of all items                           | `fact`                                                   |
+| `binomialCoefficient`                         | combinations of k from n items                              | `choose`, `nCr`                                          |
+| `stirlingFirstKind`, `stirlingFirstKindRow`   | permutations by cycle count, unsigned                       | `stirling1`, `s1`                                        |
+| `stirlingSecondKind`, `stirlingSecondKindRow` | partitions by block count                                   | `stirling2`, `s2`                                        |
+| `bellNumber`                                  | all partitions of the items                                 | `bell`, `B`                                              |
+| `log` prefix                                  | natural logarithm of the count                              | `ln` prefix                                              |
+| `COMBINATORICS_MAX_COUNT`                     | largest n the exact bigint counts accept                    | `MAX_N`                                                  |
+| `nextCombination`                             | step a combination to its lexicographic successor, in place | `successor`, `advance`, `nextSubset`, `next_combination` |
 
 `n` is the number of items and `k` the number of cycles, blocks, or chosen items; a count is the function's result.
 "First kind" and "second kind" are the literature's numbering of Stirling numbers and unrelated to the `kind`
 discriminant.
 
-`CombinatoricsInvalidInputError` carries `INVALID_COUNT` for an input outside the nonnegative safe integers and
-`COUNT_TOO_LARGE` for an input above the bounded function's supported count.
+A `next` prefix names an in-place step through an enumeration in lexicographic order. The function takes the current
+arrangement as a mutable index array, rewrites it to the following one, and returns `true`. After the last arrangement
+it rewrites the array to the first one and returns `false`, as C++ `std::next_permutation` does, so one `do…while` loop
+visits each arrangement once. This is not the bitset `ceiling` verb, which reads a stored neighbour and never mutates. A
+combination is k strictly increasing item indices; its items are the caller's, reached by index.
+
+`CombinatoricsInvalidInputError` carries `INVALID_COUNT` for an input outside the nonnegative safe integers,
+`COUNT_TOO_LARGE` for an input above the bounded function's supported count, and `INVALID_COMBINATION` for an index
+array that is longer than n or is not strictly increasing integers from 0 to n − 1.
 
 ## Key encoding vocabulary
 

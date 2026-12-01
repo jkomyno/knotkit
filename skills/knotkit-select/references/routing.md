@@ -72,16 +72,17 @@ Use another option for these cases.
 
 ## `knotkit/combinatorics`
 
-Counts permutations, combinations, cycles, and set partitions exactly or in log space
+Counts permutations, combinations, cycles, and set partitions exactly or in log space, and steps through combinations in
+order
 
 - count permutations or unordered combinations exactly
+- visit every combination of k from n items in lexicographic order without allocating per step
 - compute Stirling numbers for permutations by cycle count and partitions by block count
 - compute Bell numbers to count all set partitions
 - evaluate log-factorials and log binomial coefficients for large inputs
 
 Use another option for these cases.
 
-- list the permutations or combinations themselves → a generator that enumerates permutations or combinations
 - simulate selecting items without replacement → knotkit/sampling
 
 ## `knotkit/deque`

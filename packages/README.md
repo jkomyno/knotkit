@@ -96,7 +96,7 @@ entrypoint never loads a parser. There is no root entrypoint: import a module by
 ### Graphs and optimization
 
 - [`knotkit/combinatorics`](./combinatorics/README.md): Counts permutations, combinations, cycles, and set partitions
-  exactly or in log space
+  exactly or in log space, and steps through combinations in order
 - [`knotkit/e-graph`](./e-graph/README.md): Propagates equalities through expressions and extracts a minimum-cost
   equivalent expression
 - [`knotkit/evolution`](./evolution/README.md): Runs deterministic population evolution with index-based parent

@@ -7,6 +7,7 @@ import {
   factorial,
   logBinomialCoefficient,
   logFactorial,
+  nextCombination,
   stirlingFirstKindRow,
   stirlingSecondKindRow,
 } from '../../src'
@@ -21,6 +22,9 @@ const logChoices = 1_000_000
 const rowOptions = { iterations: 7, time: 0, warmupIterations: 2, warmupTime: 0 }
 const countOptions = { iterations: 100, time: 0, warmupIterations: 10, warmupTime: 0 }
 const logOptions = { iterations: 2_000, time: 0, warmupIterations: 100, warmupTime: 0 }
+const sweepOptions = { iterations: 20, time: 0, warmupIterations: 3, warmupTime: 0 }
+const sweepItems = 20
+const sweepChosen = 10
 
 benchmark(`stirlingFirstKindRow (n = ${count})`, async ({ bench }) => {
   await bench('stirlingFirstKindRow', () => {
@@ -62,4 +66,18 @@ benchmark(`logBinomialCoefficient (n = ${large}, k = ${logChoices})`, async ({ b
   await bench('logBinomialCoefficient', () => {
     sink[0] = logBinomialCoefficient(large, logChoices)
   }).run(logOptions)
+})
+
+benchmark(`nextCombination (n = ${sweepItems}, k = ${sweepChosen}, every combination)`, async ({ bench }) => {
+  const indices = Array.from({ length: sweepChosen }, (_, index) => index)
+
+  await bench('nextCombination', () => {
+    let steps = 0
+
+    while (nextCombination(indices, sweepItems)) {
+      steps += 1
+    }
+
+    sink[0] = steps + indices[sweepChosen - 1]
+  }).run(sweepOptions)
 })
