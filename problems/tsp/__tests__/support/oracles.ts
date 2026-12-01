@@ -1,3 +1,4 @@
+import { nextPermutation } from 'knotkit/combinatorics'
 import type { Tour, TspInstance } from 'src'
 
 function distance(instance: TspInstance, first: number, second: number): number {
@@ -41,24 +42,10 @@ export function bruteForceOptimalCost(instance: TspInstance): number {
 
   let best = Number.POSITIVE_INFINITY
 
-  function visit(position: number): void {
-    if (position === suffix.length) {
-      best = Math.min(best, oracleTourCost(instance, [0, ...suffix]))
-      return
-    }
+  do {
+    best = Math.min(best, oracleTourCost(instance, [0, ...suffix]))
+  } while (nextPermutation(suffix))
 
-    for (let candidate = position; candidate < suffix.length; candidate += 1) {
-      const current = suffix[position]
-
-      suffix[position] = suffix[candidate]
-      suffix[candidate] = current
-      visit(position + 1)
-      suffix[candidate] = suffix[position]
-      suffix[position] = current
-    }
-  }
-
-  visit(0)
   return best
 }
 

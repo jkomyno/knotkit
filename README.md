@@ -153,7 +153,7 @@ performance evidence, and how the structure works.
 ### Graphs and optimization
 
 - [`knotkit/combinatorics`](./packages/combinatorics): Counts permutations, combinations, cycles, and set partitions
-  exactly or in log space, and steps through combinations in order
+  exactly or in log space, and steps through combinations and permutations in order
 - [`knotkit/e-graph`](./packages/e-graph): Propagates equalities through expressions and extracts a minimum-cost
   equivalent expression
 - [`knotkit/evolution`](./packages/evolution): Runs deterministic population evolution with index-based parent selection

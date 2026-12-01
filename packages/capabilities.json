@@ -563,10 +563,11 @@
     {
       "module": "knotkit/combinatorics",
       "layer": "substrate",
-      "oneLiner": "Counts permutations, combinations, cycles, and set partitions exactly or in log space, and steps through combinations in order",
+      "oneLiner": "Counts permutations, combinations, cycles, and set partitions exactly or in log space, and steps through combinations and permutations in order",
       "solves": [
         "count permutations or unordered combinations exactly",
         "visit every combination of k from n items in lexicographic order, as fresh arrays or in place without allocating",
+        "visit every distinct ordering of a list, including one with repeated values, in lexicographic order",
         "compute Stirling numbers for permutations by cycle count and partitions by block count",
         "compute Bell numbers to count all set partitions",
         "evaluate log-factorials and log binomial coefficients for large inputs"
@@ -657,6 +658,21 @@
           "example": {
             "file": "__tests__/examples/combinations.ts",
             "expected": ["Ada + Grace", "Ada + Linus", "Ada + Ken", "Grace + Linus", "Grace + Ken", "Linus + Ken"]
+          }
+        },
+        {
+          "name": "nextPermutation",
+          "returns": "boolean",
+          "summary": "Rearrange numbers into their next lexicographic permutation in place, visiting each distinct arrangement of repeated values once, and wrap to ascending order after the last.",
+          "since": "0.1.0",
+          "complexity": {
+            "compute": "O(n) per step, including the check of the values, with no allocation"
+          },
+          "mutates": true,
+          "throws": ["INVALID_PERMUTATION"],
+          "example": {
+            "file": "__tests__/examples/nextPermutation.ts",
+            "expected": ["112", "121", "211"]
           }
         },
         {
@@ -753,7 +769,7 @@
       "serialization": null,
       "errors": {
         "classes": ["CombinatoricsInvalidInputError"],
-        "codes": ["INVALID_COUNT", "COUNT_TOO_LARGE", "INVALID_COMBINATION"]
+        "codes": ["INVALID_COUNT", "COUNT_TOO_LARGE", "INVALID_COMBINATION", "INVALID_PERMUTATION"]
       },
       "evidence": {
         "bench": "packages/combinatorics/__tests__/bench",

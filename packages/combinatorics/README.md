@@ -5,7 +5,7 @@
 Count combinations, permutations by cycle count, and set partitions with exact `bigint` results. Use the logarithmic
 functions to work with counts beyond the floating-point range, including factorials and binomial coefficients whose
 inputs reach `Number.MAX_SAFE_INTEGER`. List the combinations themselves in lexicographic order, as fresh arrays or by
-stepping one array in place.
+stepping one array in place, and step through the orderings of a list, including one with repeated values.
 
 ## Install
 
@@ -41,6 +41,16 @@ do {
 } while (nextCombination(trio, team.length))
 ```
 
+```ts
+import { nextPermutation } from 'knotkit/combinatorics'
+
+const route = [0, 1, 1, 2]
+
+do {
+  console.log(route.join('')) // 0112, 0121, 0211, 1012, …, 2110: 12 distinct orderings, not 24
+} while (nextPermutation(route))
+```
+
 ### Demo
 
 Compare how quickly each counting function grows before choosing an exact or logarithmic result.
@@ -57,10 +67,11 @@ The figure evaluates the log-count functions on inputs from 2 to 20, and the exa
 passes one billion. Use the exact functions for integer counts and the log functions to compare search-space sizes
 without materializing large counts.
 
-![Positions changed per nextCombination step, choosing half of 2 to 20 items. The mean stays near 1.5 while the worst step rewrites all k positions.](./figures/successor-work.png)
+![Positions changed per step. nextCombination, choosing half of 2 to 20 items, averages about 1.5 while its worst step rewrites all k positions; nextPermutation over 2 to 10 items levels off near 2.63.](./figures/successor-work.png)
 
-The second figure steps through every combination of half the items and counts the array positions each step changes.
-Most steps change only the last position, so the mean stays near 1.5 even when a single step rewrites all k.
+The second figure steps through every combination of half the items, and every ordering of up to 10 items, and counts
+the array positions each step changes. Most steps change only the last few positions, so the means stay under 3 even
+when a single step rewrites the whole array.
 
 ## Terms
 
@@ -69,6 +80,10 @@ Most steps change only the last position, so the mean stays near 1.5 even when a
 - `binomialCoefficient(n, k)` counts the combinations of k from n items: unordered selections of k distinct items.
 - A combination is written as k strictly increasing item indices from 0 to n − 1. Lexicographic order compares two
   combinations at their first differing position, so `[0, 1, 4]` comes before `[0, 2, 3]`.
+- `nextPermutation(values)` rewrites an array of numbers to the next arrangement in lexicographic order. Equal values
+  are interchangeable, so `[1, 1, 2]` has three arrangements, not six. After the last arrangement, in descending order,
+  it sorts the values ascending and returns `false`. To permute other items, permute numeric ranks that give equal items
+  the same rank; permuting their indices treats every item as distinct.
 - `combinations(n, k)` yields each combination as a new array the caller owns.
 - `nextCombination(indices, n)` rewrites a combination to its lexicographic successor. After the last combination it
   rewrites `indices` to the first one, `[0, 1, …, k − 1]`, and returns `false`.
@@ -87,6 +102,7 @@ Most steps change only the last position, so the mean stays near 1.5 even when a
 | `binomialCoefficient(n, k)`                                                     | `bigint`                           | Combinations of k from n items                               |
 | `combinations(n, k)`                                                            | `IterableIterator<number[], void>` | Each combination of k from n items as a fresh index array    |
 | `nextCombination(indices, n)`                                                   | `boolean`                          | Steps `indices` in place; `false` after the last combination |
+| `nextPermutation(values)`                                                       | `boolean`                          | Steps `values` in place; `false` after the last arrangement  |
 | `stirlingFirstKind(n, k)`                                                       | `bigint`                           | Permutations of n items with k cycles                        |
 | `stirlingFirstKindRow(n)`                                                       | `readonly bigint[]`                | Unsigned first-kind counts for k from 0 through n            |
 | `stirlingSecondKind(n, k)`                                                      | `bigint`                           | Partitions of n items into k non-empty blocks                |
@@ -111,6 +127,7 @@ appear in `COMBINATORICS_INVALID_INPUT_ERROR_CODES` and `COMBINATORICS_ERROR_COD
 | `INVALID_COUNT`       | n or k is negative, fractional, or outside the safe integer range                                         |
 | `COUNT_TOO_LARGE`     | n exceeds `COMBINATORICS_MAX_COUNT` for a bounded function, or `combinations` gets a k ≤ n above 2^32 − 1 |
 | `INVALID_COMBINATION` | `indices` is longer than n, or is not strictly increasing integers from 0 to n − 1                        |
+| `INVALID_PERMUTATION` | a value passed to `nextPermutation` is NaN or not a number                                                |
 
 ## Performance
 
@@ -123,8 +140,10 @@ of bits it processes.
 `nextCombination` checks every index and so reads all k positions per call, but it writes only the position it advances
 and the suffix after it. Visiting all C(n, k) combinations allocates nothing. `combinations` copies each one into a new
 array. On an Apple M1 Pro with Bun 1.4.4, visiting all 184,756 combinations of 10 from 20 items took a median 1.84 ms
-with `nextCombination`, about 10 ns per step, and 4.50 ms with `combinations`. Use `combinations` when the loop keeps or
-passes on each combination, and `nextCombination` when it reads each one and moves on.
+with `nextCombination`, about 10 ns per step, and 4.50 ms with `combinations`. `nextPermutation` also checks every
+value, then writes the pivot and the suffix it reverses; visiting all 362,880 orderings of 9 items took a median 2.73
+ms, about 7.5 ns per step. Use `combinations` when the loop keeps or passes on each combination, and `nextCombination`
+when it reads each one and moves on.
 
 At `COMBINATORICS_MAX_COUNT = 2048`, median full-row times on an Apple M1 Pro with Bun 1.4.4 were 680 ms for the first
 kind and 585 ms for the second, over seven measured runs per kind.
@@ -163,6 +182,17 @@ n = 5, k = 3     [0, 3, 4]   positions 2 and 1 are at their maximum, 4 and 3
                  [1, 2, 3]   the suffix restarts just above it
 ```
 
+`nextPermutation` is the algorithm of C++ `std::next_permutation`. The longest descending suffix is already the last
+arrangement of its values. The value just before it, the pivot, swaps with the rightmost suffix value larger than it,
+and reversing the suffix makes it ascending again, its first arrangement. Comparing with `>=` and `<=` instead of `>`
+and `<` treats equal values as one, which is what skips duplicate arrangements.
+
+```text
+[1, 3, 5, 4, 2]   the suffix 5, 4, 2 descends; the pivot is 3
+[1, 4, 5, 3, 2]   swap 3 with 4, the rightmost suffix value above it
+[1, 4, 2, 3, 5]   reverse the suffix
+```
+
 For Stirling and Bell logarithms, retaining the top 53 bits of a large count and adding the shift times ln 2 keeps the
 result finite. `logFactorial` uses exact factorials through 170 and a Stirling expansion above that. For large binomial
 coefficients, the factored logarithmic ratio uses `Math.log1p(-k / n)` after taking the smaller of k and n − k. This
@@ -175,6 +205,8 @@ keeps the low-order terms that would otherwise be lost by subtracting log-factor
 - [NIST DLMF §5.11](https://dlmf.nist.gov/5.11) for the Stirling expansion.
 - [Generating all K-combinations](https://cp-algorithms.com/combinatorics/generating_combinations.html) for the
   lexicographic successor.
+- Knuth, _The Art of Computer Programming_, Volume 4A, §7.2.1.2, Algorithm L, for lexicographic permutations of a
+  multiset.
 - [Reference fixtures](./__tests__/fixtures/PROVENANCE.md) for exact Python arithmetic and high-precision mpmath checks.
 
 ## License
