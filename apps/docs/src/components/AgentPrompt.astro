@@ -53,7 +53,7 @@ function modulePrompt(name: string): { label: string; body: string } {
 
   return {
     label: `Prompt · ${record.module}`,
-    body: `Use ${record.module} for this task. If Knotkit is missing, follow ${siteUrl}/getting-started.md#install-from-source. Import from '${record.module}'.
+    body: `Use ${record.module} for this task. If Knotkit is missing, run npm install knotkit. Import from '${record.module}'.
 
 Exports:
 ${factories}${layouts}${injects}${notFor}${errors}${serialization}
@@ -68,7 +68,7 @@ const presets = {
     label: 'Prompt · set up Knotkit',
     body: `Set up Knotkit in this project.
 
-1. Follow ${siteUrl}/getting-started.md#install-from-source to build and install the package. Use "bundler" or "nodenext" module resolution in TypeScript.
+1. Run \`npm install knotkit\` in the project. Use "bundler" or "nodenext" module resolution in TypeScript.
 2. Run \`npx skills add jkomyno/knotkit --skill knotkit-select\` to install the skill that picks a module for a task.
 3. Add this to AGENTS.md (or CLAUDE.md):
 

@@ -7,8 +7,14 @@ description: See Knotkit modules work together on routing, search, streaming, an
 
 import Gallery from '../../../components/Gallery.astro'
 
-Find a route across a real road network, detect near-duplicate documents, or compact sorted runs in an LSM tree.
-Open an example to see how the modules fit together, what the baseline does, and how to rerun the comparison.
+## Choose a workload
+
+- [Database storage](/problems/lsm-compaction/). Compare what size-tiered and full-level compaction cost on the same update trace.
+- [API quotas](/problems/per-client-rate-limit/). Compare throughput, retained memory and admitted requests under four rate-limit policies.
+- [Document retrieval](/problems/near-duplicate-detection/). Find near-duplicate documents by scoring a fraction of the possible pairs.
+- [Route planning](/problems/road-network/). Compare how much of a real road network Dijkstra and A* explore.
+
+## Browse all examples
 
 <Gallery />
 
@@ -20,4 +26,5 @@ bun install
 bun run demo:problem:near-duplicate-detection
 ```
 
-Results come from one machine. Expect different absolute numbers on yours.
+Each example links to its fixture, baseline, and reproduction instructions. For a short snippet you can edit in the
+browser, [browse the guides](/guides/).

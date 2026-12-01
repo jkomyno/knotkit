@@ -12,6 +12,10 @@ import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="e-graph" />
+
 ## Use
 
 ```ts twoslash
@@ -72,10 +76,6 @@ graph.extract(product, (op) => (op === '×' ? 5 : 1)).operator // '+'
 ## Performance
 
 <ModuleReference module="e-graph" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="e-graph" />
 
 ## See also
 

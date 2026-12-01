@@ -36,7 +36,7 @@ import { isDocumentedModule } from '../../../scripts/package-modules'
 import { buildRunnableAssets } from './lib/runnable'
 import { siteUrl } from './lib/site'
 import { markdownPath } from '../src/lib/markdown-path'
-import { guideGroups, guideVariants, guides, variantFile, type Guide } from '../src/guides/catalog'
+import { firstGuide, guideGroups, guideVariants, guides, variantFile, type Guide } from '../src/guides/catalog'
 
 const check = process.argv.includes('--check')
 const drifted: string[] = []
@@ -70,7 +70,7 @@ function fence(code: string, typecheck = true, title?: string): string {
  * table of contents, anchors, and the `.md` twin all see the page's structure.
  */
 function modulePage(module: CatalogModule): string {
-  const sections: string[] = []
+  const sections = [`## Prompt an agent\n\n<AgentPrompt module="${module.name}" />`]
   const part = (heading: string, name: string): void => {
     sections.push(`## ${heading}\n\n<ModuleReference module="${module.name}" part="${name}" />`)
   }
@@ -116,7 +116,6 @@ function modulePage(module: CatalogModule): string {
   }
 
   part('Performance', 'performance')
-  sections.push(`## Prompt an agent\n\n<AgentPrompt module="${module.name}" />`)
   part('See also', 'links')
 
   return `---
@@ -160,6 +159,10 @@ function problemPage(problem: CatalogProblem, modules: readonly CatalogModule[])
 
 > ${mdxText(problem.headline)}`)
 
+  if (problem.demo) {
+    sections.push(`## Figures\n\n<DemoFigures problem="${problem.name}" />`)
+  }
+
   const used = problem.modules.map((name) => {
     const record = modules.find((module) => module.name === name)
 
@@ -169,12 +172,6 @@ function problemPage(problem: CatalogProblem, modules: readonly CatalogModule[])
   sections.push(`## Modules
 
 ${used.join('\n')}`)
-
-  if (problem.demo) {
-    sections.push(`## Figures
-
-<DemoFigures problem="${problem.name}" />`)
-  }
 
   sections.push(
     problem.demoCommand === null
@@ -225,8 +222,14 @@ ${generatedBanner('src/data/catalog.json')}
 
 import Gallery from '../../../components/Gallery.astro'
 
-Find a route across a real road network, detect near-duplicate documents, or compact sorted runs in an LSM tree.
-Open an example to see how the modules fit together, what the baseline does, and how to rerun the comparison.
+## Choose a workload
+
+- [Database storage](/problems/lsm-compaction/). Compare what size-tiered and full-level compaction cost on the same update trace.
+- [API quotas](/problems/per-client-rate-limit/). Compare throughput, retained memory and admitted requests under four rate-limit policies.
+- [Document retrieval](/problems/near-duplicate-detection/). Find near-duplicate documents by scoring a fraction of the possible pairs.
+- [Route planning](/problems/road-network/). Compare how much of a real road network Dijkstra and A* explore.
+
+## Browse all examples
 
 <Gallery />
 
@@ -238,7 +241,8 @@ bun install
 bun run demo:problem:near-duplicate-detection
 \`\`\`
 
-Results come from one machine. Expect different absolute numbers on yours.
+Each example links to its fixture, baseline, and reproduction instructions. For a short snippet you can edit in the
+browser, [browse the guides](/guides/).
 `
 }
 
@@ -283,11 +287,15 @@ ${generatedBanner('src/guides/catalog.ts')}
 import GuideRunner from '../../../components/GuideRunner.astro'
 ${imports}
 
+Click **Run** to check the results shown in the comments. Use **Edit** to try your own inputs.
+
 <GuideRunner
   slug="${guide.slug}"
   labels={${labels}}
   codes={[${guideVariants.map((_, index) => `variant${index}`).join(', ')}]}
 />
+
+## How it works
 
 ${guide.note}
 
@@ -329,7 +337,6 @@ function writeGuideSnippets(): void {
     }
   }
 
-  write('landing', 'reprioritize.ts', 'schedule.ts', false)
   write('lazy-greedy', 'budgeted-coverage.ts', 'lazy-greedy.ts')
 
   for (const name of readdirSync(path.join(docsRoot, directory))) {
@@ -354,11 +361,16 @@ description: Run a TypeScript snippet in your browser, see what it returns, and 
 
 ${generatedBanner('src/guides/catalog.ts')}
 
+## Start with a range read
+
+[Read a key range from saved shards](/guides/${firstGuide}/) takes one short program from sorted inputs to a binary
+block. Click **Run** to check the output, then edit the data or try the larger input.
+
 ${groups}
 
 ## Larger examples
 
-See how the same modules work together on larger workloads, from [road routing](/problems/road-network/) to
+See how the same modules work together on larger workloads in [LSM compaction](/problems/lsm-compaction/) and
 [near-duplicate detection](/problems/near-duplicate-detection/). [Browse all examples](/problems/).
 `
 }

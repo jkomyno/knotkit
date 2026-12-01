@@ -9,11 +9,15 @@ import GuideRunner from '../../../components/GuideRunner.astro'
 import variant0 from '../../../guides/save-and-load.ts?raw'
 import variant1 from '../../../guides/save-and-load.scale.ts?raw'
 
+Click **Run** to check the results shown in the comments. Use **Edit** to try your own inputs.
+
 <GuideRunner
   slug="save-and-load"
   labels={["Few items","Thousands of items"]}
   codes={[variant0, variant1]}
 />
+
+## How it works
 
 With `integrity` set, a corrupted artifact fails with a parse error code instead of loading. Code that never saves a structure never imports the parser.
 

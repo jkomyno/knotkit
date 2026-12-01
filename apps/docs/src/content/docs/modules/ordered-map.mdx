@@ -12,6 +12,10 @@ import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="ordered-map" />
+
 ## Use
 
 ```ts twoslash
@@ -62,10 +66,6 @@ Array.from(scores.entriesReverse()) // [[30, 'Ada'], [20, 'Sam'], [10, 'Lin']]
 ## Performance
 
 <ModuleReference module="ordered-map" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="ordered-map" />
 
 ## See also
 

@@ -12,6 +12,10 @@ import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="graph" />
+
 ## Use
 
 ```ts twoslash
@@ -150,10 +154,6 @@ const id = (key: string) => ids.get(key) ?? (ids.set(key, ids.size), ids.size - 
 ## Performance
 
 <ModuleReference module="graph" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="graph" />
 
 ## See also
 

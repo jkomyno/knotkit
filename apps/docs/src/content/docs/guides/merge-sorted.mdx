@@ -9,11 +9,15 @@ import GuideRunner from '../../../components/GuideRunner.astro'
 import variant0 from '../../../guides/merge-sorted.ts?raw'
 import variant1 from '../../../guides/merge-sorted.scale.ts?raw'
 
+Click **Run** to check the results shown in the comments. Use **Edit** to try your own inputs.
+
 <GuideRunner
   slug="merge-sorted"
   labels={["Few items","Thousands of items"]}
   codes={[variant0, variant1]}
 />
+
+## How it works
 
 The merge reads one item per input to start, then only from the input it last took from. Breaking out of the loop closes every input, so a page of results costs the page, not the whole input.
 

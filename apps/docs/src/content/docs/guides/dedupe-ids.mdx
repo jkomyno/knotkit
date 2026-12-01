@@ -9,11 +9,15 @@ import GuideRunner from '../../../components/GuideRunner.astro'
 import variant0 from '../../../guides/dedupe-ids.ts?raw'
 import variant1 from '../../../guides/dedupe-ids.scale.ts?raw'
 
+Click **Run** to check the results shown in the comments. Use **Edit** to try your own inputs.
+
 <GuideRunner
   slug="dedupe-ids"
   labels={["Few items","Thousands of items"]}
   codes={[variant0, variant1]}
 />
+
+## How it works
 
 Ids must be integers from 0 to 2³² − 1. For other keys, a `Set` is the right tool.
 

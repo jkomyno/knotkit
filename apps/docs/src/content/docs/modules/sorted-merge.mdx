@@ -11,6 +11,12 @@ import AgentPrompt from '../../../components/AgentPrompt.astro'
 import SortedMergeDemo from '../../../components/SortedMergeDemo.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="sorted-merge" />
+
+## Overview
+
 `mergeSorted` turns any number of independently sorted iterables into one ordered stream, one item at a time. It reads
 one head per source to start, and after that pulls only from the source it last emitted from. Nothing is buffered beyond
 one item per source, so a 32-item prefix of eight posting lists reads about 32 items — not the 32,768 the lists hold.
@@ -128,10 +134,6 @@ requirements are inherited from the underlying heap rather than invented here; t
 ## API
 
 <ModuleReference module="sorted-merge" part="api" />
-
-## Prompt an agent
-
-<AgentPrompt module="sorted-merge" />
 
 ## See also
 

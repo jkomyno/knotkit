@@ -12,6 +12,10 @@ import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="prng" />
+
 ## Use
 
 ```ts twoslash
@@ -59,10 +63,6 @@ uniformInt64(random.next, 6n) + 1n // a fair die roll as a bigint
 ## Performance
 
 <ModuleReference module="prng" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="prng" />
 
 ## See also
 

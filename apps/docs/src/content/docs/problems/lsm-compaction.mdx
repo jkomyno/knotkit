@@ -15,6 +15,10 @@ Replay the same key-value workload through size-tiered and full-level compaction
 
 > On the skewed trace at fanout 4, size-tiered writes 1.81× input bytes and searches 2.70 runs per point lookup; full-level writes 2.24× and searches 1.97
 
+## Figures
+
+<DemoFigures problem="lsm-compaction" />
+
 ## Modules
 
 - [`knotkit/heap`](/modules/heap/): Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators
@@ -25,10 +29,6 @@ Replay the same key-value workload through size-tiered and full-level compaction
 - [`knotkit/sorted-block`](/modules/sorted-block/): Packs byte-keyed entries, given in ascending key order, into one immutable prefix-compressed block with point reads, seeks, and range scans
 - [`knotkit/sorted-merge`](/modules/sorted-merge/): Lazily merges sorted iterables in comparator order, preserving duplicates and source order on ties
 - [`knotkit/static-filter`](/modules/static-filter/): Builds immutable Binary Fuse membership filters over a known set of byte keys, with no false negatives and fewer bytes than a Bloom filter at the same false-positive rate
-
-## Figures
-
-<DemoFigures problem="lsm-compaction" />
 
 ## Reproduce
 

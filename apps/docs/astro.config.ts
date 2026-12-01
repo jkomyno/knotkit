@@ -217,7 +217,7 @@ export default defineConfig({
                   label: 'Performance',
                   items: [
                     { label: 'Measured results', slug: 'evidence' },
-                    { label: 'Benchmark explorer', slug: 'benchmarks' },
+                    { label: 'Benchmarks', slug: 'benchmarks' },
                   ],
                 },
                 {

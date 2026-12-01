@@ -12,6 +12,10 @@ import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="evolution" />
+
 ## Use
 
 ```ts twoslash
@@ -74,10 +78,6 @@ const nextPopulation = ({ snapshot, random }: EvolutionContext<readonly number[]
 ## Performance
 
 <ModuleReference module="evolution" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="evolution" />
 
 ## See also
 

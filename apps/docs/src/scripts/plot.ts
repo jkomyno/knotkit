@@ -6,7 +6,7 @@
 
 type Scale = 'linear' | 'log'
 
-export interface BarRow {
+interface BarRow {
   readonly label: string
   readonly value: number
   readonly min?: number

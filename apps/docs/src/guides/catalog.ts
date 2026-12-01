@@ -24,51 +24,6 @@ export interface GuideGroup {
 
 export const guideGroups: readonly GuideGroup[] = [
   {
-    label: 'Integrations',
-    guides: [
-      {
-        slug: 'hybrid-docs-search',
-        title: 'Build hybrid search for your docs',
-        lead: 'Search Knotkit’s module docs by API name or by describing what you need.',
-        note: `## Try your own query
-
-Type a task you’re working on or a function name, then press **Search**. Compare the results under **Keyword**, **Semantic**, and **Hybrid**. Keyword results appear while a worker loads the embedding model for the first custom query. The worker encodes your text in your browser and reuses the model for later searches.
-
-Use **API name** to find \`compressedSparseRowGraph\`. Try **Customer quotas** to find the rate-limit module by meaning. **Sample a stream** shows a query where both methods put the same module first.
-
-## Run the TypeScript
-
-Knotkit builds the keyword index once. NumPyTS multiplies the document matrix by the query vector to score every document. With unit-length embeddings, the dot product is cosine similarity. [Reciprocal rank fusion](https://cormack.uwaterloo.ca/cormack/cormacksigir09-rrf.pdf) combines the first ten hits from each method. A document gets more credit for appearing higher in either list.
-
-Use [Knotkit from source](/getting-started/#install-from-source) and install \`numpy-ts@1.8.0\`. Pass documents and query vectors produced by the same embedding model.
-
-The demo bundles [BGE-small embeddings](https://huggingface.co/BAAI/bge-small-en-v1.5) for the module summaries and example queries. The first custom search downloads the 34 MB model and the WebAssembly runtime. The fixture generator at \`apps/docs/scripts/embed-hybrid-search.py\` records the model revision and reads the module summaries and API names from the capability catalog.`,
-        modules: ['term-index'],
-        component: 'HybridDocsDemo',
-      },
-      {
-        slug: 'effect-rate-limit',
-        title: 'Rate-limit an Effect endpoint',
-        lead: 'Give each API client a request budget and return HTTP 429 with a retry time.',
-        note: `## Try a burst
-
-1. Click **Send 5 requests** at time zero. The first three return \`200\`. The next two return \`429\` with \`Retry-After: 5\`.
-2. Enter another client ID and click **Send request**. That client still has its own budget.
-3. Return to the first client, click **Advance 5 seconds**, and send again. The demo uses a manual clock so you can try a new window immediately.
-
-## Run the TypeScript
-
-Use [Knotkit from source](/getting-started/#install-from-source) and install \`effect@4.1.7\`. Call \`rateLimitedHandler(handle)\` once at startup. Pass the returned handler an authenticated client ID for each request.
-
-The admission check takes one unit when the Effect runs. A rejection enters the [typed error channel](https://effect.website/docs/v4/error-management/expected-errors). At the HTTP boundary, \`Effect.matchEffect\` calls your handler for accepted requests and turns quota denials into [HTTP 429](https://www.rfc-editor.org/rfc/rfc6585.html#section-4). Round Knotkit's millisecond delay up to whole seconds for [Retry-After](https://www.rfc-editor.org/rfc/rfc9110.html#name-retry-after). Errors from your handler still reach its caller.
-
-The table is bounded and lives in one process. When all slots are busy, a new client receives \`503\`. A quota shared across service replicas needs shared state. See [the rate-limit module](/modules/rate-limit/) for other meter choices.`,
-        modules: ['rate-limit'],
-        component: 'EffectRateLimitDemo',
-      },
-    ],
-  },
-  {
     label: 'Queues and ordering',
     guides: [
       {
@@ -162,7 +117,7 @@ The table is bounded and lives in one process. When all slots are busy, a new cl
         slug: 'compare-samples',
         title: 'Test whether two samples differ',
         lead: 'The Mann–Whitney U test compares two independent samples without assuming they are normal.',
-        note: 'A small p-value says the samples differ, not by how much, so report a difference such as the medians beside it. Its p-values agree with SciPy to `1e-9`. For a difference in means with roughly normal data, use `welchTTest`. For paired measurements, use `pairedTTest`.',
+        note: 'The p-value measures evidence against equal distributions. Report a descriptive difference, such as the change in median latency, beside it. Pinned p-value fixtures agree with SciPy 1.15.3 to a relative tolerance of `1e-9`. Use `welchTTest` to compare means with roughly normal data, or `pairedTTest` for paired measurements.',
         modules: ['hypothesis-test'],
       },
     ],
@@ -170,6 +125,17 @@ The table is bounded and lives in one process. When all slots are busy, a new cl
   {
     label: 'Saving and loading',
     guides: [
+      {
+        slug: 'sorted-shards',
+        title: 'Read a key range from saved shards',
+        lead: 'Merge sorted event shards into one binary block and read a key range after restoring it.',
+        note: `The range from 20 up to 40 returns IDs 23 and 31. The restored block reports the same \`restart-point\` kind. The block accepts strictly ascending keys. Try changing ID 23 in the second shard to 17 and rerun to see it reject the duplicate.
+
+Switch to **Thousands of items** to compare the default restart interval with an interval of 1, which stores every key in full. The default uses fewer bytes on this fixture. A seek may decode more keys between restart points.
+
+Each toy shard owns distinct IDs. In a store with overlapping runs, resolve versions before building a block. [LSM compaction](/problems/lsm-compaction/) compares two policies over a full update trace.`,
+        modules: ['sorted-block', 'sorted-merge', 'key-encoding', 'heap'],
+      },
       {
         slug: 'save-and-load',
         title: 'Save a structure and load it back',
@@ -179,7 +145,54 @@ The table is bounded and lives in one process. When all slots are busy, a new cl
       },
     ],
   },
+  {
+    label: 'Integrations',
+    guides: [
+      {
+        slug: 'hybrid-docs-search',
+        title: 'Build hybrid search for your docs',
+        lead: 'Search Knotkit’s module docs by API name or by describing what you need.',
+        note: `## Try your own query
+
+Type a task you’re working on or a function name, then press **Search**. Compare the results under **Keyword**, **Semantic**, and **Hybrid**. Keyword results appear while a worker loads the embedding model for the first custom query. The worker encodes your text in your browser and reuses the model for later searches.
+
+Use **API name** to find \`compressedSparseRowGraph\`. Try **Customer quotas** to find the rate-limit module by meaning. **Sample a stream** shows a query where both methods put the same module first.
+
+## Run the TypeScript
+
+Knotkit builds the keyword index once. NumPyTS multiplies the document matrix by the query vector to score every document. With unit-length embeddings, the dot product is cosine similarity. [Reciprocal rank fusion](https://cormack.uwaterloo.ca/cormack/cormacksigir09-rrf.pdf) combines the first ten hits from each method. A document gets more credit for appearing higher in either list.
+
+Install [Knotkit](/getting-started/#install) and \`numpy-ts@1.8.0\`. Pass documents and query vectors produced by the same embedding model.
+
+The demo bundles [BGE-small embeddings](https://huggingface.co/BAAI/bge-small-en-v1.5) for the module summaries and example queries. The first custom search downloads the 34 MB model and the WebAssembly runtime. The fixture generator at \`apps/docs/scripts/embed-hybrid-search.py\` records the model revision and reads the module summaries and API names from the capability catalog.`,
+        modules: ['term-index'],
+        component: 'HybridDocsDemo',
+      },
+      {
+        slug: 'effect-rate-limit',
+        title: 'Rate-limit an Effect endpoint',
+        lead: 'Give each API client a request budget and return HTTP 429 with a retry time.',
+        note: `## Try a burst
+
+1. Click **Send 5 requests** at time zero. The first three return \`200\`. The next two return \`429\` with \`Retry-After: 5\`.
+2. Enter another client ID and click **Send request**. That client still has its own budget.
+3. Return to the first client, click **Advance 5 seconds**, and send again. The demo uses a manual clock so you can try a new window immediately.
+
+## Run the TypeScript
+
+Install [Knotkit](/getting-started/#install) and \`effect@4.1.7\`. Call \`rateLimitedHandler(handle)\` once at startup. Pass the returned handler an authenticated client ID for each request.
+
+The admission check takes one unit when the Effect runs. A rejection enters the [typed error channel](https://effect.website/docs/v4/error-management/expected-errors). At the HTTP boundary, \`Effect.matchEffect\` calls your handler for accepted requests and turns quota denials into [HTTP 429](https://www.rfc-editor.org/rfc/rfc6585.html#section-4). Round Knotkit's millisecond delay up to whole seconds for [Retry-After](https://www.rfc-editor.org/rfc/rfc9110.html#name-retry-after). Errors from your handler still reach its caller.
+
+The table is bounded and lives in one process. When all slots are busy, a new client receives \`503\`. A quota shared across service replicas needs shared state. See [the rate-limit module](/modules/rate-limit/) for other meter choices.`,
+        modules: ['rate-limit'],
+        component: 'EffectRateLimitDemo',
+      },
+    ],
+  },
 ]
+
+export const firstGuide = 'sorted-shards'
 
 export const guides: readonly Guide[] = guideGroups.flatMap((group) => group.guides)
 export const runnerGuides: readonly Guide[] = guides.filter(({ component }) => component === undefined)
@@ -187,7 +200,7 @@ export const runnerGuides: readonly Guide[] = guides.filter(({ component }) => c
 /**
  * Each editable guide ships two inputs for the same task. The first is short enough to
  * read in one screen and shows the call the task needs. The second keeps the
- * call and feeds it thousands of seeded items, so the reader can see the same
+ * call and feeds it thousands of items, so the reader can see the same
  * code hold at a size they would actually meet.
  */
 export interface GuideVariant {

@@ -3,7 +3,7 @@
  * Upgrades a guide's snippets into one in-place VS Code-style runner: a tab per
  * input variant, one header bar (Edit/Done, Reset, Run, status), one code pane
  * (static Twoslash by default, swapped in-place for a lazy-loaded CodeMirror 6
- * when editing), and an attached output drawer.
+ * when editing), and a result panel below the controls.
  *
  * A guide passes every variant's raw source in `codes`, so a tab switch needs no
  * fetch and every pane exists server-side. The variant keys are the same ones
@@ -80,6 +80,7 @@ const runKeys =
       </button>
     </div>
   </div>
+  <pre class="kx-run__output" data-run-output aria-live="polite" hidden></pre>
   <div class="kx-run__pane" data-run-pane>
     {
       variants.map((variant, index) => (
@@ -90,7 +91,6 @@ const runKeys =
     }
   </div>
   <div class="kx-run__editor" data-run-editor hidden></div>
-  <pre class="kx-run__output" data-run-output aria-live="polite" hidden></pre>
 </div>
 
 <script>

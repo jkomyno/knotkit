@@ -9,11 +9,15 @@ import GuideRunner from '../../../components/GuideRunner.astro'
 import variant0 from '../../../guides/per-client-rate-limit.ts?raw'
 import variant1 from '../../../guides/per-client-rate-limit.scale.ts?raw'
 
+Click **Run** to check the results shown in the comments. Use **Edit** to try your own inputs.
+
 <GuideRunner
   slug="per-client-rate-limit"
   labels={["Few items","Thousands of items"]}
   codes={[variant0, variant1]}
 />
+
+## How it works
 
 The table holds at most `maxKeyCount` clients, and `whenFull` decides what a client it cannot hold is told. On the pinned per-client trace, the `fixed-window` meter this snippet uses keeps 64 clients in 52.6 KB where a `Map` of counters keeps 4,146 in 684.1 KB, at about 7 times the cost per decision: [the measurements](/problems/per-client-rate-limit/).
 

@@ -33,8 +33,6 @@ conference talks, and the interactive visual explainers on [jkomyno.dev](https:/
 npm install knotkit
 ```
 
-Until the first npm release, [install from source](https://knotkit.jkomyno.dev/getting-started/#install-from-source).
-
 TypeScript consumers need TypeScript 5.x with `moduleResolution` set to `"bundler"` or `"nodenext"`. Subpath re-exports
 resolve through hashed ESM chunks, which legacy `node10` resolution does not follow.
 

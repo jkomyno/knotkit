@@ -12,6 +12,10 @@ import AgentPrompt from '../../../components/AgentPrompt.astro'
 import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
+## Prompt an agent
+
+<AgentPrompt module="sampling" />
+
 ## Use
 
 ```ts twoslash
@@ -63,10 +67,6 @@ sampler.snapshot() // three of the five values, each retained with probability 3
 ## Performance
 
 <ModuleReference module="sampling" part="performance" />
-
-## Prompt an agent
-
-<AgentPrompt module="sampling" />
 
 ## See also
 

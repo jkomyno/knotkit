@@ -15,15 +15,15 @@ Which values must a compiler keep at each block boundary? On a loop header that 
 
 > A backward worklist saves 510 of 768 block evaluations on a 256-block control-flow graph
 
+## Figures
+
+<DemoFigures problem="live-variables" />
+
 ## Modules
 
 - [`knotkit/graph`](/modules/graph/): Provides breadth-first search, Dijkstra, topological order, and connected components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix
 - [`knotkit/bitset`](/modules/bitset/): Provides exact membership, cardinality, set algebra, and order statistics over unsigned 32-bit ids, in one flat bitmap or 65,536-id chunks
 - [`knotkit/deque`](/modules/deque/): Queues elements at both ends in O(1) amortized time, over array and Float64Array ring buffers, with an optional fixed capacity that turns the queue into a sliding window
-
-## Figures
-
-<DemoFigures problem="live-variables" />
 
 ## Reproduce
 
