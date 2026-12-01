@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/hash">
+
 ```ts twoslash
 import { xxh64 } from 'knotkit/hash'
 
@@ -30,7 +32,7 @@ hash.encodeHex(digest) // '26c7827d889f6da3'
 hash.encode(digest)
 ```
 
-<GuideRunner slug="modules/hash" />
+</GuideRunner>
 
 ```ts
 const seeded = xxh64(0x0123_4567_89ab_cdefn)

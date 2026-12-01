@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/bitset">
+
 ```ts twoslash
 import { roaringBitset } from 'knotkit/bitset'
 
@@ -36,7 +38,7 @@ for (const row of rows) {
 seen.size // 2, exact and O(1)
 ```
 
-<GuideRunner slug="modules/bitset" />
+</GuideRunner>
 
 ```ts twoslash
 import { denseBitset } from 'knotkit/bitset'

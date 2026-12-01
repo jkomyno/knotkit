@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/inverted-index">
+
 ```ts twoslash
 import { invertedIndex } from 'knotkit/inverted-index'
 
@@ -38,7 +40,7 @@ index.forEachAny(['urgent', 'open'], (id) => titles.push(issues[id].title))
 // titles holds ['Fix login', 'Fix export']
 ```
 
-<GuideRunner slug="modules/inverted-index" />
+</GuideRunner>
 
 ## What it solves
 

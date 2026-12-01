@@ -8,8 +8,7 @@
  * A guide passes every variant's raw source in `codes`, so a tab switch needs no
  * fetch and every pane exists server-side. The variant keys are the same ones
  * `scripts/lib/runnable.ts` emits, computed here from the catalog so the two
- * cannot drift. A module page runs one example and passes nothing: its runner
- * adopts the Expressive Code block that precedes it in the generated page.
+ * cannot drift. A module page passes its single Expressive Code block as a slot.
  */
 import GuideCode from './GuideCode.astro'
 import { guideVariants, variantRunKey } from '../guides/catalog'
@@ -19,7 +18,7 @@ interface Props {
   slug: string
   /** One tab label per variant, in the order the tabs appear. */
   labels?: readonly string[]
-  /** Raw source per variant. Omitted by a module page, which shows the fence above it instead. */
+  /** Raw source per guide variant. Module pages pass a rendered code block as a slot. */
   codes?: readonly string[]
 }
 
@@ -50,7 +49,7 @@ const runKeys =
         </div>
       ) : (
         <span class="kx-run__tab">
-          <span class="kx-run__file" data-run-file>
+          <span class="kx-run__file">
             {`${slug.split('/').at(-1) ?? 'example'}.ts`}
           </span>
         </span>
@@ -82,6 +81,9 @@ const runKeys =
   </div>
   <pre class="kx-run__output" data-run-output aria-live="polite" hidden></pre>
   <div class="kx-run__pane" data-run-pane>
+    {Astro.slots.has('default') && (
+      <div class="kx-run__variant" data-run-variant="0"><slot /></div>
+    )}
     {
       variants.map((variant, index) => (
         <div class="kx-run__variant" data-run-variant={index} hidden={index !== 0}>
@@ -174,38 +176,19 @@ const runKeys =
     const button = root.querySelector<HTMLButtonElement>('[data-run-button]')
     const editButton = root.querySelector<HTMLButtonElement>('[data-edit-button]')
     const resetButton = root.querySelector<HTMLButtonElement>('[data-reset-button]')
-    const fileLabel = root.querySelector<HTMLElement>('[data-run-file]')
     const dirtyDot = root.querySelector<HTMLElement>('[data-run-dirty]')
     const status = root.querySelector<HTMLElement>('[data-run-status]')
-    const pane = root.querySelector<HTMLElement>('[data-run-pane]')
     const editorHost = root.querySelector<HTMLElement>('[data-run-editor]')
     const output = root.querySelector<HTMLElement>('[data-run-output]')
     const slug = root.dataset['run']
 
-    if (button === null || output === null || pane === null || editorHost === null || slug === undefined) {
+    if (button === null || output === null || editorHost === null || slug === undefined) {
       continue
     }
 
     const tabButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-run-tab]')]
     const variants = [...root.querySelectorAll<HTMLElement>('[data-run-variant]')]
     const keys = JSON.parse(root.dataset['runKeys'] ?? '[]') as string[]
-    // A module page passes no variants: adopt the Expressive Code block the generated page put above us.
-    const previous = root.previousElementSibling
-    const adopted =
-      variants.length === 0 && previous instanceof HTMLElement && previous.classList.contains('expressive-code')
-        ? previous
-        : null
-
-    if (adopted !== null) {
-      const titleText = adopted.querySelector('.title')?.textContent?.trim()
-
-      if (titleText && fileLabel !== null) {
-        fileLabel.textContent = titleText
-      }
-
-      adopted.classList.add('kx-run__static')
-      pane.prepend(adopted)
-    }
 
     let active = 0
     let editor: PlaygroundEditorHandle | null = null
@@ -271,10 +254,6 @@ const runKeys =
     const showEditor = (open: boolean): void => {
       for (const [index, variant] of variants.entries()) {
         variant.hidden = open || index !== active
-      }
-
-      if (adopted !== null) {
-        adopted.hidden = open
       }
 
       editorHost.hidden = !open

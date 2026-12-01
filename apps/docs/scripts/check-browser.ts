@@ -195,6 +195,14 @@ async function checkModuleExample(page: Page): Promise<void> {
   await runner.locator('[data-run-output]').filter({ hasText: 'edited value 42' }).waitFor()
 }
 
+async function checkModuleExampleMarkup(page: Page): Promise<void> {
+  await page.goto(new URL('/modules/cache/', server.url).href)
+  const example = page.locator('[data-run="modules/cache"] [data-run-pane] .kx-run__variant > .expressive-code').first()
+
+  assert.ok(await example.isVisible(), 'The code must render inside the runner without JavaScript')
+  assert.match(await example.innerText(), /sieveCache/)
+}
+
 async function checkHybridDocsDemo(page: Page): Promise<void> {
   await page.goto(new URL('/guides/hybrid-docs-search/', server.url).href)
   const demo = page.locator('[data-hybrid-docs]')
@@ -383,6 +391,31 @@ async function checkDocsSearch(page: Page): Promise<void> {
   await page.waitForURL(new URL(pathname, server.url).href)
 }
 
+async function checkSearchPosition(page: Page): Promise<void> {
+  const icon = page.locator('.zbs-search-button__icon svg')
+
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(new URL('/getting-started/', server.url).href)
+    await page.evaluate(() => document.fonts.ready.then(() => undefined))
+    const position = await icon.boundingBox()
+
+    assert.ok(position, 'The search icon must be visible')
+
+    if (width === 1440) {
+      await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Guides' }).click()
+      await page.waitForURL(new URL('/guides/', server.url).href)
+      await page.evaluate(() => document.fonts.ready.then(() => undefined))
+      assert.deepEqual(await icon.boundingBox(), position, 'Changing sections must keep the search icon in place')
+    }
+
+    await page.locator('a.site-title').click()
+    await page.waitForURL(server.url.href)
+    await page.evaluate(() => document.fonts.ready.then(() => undefined))
+    assert.deepEqual(await icon.boundingBox(), position, 'The landing page must keep the search icon in place')
+  }
+}
+
 async function checkEffectRateLimitDemo(page: Page): Promise<void> {
   await page.goto(new URL('/guides/effect-rate-limit/', server.url).href)
   const demo = page.locator('[data-effect-rate-limit]')
@@ -417,7 +450,9 @@ try {
       checkAgentRoutes,
       checkGuideDownloads,
       checkModuleExample,
+      checkModuleExampleMarkup,
       checkHybridDocsDemo,
+      checkSearchPosition,
       checkDocsSearch,
       checkEffectRateLimitDemo,
       checkLandingFirstUse,
@@ -428,7 +463,7 @@ try {
     ]) {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
-        javaScriptEnabled: check !== checkBenchmarkLinks,
+        javaScriptEnabled: check !== checkBenchmarkLinks && check !== checkModuleExampleMarkup,
       })
 
       page.setDefaultTimeout(8_000)

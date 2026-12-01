@@ -105,34 +105,38 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Cross-document view transitions: the chrome stays put and only the page content cross-fades. */
-@view-transition {
-  navigation: auto;
-}
-
-header.header {
-  view-transition-name: kx-header;
-}
-
-/* Only where the sidebar is a column: a transition name makes the nav a stacking context, which would bury the
-   mobile menu button that lives inside it. */
-@media (min-width: 50rem) {
-  nav.sidebar {
-    view-transition-name: kx-sidebar;
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
   }
-}
 
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 120ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
-}
+  header.header {
+    view-transition-name: kx-header;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
+  /* On mobile the sidebar contains the menu button, which sits above the header. */
+  @media (min-width: 50rem) {
+    nav.sidebar {
+      view-transition-name: kx-sidebar;
+    }
+  }
+
+  /* Show the destination navigation immediately and fade only the page underneath it. */
+  ::view-transition-old(kx-header),
+  ::view-transition-old(kx-sidebar) {
+    display: none;
+  }
+
+  ::view-transition-group(kx-header),
+  ::view-transition-group(kx-sidebar),
+  ::view-transition-new(kx-header),
+  ::view-transition-new(kx-sidebar) {
     animation: none;
+  }
+
+  ::view-transition-group(root) {
+    animation-duration: 120ms;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
 }
 
@@ -207,6 +211,11 @@ header.header {
   padding: 0.0625rem 0.3rem;
 }
 
+/* The keyboard hint switches from Ctrl to Command after hydration on Apple devices. */
+.zbs-search-button .zbs-search-button__kbd:first-child {
+  min-inline-size: 2rem;
+}
+
 .zbs-searchbox__footer .zbs-searchbox__branding {
   display: none;
 }
@@ -237,7 +246,6 @@ header.header {
 .kx-topnav a[aria-current='page'] {
   background: var(--kx-active);
   color: var(--sl-color-white);
-  font-weight: 500;
 }
 
 @media (max-width: 64rem) {
@@ -253,9 +261,16 @@ header.header {
   }
 }
 
-/* The landing page has no sidebar, but its header keeps the docs geometry, so the search box does not move. */
+/* Reserve the mobile menu slot even on pages without a sidebar. */
+@media (width < 50rem) {
+  :root:not([data-has-sidebar]) header.header {
+    padding-inline-end: calc(var(--sl-nav-pad-x) + var(--sl-nav-gap) + var(--sl-menu-button-size));
+  }
+}
+
+/* Use the docs header geometry as soon as the root element is parsed. */
 @media (min-width: 50rem) {
-  :root:has(.kx-landing) .header {
+  :root:not([data-has-sidebar]) header.header > .header {
     --sl-content-inline-start: var(--sl-sidebar-width);
     --__sidebar-pad: calc(2 * var(--sl-nav-pad-x));
     --__toc-width: initial;
@@ -1435,22 +1450,7 @@ nav.sidebar .sidebar-content {
   display: none;
 }
 
-/* Strip outer chrome from the embedded Expressive Code frame so it sits seamlessly inside the unified tab. */
-.sl-markdown-content .kx-run__static {
-  margin: 0;
-}
-
-.sl-markdown-content .kx-run__static .frame {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.sl-markdown-content .kx-run__static .frame .header {
-  display: none;
-}
-
-.sl-markdown-content .kx-run__static pre {
+.kx-run__variant > .expressive-code > .frame > pre {
   border: 0;
   border-radius: 0;
 }
@@ -1460,8 +1460,6 @@ nav.sidebar .sidebar-content {
   background: var(--sl-color-black);
 }
 
-.kx-run__editor[hidden],
-.kx-run__static[hidden],
 .kx-run [hidden] {
   display: none;
 }

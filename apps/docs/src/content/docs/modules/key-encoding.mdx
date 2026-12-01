@@ -17,6 +17,8 @@ import GuideRunner from '../../../components/GuideRunner.astro'
 
 ## Use
 
+<GuideRunner slug="modules/key-encoding">
+
 ```ts twoslash
 import { bytesPrefixEnd, compareBytes, decodeKeyTuple, encodeKeyTuple } from 'knotkit/key-encoding'
 
@@ -41,7 +43,7 @@ const prefix = encodeKeyTuple([{ kind: 'string', value: 'a' }])
 const end = bytesPrefixEnd(prefix)
 ```
 
-<GuideRunner slug="modules/key-encoding" />
+</GuideRunner>
 
 ## What it solves
 

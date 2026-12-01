@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/snapshot-set">
+
 ```ts twoslash
 import { snapshotSet } from 'knotkit/snapshot-set'
 
@@ -30,7 +32,7 @@ set.has('a') // false
 set.hasAt(s1, 'a') // true — the snapshot is unaffected by the later delete
 ```
 
-<GuideRunner slug="modules/snapshot-set" />
+</GuideRunner>
 
 ```ts
 const s = snapshotSet<string>()

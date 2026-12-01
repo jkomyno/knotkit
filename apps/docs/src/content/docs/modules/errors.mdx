@@ -17,6 +17,8 @@ import GuideRunner from '../../../components/GuideRunner.astro'
 
 ## Use
 
+<GuideRunner slug="modules/errors">
+
 ```ts twoslash
 import { isKnotkitError, isParseError } from 'knotkit/errors'
 import { deserializeSnapshotSet } from 'knotkit/snapshot-set/wire'
@@ -36,7 +38,7 @@ try {
 }
 ```
 
-<GuideRunner slug="modules/errors" />
+</GuideRunner>
 
 ## What it solves
 

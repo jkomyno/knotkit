@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/scalar-sketch">
+
 ```ts twoslash
 import { stringSplitBlockBloomFilter } from 'knotkit/scalar-sketch'
 
@@ -33,7 +35,7 @@ filter.mightContain('omega') // almost always false
 filter.blockCount // 512 — a power of two, chosen by the model
 ```
 
-<GuideRunner slug="modules/scalar-sketch" />
+</GuideRunner>
 
 ```ts twoslash
 import { stringSplitBlockBloomFilter } from 'knotkit/scalar-sketch'

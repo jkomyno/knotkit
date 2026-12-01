@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/prefix-index">
+
 ```ts twoslash
 import { prefixIndex } from 'knotkit/prefix-index'
 
@@ -26,7 +28,7 @@ Array.from(commands.keysWithPrefix('ca', 2)) // ['cache', 'cat']
 Array.from(commands.keysWithPrefix('co', 1)) // ['compile']
 ```
 
-<GuideRunner slug="modules/prefix-index" />
+</GuideRunner>
 
 ```ts twoslash
 import { prefixIndex } from 'knotkit/prefix-index'

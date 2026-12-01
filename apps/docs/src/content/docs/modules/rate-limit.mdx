@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/rate-limit">
+
 ```ts twoslash
 import { fixedWindowRateLimiter } from 'knotkit/rate-limit'
 
@@ -32,7 +34,7 @@ meter.take(1) // { outcome: 'allowed' }
 meter.take(1) // { outcome: 'denied', retryAfter: 418 }
 ```
 
-<GuideRunner slug="modules/rate-limit" />
+</GuideRunner>
 
 ```ts twoslash
 import { keyedRateLimitTable, tokenBucketRateLimiter } from 'knotkit/rate-limit'

@@ -79,7 +79,9 @@ function modulePage(module: CatalogModule): string {
     const snippets = module.examples.map((snippet, index) => {
       const block = fence(snippet.code, !snippet.continued)
 
-      return index === module.runnableExampleIndex ? `${block}\n\n<GuideRunner slug="modules/${module.name}" />` : block
+      return index === module.runnableExampleIndex
+        ? `<GuideRunner slug="modules/${module.name}">\n\n${block}\n\n</GuideRunner>`
+        : block
     })
 
     sections.push(`## Use\n\n${snippets.join('\n\n')}`)

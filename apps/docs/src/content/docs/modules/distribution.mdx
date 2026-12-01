@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/distribution">
+
 ```ts twoslash
 import { Probability, poissonDistribution } from 'knotkit/distribution'
 import { splitmix32 } from 'knotkit/prng'
@@ -29,7 +31,7 @@ const percentile95 = calls.quantile(Probability.make(0.95))
 const nextCount = calls.draw(splitmix32(20261119))
 ```
 
-<GuideRunner slug="modules/distribution" />
+</GuideRunner>
 
 ## What it solves
 

@@ -83,18 +83,13 @@ function codeBlock(node: HastNode): HastNode {
 }
 
 /**
- * A guide's runner becomes its labelled snippets: the tab bar, the buttons, and
- * the hidden editor and output drawer are page machinery, not content. A
- * module page's runner contributes no variants, so its example stays the
- * fence above it.
+ * Export each runner's code blocks with the corresponding tab labels, when present.
  */
 function runnerBlocks(node: HastNode): HastNode[] {
   const variants = findNodes(node, (candidate) => classList(candidate).includes('kx-run__variant'))
-  const bar = findNodes(node, (candidate) => classList(candidate).includes('kx-run__bar'))[0]
-  const labels =
-    bar === undefined
-      ? []
-      : findNodes(bar, (candidate) => candidate.tagName === 'button').map((button) => textOf(button).trim())
+  const labels = findNodes(node, (candidate) => candidate.properties?.['role'] === 'tab').map((tab) =>
+    textOf(tab).trim(),
+  )
 
   return variants.flatMap((variant, index) => {
     // Normalize first: the twoslash popups and per-line wrappers have to go before the text is read.

@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/prng">
+
 ```ts twoslash
 import { splitmix32, uniformInt } from 'knotkit/prng'
 
@@ -28,7 +30,7 @@ random() // 0.03353364090435207
 uniformInt(random, 6) + 1 // a fair die roll
 ```
 
-<GuideRunner slug="modules/prng" />
+</GuideRunner>
 
 ```ts twoslash
 import { uniformInt64, xoroshiro128StarStar } from 'knotkit/prng'

@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/wire">
+
 ```ts twoslash
 import { InvalidInputError, ParseError } from 'knotkit/errors'
 import { artifactFormat } from 'knotkit/wire'
@@ -56,7 +58,7 @@ const { packageHeader, sections } = FORMAT.deserialize(bytes)
 const kind = FORMAT.kindOf(packageHeader[0])
 ```
 
-<GuideRunner slug="modules/wire" />
+</GuideRunner>
 
 ## What it solves
 

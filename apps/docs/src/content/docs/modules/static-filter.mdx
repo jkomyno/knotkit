@@ -17,6 +17,8 @@ import GuideRunner from '../../../components/GuideRunner.astro'
 
 ## Use
 
+<GuideRunner slug="modules/static-filter">
+
 ```ts twoslash
 import { binaryFuse8StaticFilter } from 'knotkit/static-filter'
 
@@ -31,7 +33,7 @@ filter.mightContain(encoder.encode('user:404')) // false, except for about 1 key
 filter.byteLength // 12: one byte per slot
 ```
 
-<GuideRunner slug="modules/static-filter" />
+</GuideRunner>
 
 ## What it solves
 
