@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/e-graph">
+
 ```ts twoslash
 import { eGraph } from 'knotkit/e-graph'
 
@@ -32,7 +34,7 @@ graph.unite(x, plusZero) // the caller supplies x = x + 0
 graph.equivalent(left, right) // true, by congruence
 ```
 
-<GuideRunner slug="modules/e-graph" />
+</GuideRunner>
 
 ```ts
 const product = graph.add('×', [graph.add('2'), x])

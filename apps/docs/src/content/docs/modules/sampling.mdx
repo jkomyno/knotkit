@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/sampling">
+
 ```ts twoslash
 import { splitmix32 } from 'knotkit/prng'
 import { sampleIndices, shuffled, weightedChoice } from 'knotkit/sampling'
@@ -29,7 +31,7 @@ shuffled(random, ['a', 'b', 'c']) // a new array; the input is untouched
 weightedChoice(random, [1, 2, 0]) // index 0 or 1; never 2
 ```
 
-<GuideRunner slug="modules/sampling" />
+</GuideRunner>
 
 ```ts twoslash
 import { splitmix32 } from 'knotkit/prng'

@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/cas">
+
 ```ts twoslash
 import { contentAddressedStore } from 'knotkit/cas'
 import { xxh64 } from 'knotkit/hash'
@@ -52,7 +54,7 @@ await store.add(artifact) // one stored copy: the address is already present
 const envelope = await store.get(address) // re-hashed, then decoded
 ```
 
-<GuideRunner slug="modules/cas" />
+</GuideRunner>
 
 ## What it solves
 

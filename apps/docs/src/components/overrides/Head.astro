@@ -16,6 +16,8 @@ const speculation = {
 <meta name="color-scheme" content="dark light" />
 <Font cssVariable="--font-inter" preload />
 <Font cssVariable="--font-mono" preload />
+{/* Starlight and the landing page both place the page heading at #_top. */}
+<link rel="expect" href="#_top" blocking="render" media="(prefers-reduced-motion: no-preference)" />
 <script type="speculationrules" set:html={JSON.stringify(speculation)} />
 
 <script>

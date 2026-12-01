@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/trie">
+
 ```ts twoslash
 import { uncompressedSegmentedTrie } from 'knotkit/trie'
 
@@ -36,7 +38,7 @@ catalog.longestPrefix(['zillow', 'list'])
 // undefined — no stored key prefixes the query
 ```
 
-<GuideRunner slug="modules/trie" />
+</GuideRunner>
 
 ```ts
 const regions = uncompressedSegmentedTrie<string>([

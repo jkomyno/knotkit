@@ -17,6 +17,8 @@ import GuideRunner from '../../../components/GuideRunner.astro'
 
 ## Use
 
+<GuideRunner slug="modules/sorted-block">
+
 ```ts twoslash
 import { encodeKeyTuple } from 'knotkit/key-encoding'
 import { restartPointSortedBlock } from 'knotkit/sorted-block'
@@ -52,7 +54,7 @@ const grace = encodeKeyTuple([{ kind: 'string', value: 'grace' }])
 const versions = [...block.entries(ada, grace)].length // 2
 ```
 
-<GuideRunner slug="modules/sorted-block" />
+</GuideRunner>
 
 ```ts twoslash
 import { compareBytes } from 'knotkit/key-encoding'

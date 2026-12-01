@@ -17,6 +17,8 @@ import GuideRunner from '../../../components/GuideRunner.astro'
 
 ## Use
 
+<GuideRunner slug="modules/distance">
+
 ```ts twoslash
 import { DISTANCE_RULES, jaccardDistance, totalVariationDistance } from 'knotkit/distance'
 
@@ -31,7 +33,7 @@ const eventGap = totalVariationDistance([0.75, 0.25], [0.5, 0.5])
 // 0.25, or 25 percentage points
 ```
 
-<GuideRunner slug="modules/distance" />
+</GuideRunner>
 
 ```ts twoslash
 import { DISTANCE_KINDS, DISTANCE_RULES } from 'knotkit/distance'

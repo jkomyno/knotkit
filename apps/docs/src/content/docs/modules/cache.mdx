@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/cache">
+
 ```ts twoslash
 import { sieveCache } from 'knotkit/cache'
 
@@ -30,7 +32,7 @@ cache.set('c', 3) // [{ key: 'b', value: 2 }], the entries evicted to make room
 cache.peek('b') // undefined
 ```
 
-<GuideRunner slug="modules/cache" />
+</GuideRunner>
 
 ```ts twoslash
 import { leastRecentlyUsedCache } from 'knotkit/cache'

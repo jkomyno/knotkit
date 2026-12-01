@@ -18,6 +18,8 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
+<GuideRunner slug="modules/evolution">
+
 ```ts twoslash
 import { evolution, inversionMutation } from 'knotkit/evolution'
 import { splitmix32 } from 'knotkit/prng'
@@ -38,7 +40,7 @@ engine.run(20)
 engine.snapshot().best // { value, score }
 ```
 
-<GuideRunner slug="modules/evolution" />
+</GuideRunner>
 
 ```ts twoslash
 import { type EvolutionContext, inversionMutation, rankSelection } from 'knotkit/evolution'
