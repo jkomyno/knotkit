@@ -65,6 +65,20 @@ do {
 } while (nextTuple(choice, [widths.length, widths.length]))
 ```
 
+```ts twoslash
+import { combinationCursor } from 'knotkit/combinatorics'
+
+const lineup = combinationCursor(20, 10)
+
+let lineups = 0
+
+do {
+  lineups += lineup.current[0] === 0 ? 1 : 0
+} while (lineup.step())
+
+console.log(lineups) // 92378 of the 184756 lineups include player 0, counted in one array
+```
+
 ## What it solves
 
 <ModuleReference module="combinatorics" part="solves" />

@@ -1,6 +1,7 @@
 import {
   bellNumber,
   binomialCoefficient,
+  combinationCursor,
   combinations,
   factorial,
   logBellNumber,
@@ -43,6 +44,16 @@ function stepWork(start: readonly number[], step: (current: number[]) => boolean
   }
 
   return { mean: steps === 0 ? 0 : written / steps, worst }
+}
+
+function countSteps(cursor: { readonly step: () => boolean }): number {
+  let steps = 0
+
+  while (cursor.step()) {
+    steps += 1
+  }
+
+  return steps
 }
 
 function firstPast(x: readonly number[], count: (n: number) => bigint): number | undefined {
@@ -92,6 +103,7 @@ export const demo: Demo = {
         `20 items give ${factorial(20)} permutations, ${bellNumber(20)} partitions, or ${binomialCoefficient(20, 10)} subsets of size 10.`,
         'Use the exact BigInt functions for counts and the log functions when you only need their magnitude.',
         `nextCombination visits those ${binomialCoefficient(20, 10)} subsets in place, changing ${lastWork.mean.toFixed(2)} positions per step on average and at most ${lastWork.worst}.`,
+        `combinationCursor(20, 10) steps through the same ${countSteps(combinationCursor(20, 10)) + 1} subsets with its arguments checked once, not on every step.`,
         `nextPermutation visits all ${factorial(permuted[permuted.length - 1])} orderings of ${permuted[permuted.length - 1]} items, changing ${lastPermutationWork.mean.toFixed(2)} positions per step on average.`,
         `nextTuple counts through all ${2 ** last} binary tuples of ${last} digits, changing ${lastTupleWork.mean.toFixed(2)} positions per step on average.`,
         `combinations(4, 2) yields ${Array.from(combinations(4, 2), (pair) => `[${pair.join(', ')}]`).join(' ')}, each a fresh array.`,

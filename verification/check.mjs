@@ -60,6 +60,9 @@ const otherFactories = {
     'combinations',
     'nextPermutation',
     'nextTuple',
+    'combinationCursor',
+    'permutationCursor',
+    'tupleCursor',
   ],
   distance: [
     'jaccardOverlap',

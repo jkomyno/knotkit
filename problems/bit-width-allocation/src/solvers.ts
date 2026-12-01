@@ -1,3 +1,4 @@
+import { tupleCursor } from 'knotkit/combinatorics'
 import type { Allocation, AllocationProblem, BitCount } from './problem'
 
 /** Enumerate every width tuple. Return undefined if none fits, breaking loss ties by lower cost. */
@@ -5,11 +6,12 @@ export function exhaustiveAllocation(
   { layers, fixedBits }: AllocationProblem,
   budget: BitCount,
 ): Allocation | undefined {
-  const indices = layers.map(() => 0)
+  const cursor = tupleCursor(layers.map((choices) => choices.length))
+  const indices = cursor.current
 
   let best: Allocation | undefined
 
-  for (;;) {
+  do {
     let bits: number = fixedBits
     let loss = 0
 
@@ -23,20 +25,9 @@ export function exhaustiveAllocation(
     if (bits <= budget && (!best || loss < best.loss || (loss === best.loss && bits < best.bits))) {
       best = { bits, loss, widths: layers.map((choices, i) => choices[indices[i]].width) }
     }
+  } while (cursor.step())
 
-    let i = indices.length - 1
-
-    while (i >= 0 && indices[i] + 1 === layers[i].length) {
-      indices[i] = 0
-      i--
-    }
-
-    if (i < 0) {
-      return best
-    }
-
-    indices[i]++
-  }
+  return best
 }
 
 /** From the cheapest tuple, buy the feasible upgrade with the highest loss reduction per added bit. */
