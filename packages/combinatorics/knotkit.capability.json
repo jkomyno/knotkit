@@ -69,7 +69,7 @@
       "name": "nextCombination",
       "returns": "boolean",
       "summary": "Advance a combination of k from n item indices to its lexicographic successor in place, wrapping to the first combination and returning false after the last.",
-      "since": "0.1.0",
+      "since": "0.2.0",
       "complexity": {
         "compute": "O(k) per step, including the check of the indices, with no allocation"
       },
@@ -91,7 +91,7 @@
       "name": "combinations",
       "returns": "IterableIterator<number[], void, undefined>",
       "summary": "Lazily yield every combination of k from n item indices in lexicographic order, each as a fresh array.",
-      "since": "0.1.0",
+      "since": "0.2.0",
       "complexity": {
         "compute": "O(k) per combination, plus one k-element array"
       },
@@ -106,7 +106,7 @@
       "name": "nextPermutation",
       "returns": "boolean",
       "summary": "Rearrange numbers into their next lexicographic permutation in place, visiting each distinct arrangement of repeated values once, and wrap to ascending order after the last.",
-      "since": "0.1.0",
+      "since": "0.2.0",
       "complexity": {
         "compute": "O(n) per step, including the check of the values, with no allocation"
       },
@@ -121,7 +121,7 @@
       "name": "nextTuple",
       "returns": "boolean",
       "summary": "Advance a mixed-radix tuple, one digit per option list, to its lexicographic successor in place like an odometer, wrapping to all zeros and returning false after the last.",
-      "since": "0.1.0",
+      "since": "0.2.0",
       "complexity": {
         "compute": "O(m) per step for m digits, including the check of digits and radices, with no allocation"
       },
@@ -136,7 +136,7 @@
       "name": "combinationCursor",
       "returns": "CombinationCursor",
       "summary": "Start at the first combination of k from n item indices and step through every combination in lexicographic order in one owned array, with the arguments checked once.",
-      "since": "0.1.0",
+      "since": "0.2.0",
       "complexity": {
         "create": "O(k), one k-element array",
         "step": "O(k) worst case, 1.5 positions changed on average at n = 20, k = 10, no check and no allocation"
@@ -152,7 +152,7 @@
       "name": "permutationCursor",
       "returns": "PermutationCursor",
       "summary": "Start at a sorted copy of some numbers and step through every distinct arrangement in lexicographic order in one owned array, with the values checked once.",
-      "since": "0.1.0",
+      "since": "0.2.0",
       "complexity": {
         "create": "O(n log n) to sort the copy",
         "step": "O(n) worst case, no check and no allocation"
@@ -168,7 +168,7 @@
       "name": "tupleCursor",
       "returns": "TupleCursor",
       "summary": "Start at the all-zero tuple over a copy of the radices and step through the whole Cartesian product in lexicographic order in one owned array, with the radices checked once.",
-      "since": "0.1.0",
+      "since": "0.2.0",
       "complexity": {
         "create": "O(m), two m-element arrays",
         "step": "O(m) worst case, under two digits changed on average for radices of 2 or more, no check and no allocation"
