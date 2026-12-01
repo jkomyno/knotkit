@@ -1679,7 +1679,7 @@ nav.sidebar .sidebar-content {
   list-style: none;
 }
 
-.kx-router li {
+.kx-router li:not([hidden]) {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
