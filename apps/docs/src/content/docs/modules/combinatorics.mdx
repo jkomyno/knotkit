@@ -1,6 +1,6 @@
 ---
 title: knotkit/combinatorics
-description: "Counts permutations, combinations, cycles, and set partitions exactly or in log space, and steps through combinations and permutations in order"
+description: "Counts permutations, combinations, cycles, and set partitions exactly or in log space, and steps through combinations, permutations, and Cartesian products in order"
 sidebar:
   label: combinatorics
 ---
@@ -52,6 +52,17 @@ const route = [0, 1, 1, 2]
 do {
   console.log(route.join('')) // 0112, 0121, 0211, 1012, …, 2110: 12 distinct orderings, not 24
 } while (nextPermutation(route))
+```
+
+```ts twoslash
+import { nextTuple } from 'knotkit/combinatorics'
+
+const widths = [2, 4, 8]
+const choice = [0, 0]
+
+do {
+  console.log(choice.map((index) => widths[index]).join(' × ')) // 2 × 2, 2 × 4, 2 × 8, 4 × 2, …, 8 × 8
+} while (nextTuple(choice, [widths.length, widths.length]))
 ```
 
 ## What it solves

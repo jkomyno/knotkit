@@ -8,6 +8,7 @@ import {
   logFactorial,
   nextCombination,
   nextPermutation,
+  nextTuple,
 } from 'knotkit/combinatorics'
 import type { Demo } from '../../scripts/demos/types'
 
@@ -75,6 +76,15 @@ export const demo: Demo = {
       ),
     )
     const lastPermutationWork = permutationWork[permutationWork.length - 1]
+    const tupleWork = x.map((m) => {
+      const radices = Array.from({ length: m }, () => 2)
+
+      return stepWork(
+        radices.map(() => 0),
+        (digits) => nextTuple(digits, radices),
+      )
+    })
+    const lastTupleWork = tupleWork[tupleWork.length - 1]
     const crossing = (past: number | undefined): string => (past === undefined ? `over ${last}` : String(past))
 
     return {
@@ -83,6 +93,7 @@ export const demo: Demo = {
         'Use the exact BigInt functions for counts and the log functions when you only need their magnitude.',
         `nextCombination visits those ${binomialCoefficient(20, 10)} subsets in place, changing ${lastWork.mean.toFixed(2)} positions per step on average and at most ${lastWork.worst}.`,
         `nextPermutation visits all ${factorial(permuted[permuted.length - 1])} orderings of ${permuted[permuted.length - 1]} items, changing ${lastPermutationWork.mean.toFixed(2)} positions per step on average.`,
+        `nextTuple counts through all ${2 ** last} binary tuples of ${last} digits, changing ${lastTupleWork.mean.toFixed(2)} positions per step on average.`,
         `combinations(4, 2) yields ${Array.from(combinations(4, 2), (pair) => `[${pair.join(', ')}]`).join(' ')}, each a fresh array.`,
       ],
       figures: [
@@ -113,8 +124,8 @@ export const demo: Demo = {
           id: 'successor-work',
           plots: [
             {
-              title: `Each step changes under ${Math.ceil(Math.max(lastWork.mean, lastPermutationWork.mean))} positions on average, while the worst step rewrites them all`,
-              xLabel: 'Number of items (nextCombination chooses half of them)',
+              title: `Each step changes under ${Math.ceil(Math.max(lastWork.mean, lastPermutationWork.mean, lastTupleWork.mean))} positions on average, while the worst step rewrites them all`,
+              xLabel: 'Items, or binary digits for nextTuple (nextCombination chooses half of the items)',
               yLabel: 'Positions changed per step',
               xTicks: [2, 5, 10, 15, 20].map((value) => ({ value, label: String(value) })),
               series: [
@@ -127,6 +138,7 @@ export const demo: Demo = {
                 },
                 { label: 'nextCombination, mean', x, y: combinationWork.map(({ mean }) => mean) },
                 { label: 'nextPermutation, mean', x: permuted, y: permutationWork.map(({ mean }) => mean) },
+                { label: 'nextTuple, binary digits, mean', x, y: tupleWork.map(({ mean }) => mean) },
               ],
             },
           ],

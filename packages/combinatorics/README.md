@@ -5,7 +5,8 @@
 Count combinations, permutations by cycle count, and set partitions with exact `bigint` results. Use the logarithmic
 functions to work with counts beyond the floating-point range, including factorials and binomial coefficients whose
 inputs reach `Number.MAX_SAFE_INTEGER`. List the combinations themselves in lexicographic order, as fresh arrays or by
-stepping one array in place, and step through the orderings of a list, including one with repeated values.
+stepping one array in place, step through the orderings of a list, including one with repeated values, and step through
+every choice of one option per slot.
 
 ## Install
 
@@ -51,6 +52,17 @@ do {
 } while (nextPermutation(route))
 ```
 
+```ts
+import { nextTuple } from 'knotkit/combinatorics'
+
+const widths = [2, 4, 8]
+const choice = [0, 0]
+
+do {
+  console.log(choice.map((index) => widths[index]).join(' × ')) // 2 × 2, 2 × 4, 2 × 8, 4 × 2, …, 8 × 8
+} while (nextTuple(choice, [widths.length, widths.length]))
+```
+
 ### Demo
 
 Compare how quickly each counting function grows before choosing an exact or logarithmic result.
@@ -67,11 +79,11 @@ The figure evaluates the log-count functions on inputs from 2 to 20, and the exa
 passes one billion. Use the exact functions for integer counts and the log functions to compare search-space sizes
 without materializing large counts.
 
-![Positions changed per step. nextCombination, choosing half of 2 to 20 items, averages about 1.5 while its worst step rewrites all k positions; nextPermutation over 2 to 10 items levels off near 2.63.](./figures/successor-work.png)
+![Positions changed per step. nextCombination, choosing half of 2 to 20 items, averages about 1.5 while its worst step rewrites all k positions; nextPermutation over 2 to 10 items levels off near 2.63, and nextTuple over binary digits near 2.](./figures/successor-work.png)
 
-The second figure steps through every combination of half the items, and every ordering of up to 10 items, and counts
-the array positions each step changes. Most steps change only the last few positions, so the means stay under 3 even
-when a single step rewrites the whole array.
+The second figure steps through every combination of half the items, every ordering of up to 10 items, and every binary
+tuple of up to 20 digits, and counts the array positions each step changes. Most steps change only the last few
+positions, so the means stay under 3 even when a single step rewrites the whole array.
 
 ## Terms
 
@@ -84,6 +96,9 @@ when a single step rewrites the whole array.
   are interchangeable, so `[1, 1, 2]` has three arrangements, not six. After the last arrangement, in descending order,
   it sorts the values ascending and returns `false`. To permute other items, permute numeric ranks that give equal items
   the same rank; permuting their indices treats every item as distinct.
+- A tuple is m digits, where `digits[i]` picks one of `radices[i]` options. `nextTuple(digits, radices)` counts like an
+  odometer whose last digit turns fastest, so it visits the Cartesian product of the option lists in lexicographic
+  order. After the last tuple it rewrites every digit to 0 and returns `false`.
 - `combinations(n, k)` yields each combination as a new array the caller owns.
 - `nextCombination(indices, n)` rewrites a combination to its lexicographic successor. After the last combination it
   rewrites `indices` to the first one, `[0, 1, …, k − 1]`, and returns `false`.
@@ -103,6 +118,7 @@ when a single step rewrites the whole array.
 | `combinations(n, k)`                                                            | `IterableIterator<number[], void>` | Each combination of k from n items as a fresh index array    |
 | `nextCombination(indices, n)`                                                   | `boolean`                          | Steps `indices` in place; `false` after the last combination |
 | `nextPermutation(values)`                                                       | `boolean`                          | Steps `values` in place; `false` after the last arrangement  |
+| `nextTuple(digits, radices)`                                                    | `boolean`                          | Steps `digits` in place; `false` after the last tuple        |
 | `stirlingFirstKind(n, k)`                                                       | `bigint`                           | Permutations of n items with k cycles                        |
 | `stirlingFirstKindRow(n)`                                                       | `readonly bigint[]`                | Unsigned first-kind counts for k from 0 through n            |
 | `stirlingSecondKind(n, k)`                                                      | `bigint`                           | Partitions of n items into k non-empty blocks                |
@@ -122,12 +138,13 @@ the exact functions and the Stirling and Bell logarithms. A request with k > n w
 [`knotkit/errors`](https://www.npmjs.com/package/knotkit). Its `moduleName` is `'knotkit/combinatorics'` and its codes
 appear in `COMBINATORICS_INVALID_INPUT_ERROR_CODES` and `COMBINATORICS_ERROR_CODES`.
 
-| Code                  | When it is thrown                                                                                         |
-| --------------------- | --------------------------------------------------------------------------------------------------------- |
-| `INVALID_COUNT`       | n or k is negative, fractional, or outside the safe integer range                                         |
-| `COUNT_TOO_LARGE`     | n exceeds `COMBINATORICS_MAX_COUNT` for a bounded function, or `combinations` gets a k ≤ n above 2^32 − 1 |
-| `INVALID_COMBINATION` | `indices` is longer than n, or is not strictly increasing integers from 0 to n − 1                        |
-| `INVALID_PERMUTATION` | a value passed to `nextPermutation` is NaN or not a number                                                |
+| Code                  | When it is thrown                                                                                                |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `INVALID_COUNT`       | n or k is negative, fractional, or outside the safe integer range                                                |
+| `COUNT_TOO_LARGE`     | n exceeds `COMBINATORICS_MAX_COUNT` for a bounded function, or `combinations` gets a k ≤ n above 2^32 − 1        |
+| `INVALID_COMBINATION` | `indices` is longer than n, or is not strictly increasing integers from 0 to n − 1                               |
+| `INVALID_PERMUTATION` | a value passed to `nextPermutation` is NaN or not a number                                                       |
+| `INVALID_TUPLE`       | `digits` and `radices` differ in length, a radix is not a positive safe integer, or a digit is outside its radix |
 
 ## Performance
 
@@ -142,8 +159,12 @@ and the suffix after it. Visiting all C(n, k) combinations allocates nothing. `c
 array. On an Apple M1 Pro with Bun 1.4.4, visiting all 184,756 combinations of 10 from 20 items took a median 1.84 ms
 with `nextCombination`, about 10 ns per step, and 4.50 ms with `combinations`. `nextPermutation` also checks every
 value, then writes the pivot and the suffix it reverses; visiting all 362,880 orderings of 9 items took a median 2.73
-ms, about 7.5 ns per step. Use `combinations` when the loop keeps or passes on each combination, and `nextCombination`
-when it reads each one and moves on.
+ms, about 7.5 ns per step. `nextTuple` took 3.48 ms for all 262,144 tuples of nine radix-4 digits, about 13 ns per step,
+including the check of the nine digits and radices.
+
+Each step checks its whole array, so a solver loop that already does O(m) work per tuple pays for a second O(m) pass on
+every step. The exhaustive bit-width allocation search keeps its own odometer for that reason. Use `combinations` when
+the loop keeps or passes on each combination, and `nextCombination` when it reads each one and moves on.
 
 At `COMBINATORICS_MAX_COUNT = 2048`, median full-row times on an Apple M1 Pro with Bun 1.4.4 were 680 ms for the first
 kind and 585 ms for the second, over seven measured runs per kind.
@@ -192,6 +213,9 @@ and `<` treats equal values as one, which is what skips duplicate arrangements.
 [1, 4, 5, 3, 2]   swap 3 with 4, the rightmost suffix value above it
 [1, 4, 2, 3, 5]   reverse the suffix
 ```
+
+`nextTuple` adds one to the last digit and carries: a digit that reaches its radix resets to 0 and the digit before it
+is incremented. A binary tuple therefore counts in binary, changing two digits per step on average.
 
 For Stirling and Bell logarithms, retaining the top 53 bits of a large count and adding the shift times ln 2 keeps the
 result finite. `logFactorial` uses exact factorials through 170 and a Stirling expansion above that. For large binomial
