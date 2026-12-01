@@ -349,6 +349,26 @@ async function checkAgentPlacement(page: Page): Promise<void> {
   }
 }
 
+async function checkTaskFilter(page: Page): Promise<void> {
+  await page.goto(new URL('/choosing/', server.url).href)
+  const filter = page.getByRole('searchbox', { name: 'Filter tasks' })
+  const rows = page.locator('[data-filter-item]:visible')
+  const empty = page.getByText('Nothing matches.', { exact: false })
+  const total = await rows.count()
+
+  await filter.fill('top k')
+  assert.deepEqual(await rows.getByRole('link').allTextContents(), ['heap'])
+  assert.equal(await empty.isVisible(), false)
+
+  await filter.fill('no-such-knotkit-task')
+  assert.equal(await rows.count(), 0)
+  await empty.waitFor()
+
+  await filter.clear()
+  assert.equal(await rows.count(), total)
+  assert.equal(await empty.isVisible(), false)
+}
+
 async function checkDocsSearch(page: Page): Promise<void> {
   await page.goto(new URL('/modules/heap/', server.url).href)
   await page.getByRole('button', { name: /Search \(/ }).click()
@@ -404,6 +424,7 @@ try {
       checkBenchmarkLinks,
       checkLegacyBenchmarkLink,
       checkAgentPlacement,
+      checkTaskFilter,
     ]) {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 900 },
