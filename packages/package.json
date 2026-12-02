@@ -345,7 +345,7 @@
     "test:runtime:browser": "bun test --conditions=@knotkit/source scalar-sketch/__tests__/runtime/browser-smoke.test.ts",
     "test:runtime:webview:built": "bun run build && KNOTKIT_WEBVIEW_BUILD=1 bun test scalar-sketch/__tests__/runtime/webview.test.ts scalar-sketch/__tests__/runtime/browser-smoke.test.ts",
     "test:runtime:capture": "bun --conditions=@knotkit/source scalar-sketch/__tests__/runtime/capture.ts",
-    "test:fixtures:capture": "bun --conditions=@knotkit/source scalar-sketch/__tests__/fixtures/capture.ts",
+    "test:fixtures:capture": "bun --conditions=@knotkit/source scalar-sketch/__tests__/fixtures/capture.ts && oxfmt scalar-sketch/__tests__/fixtures/sketch-vectors.json",
     "bench": "bun test --conditions=@knotkit/source ./*/__tests__/bench/*.bench.ts",
     "evaluate": "bun run build && bun run evaluate:bun && bun run evaluate:webview && bun run evaluate:report",
     "evaluate:bun": "bun --conditions=@knotkit/source scalar-sketch/evaluation/bun.ts",
