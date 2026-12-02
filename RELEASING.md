@@ -17,24 +17,27 @@ Add a changeset only for a consumer-visible change, and only once `knotkit` is p
 
 ## Ongoing release path
 
-Once the bootstrap below is complete, the **Release** workflow in `.github/workflows/release.yaml` does the rest:
+The **Release** workflow in `.github/workflows/release.yaml` opens or updates version pull requests on pushes to `main`.
+Enable **Allow GitHub Actions to create and approve pull requests** in
+[Settings → Actions → General](https://github.com/jkomyno/knotkit/settings/actions). A maintainer can start CI on a
+version pull request by selecting **Approve workflows to run**.
 
-- Pushing changesets to `main` opens or updates a version pull request with the version bump and the changelog. The same
-  step, `bun run version-packages`, rebuilds the package, regenerates `packages/capabilities.json`, which records the
-  version, and restamps the producer version in the two scalar-sketch fixtures that pin serialized bytes. The restamp of
-  `sketch-vectors.json` refuses to write if any vector decodes to a different state, so only the version changes.
+- A version pull request contains the version bump and the changelog. The same step, `bun run version-packages`,
+  rebuilds the package, regenerates `packages/capabilities.json`, which records the version, and restamps the producer
+  version in the two scalar-sketch fixtures that pin serialized bytes. The restamp of `sketch-vectors.json` refuses to
+  write if any vector decodes to a different state, so only the version changes.
 - A factory added since the last release carries the next version in its record's `since`. Set it in the version pull
   request, after the bump: `check:capabilities` rejects a `since` above the manifest version.
-- Merging that pull request runs the complete repository checks, validates the packed tarball, and lets Changesets
-  publish through [npm trusted publishing](https://docs.npmjs.com/trusted-publishers). No long-lived npm token is
-  involved.
+- When the Actions repository variable `NPM_PUBLISH_ENABLED` is set to `true`, Changesets can publish after the version
+  pull request merges. The release command runs the complete repository checks and validates the packed tarball before
+  publishing through [npm trusted publishing](https://docs.npmjs.com/trusted-publishers).
 
 Pull requests publish an installable preview of `knotkit` through [pkg.pr.new](https://pkg.pr.new).
 
 ## One-time bootstrap
 
-npm configures a trusted publisher only for a package that already exists, so the first publication is manual. The
-Release workflow stays disabled until these steps are complete.
+npm configures a trusted publisher only for a package that already exists, so the first publication is manual. Enable
+automated publishing after completing these steps.
 
 1. Make the repository public. npm generates provenance only for a public source repository.
 2. From a clean `main` checkout, authenticate with `npm login`.
@@ -47,7 +50,7 @@ Release workflow stays disabled until these steps are complete.
    ```
 
 6. Run `npm logout`. Local registry authentication is not part of the ongoing release path.
-7. Remove only the disabled job guard from the Release workflow.
+7. Set the Actions repository variable `NPM_PUBLISH_ENABLED` to `true`.
 
 Create the `knotkit` organization on npm as well, without publishing to it, so that nobody else can publish under the
 `@knotkit` scope.
