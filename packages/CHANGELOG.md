@@ -1,5 +1,12 @@
 # knotkit
 
+## 0.3.0
+
+### Minor Changes
+
+- 5696312: `knotkit/heap` adds `delete(value)` to all indexed priority queues. Cancel a queued value by identity and
+  receive `true` if it was removed or `false` if it was absent. The value can be queued again after deletion.
+
 ## 0.2.0
 
 ### Minor Changes
