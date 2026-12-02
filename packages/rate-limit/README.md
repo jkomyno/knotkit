@@ -84,9 +84,12 @@ Run `bun run demo:rate-limit` from the repository root to change the capacity, o
 ![On the boundary-burst schedule at a capacity of 8, the fixed window holds 16 weight units in one trailing window while the other three hold 8, and a denial reports a 999 ms wait for the log against 1000 ms for the fixed window.](./figures/admission-bounds.png)
 
 One row per kind. The left panel is the most weight that kind was admitted in a single trailing window, so the log's row
-is the capacity itself and the fixed window's is twice it. The right panel is the wait a denial reports, which is the
-number a server puts in `Retry-After`. The schedule is the one the property suite replays, so the demo and the proof
-look at the same traffic. [Choose an implementation](#choose-an-implementation)
+is the capacity itself and the fixed window's is twice it. The right panel shows the wait a denial reports, in
+milliseconds. For an HTTP `Retry-After` delay, use `String(Math.ceil(decision.retryAfter / 1000))` after narrowing the
+decision to `denied`. A 999 ms wait produces the header value `"1"`.
+[RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3)
+
+The property suite replays the same arrival schedule. [Choose an implementation](#choose-an-implementation)
 
 ## Choose an implementation
 
