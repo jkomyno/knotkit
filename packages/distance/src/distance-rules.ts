@@ -1,6 +1,9 @@
 import { cosineDistance, cosineSimilarity } from './cosine'
+import { indel } from './indel'
 import { jaccardDistance, jaccardSimilarity } from './jaccard'
+import { jaroWinklerSimilarity } from './jaro-winkler'
 import { kullbackLeiblerDivergence } from './kullback-leibler'
+import { damerauLevenshtein, hamming, levenshtein } from './string-distance'
 import { totalVariationDistance } from './total-variation'
 import type { NumericVector } from './vector'
 import { euclideanDistance, manhattanDistance, meanSquaredError, squaredEuclideanDistance } from './vector-distance'
@@ -16,6 +19,11 @@ const distanceKinds = [
   'total-variation-distance',
   'jaccard-similarity',
   'jaccard-distance',
+  'levenshtein',
+  'damerau-levenshtein',
+  'hamming',
+  'indel',
+  'jaro-winkler-similarity',
 ] as const
 
 export const DISTANCE_KINDS: typeof distanceKinds = Object.freeze(distanceKinds)
@@ -23,11 +31,13 @@ export const DISTANCE_KINDS: typeof distanceKinds = Object.freeze(distanceKinds)
 export type DistanceKind = (typeof DISTANCE_KINDS)[number]
 type SetKind = 'jaccard-similarity' | 'jaccard-distance'
 type ProbabilityKind = 'kullback-leibler-divergence' | 'total-variation-distance'
-type VectorKind = Exclude<DistanceKind, SetKind | ProbabilityKind>
+type StringKind = 'levenshtein' | 'damerau-levenshtein' | 'hamming' | 'indel' | 'jaro-winkler-similarity'
+type VectorKind = Exclude<DistanceKind, SetKind | ProbabilityKind | StringKind>
 
-export type DistanceInputDomain = 'numeric-vector' | 'probability-vector' | 'set'
+export type DistanceInputDomain = 'numeric-vector' | 'probability-vector' | 'set' | 'string'
 type VectorComparison = (first: NumericVector, second: NumericVector) => number
 type SetComparison = (first: ReadonlySet<unknown>, second: ReadonlySet<unknown>) => number
+type StringComparison = (first: string, second: string) => number
 
 interface Rule<Domain extends DistanceInputDomain, Compare> {
   readonly inputDomain: Domain
@@ -41,7 +51,8 @@ interface Rule<Domain extends DistanceInputDomain, Compare> {
 
 type DistanceRules = Readonly<Record<VectorKind, Rule<'numeric-vector', VectorComparison>>> &
   Readonly<Record<ProbabilityKind, Rule<'probability-vector', VectorComparison>>> &
-  Readonly<Record<SetKind, Rule<'set', SetComparison>>>
+  Readonly<Record<SetKind, Rule<'set', SetComparison>>> &
+  Readonly<Record<StringKind, Rule<'string', StringComparison>>>
 
 function rule<Domain extends DistanceInputDomain, Compare>(
   inputDomain: Domain,
@@ -87,6 +98,19 @@ export const DISTANCE_RULES: DistanceRules = Object.freeze({
   }),
   'jaccard-similarity': rule('set', jaccardSimilarity, { better: 'higher', symmetric: true, triangleInequality: null }),
   'jaccard-distance': rule('set', jaccardDistance, { better: 'lower', symmetric: true, triangleInequality: true }),
+  levenshtein: rule('string', levenshtein, { better: 'lower', symmetric: true, triangleInequality: true }),
+  'damerau-levenshtein': rule('string', damerauLevenshtein, {
+    better: 'lower',
+    symmetric: true,
+    triangleInequality: true,
+  }),
+  hamming: rule('string', hamming, { better: 'lower', symmetric: true, triangleInequality: true }),
+  indel: rule('string', indel, { better: 'lower', symmetric: true, triangleInequality: true }),
+  'jaro-winkler-similarity': rule('string', jaroWinklerSimilarity, {
+    better: 'higher',
+    symmetric: true,
+    triangleInequality: null,
+  }),
 })
 
 export type DistanceRule = DistanceRules[DistanceKind]

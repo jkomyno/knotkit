@@ -180,9 +180,9 @@ a package that ships because a table had a gap is a package somebody has to keep
 - **A cache-friendlier children layout** (sorted parallel arrays, or a double-array). Prototypes of both ran slower than
   `Map` children on the benchmark corpora, because string hashing in V8 is fast and fan-out is modest; the win, if any,
   is in memory density. Trigger: a memory-bound deployment where node count, not walk speed, is the limit.
-- **Fuzzy or bounded-edit-distance matching.** A character-level concern, orthogonal to segment keys, and available in
-  dedicated search packages. Trigger: a caller needing typo-tolerant slug resolution, which would justify its own
-  package rather than a `kind` here.
+- **Fuzzy lookup across indexed keys.** To check a single candidate against an edit limit, use
+  [`boundedLevenshtein`](packages/distance/README.md#api). Trigger: a caller needs typo-tolerant slug resolution across
+  many keys.
 
 ### `knotkit/combinatorics`
 

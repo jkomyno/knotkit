@@ -7,6 +7,31 @@ preconditions. The separate CI step installs Dafny. Local `bun run verify` runs 
 `bun run check:proofs` runs the symbolic proofs. The standard arithmetic and finite-set lemmas ship with that
 distribution.
 
+## String distances
+
+`bun run check:structures distance` checks 463 histories over 21 strings, including empty strings, repeated symbols,
+astral code points, and a swap that spans an inserted symbol. The replay calls all four public comparisons. Its bounded
+Damerau–Levenshtein oracle enumerates edits through budget three. The TLA+ model checks its cutoff against those results
+and computes Indel, the Jaro–Winkler ratio, and two weighted alignments independently.
+[Model](../models/StringDistances.tla) · [Replay](../string-distances.mjs)
+
+[StringDistances.dfy](StringDistances.dfy) checks the following facts symbolically.
+
+- **Bounded Damerau–Levenshtein.** A prefix length difference is a lower bound on the edit cost. Adding the remaining
+  length difference gives the two diagonal bounds. Packed predecessor indices agree with the matrix coordinates. An
+  earlier target position more than one column before the active band cannot contribute a swap within the budget. The
+  implementation still checks the immediately preceding position, which can supply a one-edit diagonal swap.
+- **Indel.** Every insertion and deletion script costs the sum of its two sequence lengths minus twice the number of
+  kept positions. Kept positions form a common subsequence. The multiword subtraction lemma bounds each resulting word
+  and its borrow. The bounded replay checks distances against a recursive longest common subsequence.
+- **Jaro–Winkler.** Given valid match, mismatch, and prefix counts, the exact-rational Jaro score and prefix-adjusted
+  score are in [0, 1]. The prefix boost only increases the score.
+- **Weighted Levenshtein.** Transposing the alignment preserves the exact score when insertion and deletion exchange
+  costs and each substitution keeps its original source-to-target order.
+
+The bounded replays and unit tests call the TypeScript implementation, including the band edge, multiword Indel, and
+Jaro–Winkler occurrence lists.
+
 ## Deque
 
 `Deque.FromEmpty` proves an upper bound of **11m slot operations** for any sequence of m successful pushes and pops on
