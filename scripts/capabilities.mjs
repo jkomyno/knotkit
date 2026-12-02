@@ -78,6 +78,7 @@ const EXPECTED_LAYER = {
   'knotkit/scalar-sketch': 'structure',
   'knotkit/sampling': 'policy',
   'knotkit/evolution': 'policy',
+  'knotkit/fixpoint': 'policy',
   'knotkit/combinatorics': 'substrate',
   'knotkit/key-encoding': 'substrate',
   'knotkit/distance': 'policy',

@@ -1057,3 +1057,16 @@ When a package needs a name the tree has not used:
 
 A name that is settled locally and generalized later is the failure mode this document exists to prevent: by the time
 the second package needs the word, the first package's spelling is already in someone's published tarball.
+
+## Fixpoint vocabulary
+
+| Name       | Meaning                                                                             |
+| ---------- | ----------------------------------------------------------------------------------- |
+| fact       | A value in the caller's ordered domain.                                             |
+| equation   | A fact ID, its declared dependencies, and the evaluator that computes it.           |
+| root       | A fact requested by the caller. The solve also reaches its transitive dependencies. |
+| bottom     | The least fact in the domain and the initial value for every reached equation.      |
+| worklist   | Pending equations in evaluation order.                                              |
+| evaluation | One completed call to an equation evaluator, whether or not it changes a fact.      |
+
+The module is `knotkit/fixpoint`. Use _least fixed point_ in prose and `solveLeastFixpoint` for the operation.
