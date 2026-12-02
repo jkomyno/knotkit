@@ -31,8 +31,8 @@ Use another option for these cases.
 Bounds an in-memory key-value store by entry count or total weight, with least-recently-used, SIEVE, S3-FIFO, or
 caller-supplied eviction and optional expiry
 
-- keep the results of repeated lookups in memory without letting them grow past a fixed size
-- bound a store by total byte size or cost instead of by number of entries
+- keep repeated lookup results in memory under a fixed entry count, byte size, or other total cost
+- share one asynchronous load across simultaneous requests for the same key and cache the result
 - let stored results expire after a fixed time while the clock stays under test control
 - find out which entries were pushed out to make room, so they can be flushed or logged
 - switch the eviction policy for a given traffic shape without changing any call site
@@ -41,8 +41,7 @@ caller-supplied eviction and optional expiry
 
 Use another option for these cases.
 
-- deduplicate concurrent asynchronous lookups, or compute a missing value on demand → a Map<K, Promise<V>> next to a
-  Cache, because the cache is synchronous and stores no promises for you
+- limit how many different keys can load at the same time → a concurrency limiter around the loader passed to asyncCache
 - a map that must never drop an entry → Map
 - store artifacts by the hash of their content and prove what a key returns → knotkit/cas
 - give different entries different lifetimes inside one cache → one cache per lifetime, each built with its own

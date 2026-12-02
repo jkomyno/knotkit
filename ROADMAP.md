@@ -126,9 +126,7 @@ a package that ships because a table had a gap is a package somebody has to keep
 
 ### `knotkit/cache`
 
-- **Asynchronous lookup** (`getOrCompute`, shared in-flight lookups, failure-dependent expiry). It is asynchronous and
-  belongs one layer above a synchronous `Cache`. Trigger: a caller that wraps `Cache` in a `Map<K, Promise<V>>` to
-  deduplicate lookups.
+- **Caching asynchronous failures.** Start when a caller needs to cache a failed load for a cooldown before retrying.
 - **TinyLFU or LFU admission.** Would reuse `knotkit/scalar-sketch` Count-Min. Trigger: a workload where `s3-fifo`
   measurably misses more than a frequency-admitted policy.
 - **Per-entry expiry.** Source-compatible later as an optional third `set` argument. Trigger: a caller whose entries
