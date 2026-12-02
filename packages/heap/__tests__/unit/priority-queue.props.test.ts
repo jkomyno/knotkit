@@ -217,6 +217,16 @@ const popCommand = (effective: Order<number>): fc.Command<Model, Real> => ({
   toString: () => 'popEntry()',
 })
 
+const deleteCommand = (value: string): fc.Command<Model, Real> => ({
+  check: () => true,
+  run: (model, real) => {
+    invariant(real.delete(value) === model.delete(value), `delete(${value}) disagrees with the model`)
+    invariant(!real.has(value), `delete(${value}) left the value resident`)
+    syncSizes(real, model, `delete(${value})`)
+  },
+  toString: () => `delete(${value})`,
+})
+
 const popOnEmptyCommand = (): fc.Command<Model, Real> => ({
   check: (model) => model.size === 0,
   run: (model, real) => {
@@ -310,6 +320,7 @@ function pqCommandsArb(effective: Order<number>) {
       fc.tuple(keyArb, valueArb).map(([key, value]) => pushCommand(key, value)),
       fc.tuple(keyArb, valueArb).map(([key, value]) => pushExistingCommand(key, value)),
       fc.constant(popCommand(effective)),
+      valueArb.map((value) => deleteCommand(value)),
       fc.constant(popOnEmptyCommand()),
       fc.constant(peekEntryCommand(effective)),
       fc.tuple(keyArb, valueArb).map(([key, value]) => updateKeyCommand(key, value)),

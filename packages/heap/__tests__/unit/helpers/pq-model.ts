@@ -10,6 +10,7 @@ export interface ReferencePriorityQueue<K, V> {
   has(value: V): boolean
   peekEntry(): ReferenceEntry<K, V>
   removeExact(value: V): ReferenceEntry<K, V>
+  delete(value: V): boolean
   push(key: K, value: V): void
   updateKey(key: K, value: V): void
   keyOf(value: V): K
@@ -55,6 +56,10 @@ export function referencePriorityQueue<K, V>(order: Order<K>): ReferencePriority
       entryByValue.delete(value)
 
       return entry
+    },
+
+    delete(value: V): boolean {
+      return entryByValue.delete(value)
     },
 
     push(key: K, value: V): void {

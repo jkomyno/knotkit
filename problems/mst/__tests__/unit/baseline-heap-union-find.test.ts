@@ -2,6 +2,19 @@ import { describe, expect, it } from 'bun:test'
 import { baselineHeap, baselineUnionFind, weightOrder } from 'src'
 
 describe('baselineHeap', () => {
+  it('deletes a queued vertex and lets it be reinserted', () => {
+    const queue = baselineHeap(weightOrder, [
+      [0, 0],
+      [1, 1],
+      [2, 2],
+    ])
+
+    expect(queue.delete(1)).toBe(true)
+    expect(queue.delete(1)).toBe(false)
+    queue.push(3, 1)
+    expect(Array.from({ length: queue.size }, () => queue.pop())).toEqual([0, 2, 1])
+  })
+
   it('handles both directions of key updates and reusable vertex IDs', () => {
     const queue = baselineHeap(weightOrder, [
       [2, 10],

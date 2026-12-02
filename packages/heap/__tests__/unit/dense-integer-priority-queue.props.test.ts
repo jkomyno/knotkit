@@ -6,7 +6,11 @@ import { DENSE_INTEGER_PRIORITY_QUEUE_KINDS, __DENSE_INTEGER_PRIORITY_QUEUE_LAYO
 import { referencePriorityQueue } from './helpers/pq-model'
 
 const actions = fc.array(
-  fc.tuple(fc.constantFrom('push', 'lower', 'raise', 'pop', 'clear'), fc.integer({ min: -1, max: 8 }), fc.integer()),
+  fc.tuple(
+    fc.constantFrom('push', 'lower', 'raise', 'pop', 'delete', 'clear'),
+    fc.integer({ min: -1, max: 8 }),
+    fc.integer(),
+  ),
   { maxLength: 100 },
 )
 
@@ -39,6 +43,8 @@ describe.each(layoutRows(DENSE_INTEGER_PRIORITY_QUEUE_KINDS, __DENSE_INTEGER_PRI
               } else {
                 assert.throws(() => queue.updateKey(key, value), { code: 'VALUE_NOT_FOUND' })
               }
+            } else if (action === 'delete') {
+              assert.equal(queue.delete(value), model.delete(value))
             } else if (action === 'clear') {
               queue.clear()
               model.drain()
@@ -67,6 +73,16 @@ describe.each(layoutRows(DENSE_INTEGER_PRIORITY_QUEUE_KINDS, __DENSE_INTEGER_PRI
           }
         }),
       )
+    })
+
+    it('keeps drain order after deleting a dense value from another branch', () => {
+      const entries = [0, 5, 1, 9, 8, 4, 2].map((key, value) => [key, value] as const)
+      const queue = create(entries.length, numberOrder, entries)
+
+      expect(queue.delete(0.5)).toBe(false)
+      expect(queue.delete(3)).toBe(true)
+      expect(queue.delete(3)).toBe(false)
+      expect(Array.from({ length: queue.size }, () => queue.pop())).toEqual([0, 2, 6, 5, 1, 4])
     })
 
     it('heapifies supplied entries under the numeric total order', () => {

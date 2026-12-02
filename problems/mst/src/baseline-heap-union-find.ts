@@ -74,19 +74,29 @@ export const baselineHeap: PriorityQueueFactory = (compare, entries) => {
     return heap[0]
   }
 
-  function popEntry(): readonly [number, number] {
-    const first = root()
+  function removeAt(slot: number): readonly [number, number] {
+    const removed = heap[slot]
     const last = heap.pop()!
 
-    positions.delete(first[1])
+    positions.delete(removed[1])
 
-    if (heap.length > 0) {
-      heap[0] = last
-      positions.set(last[1], 0)
-      siftDown(0)
+    if (slot < heap.length) {
+      heap[slot] = last
+      positions.set(last[1], slot)
+
+      if (slot > 0 && compare(last[0], removed[0]) < 0) {
+        siftUp(slot)
+      } else {
+        siftDown(slot)
+      }
     }
 
-    return first
+    return removed
+  }
+
+  function popEntry(): readonly [number, number] {
+    root()
+    return removeAt(0)
   }
 
   for (const [key, vertex] of entries ?? []) {
@@ -118,6 +128,16 @@ export const baselineHeap: PriorityQueueFactory = (compare, entries) => {
     },
     push: (key, vertex) => {
       siftUp(append(key, vertex))
+    },
+    delete: (vertex) => {
+      const slot = positions.get(vertex)
+
+      if (slot === undefined) {
+        return false
+      }
+
+      removeAt(slot)
+      return true
     },
     updateKey: (key, vertex) => {
       const slot = slotOf(vertex)
