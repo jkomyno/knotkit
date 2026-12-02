@@ -3,7 +3,6 @@ import { availableParallelism } from 'node:os'
 import path from 'node:path'
 
 import starlight from '@astrojs/starlight'
-import type { StarlightPlugin } from '@astrojs/starlight/types'
 import zbsearch from '@zbsearch/plugin-starlight'
 import { defineConfig, fontProviders } from 'astro/config'
 import starlightLlmsTxt from 'starlight-llms-txt'
@@ -28,35 +27,6 @@ function readGenerated<T>(relativePath: string, fallback: T): T {
     return JSON.parse(readFileSync(path.resolve(process.cwd(), relativePath), 'utf8')) as T
   } catch {
     return fallback
-  }
-}
-
-/**
- * The ZBSearch plugin logs on every run that it disabled Pagefind, a search
- * engine this site never shipped, and has no option to stay quiet.
- */
-function withoutPagefindNotice(plugin: StarlightPlugin): StarlightPlugin {
-  const setup = plugin.hooks['config:setup']
-
-  return {
-    ...plugin,
-    hooks: {
-      ...plugin.hooks,
-      'config:setup': (options) =>
-        setup?.({
-          ...options,
-          logger: new Proxy(options.logger, {
-            get: (logger, key, receiver) =>
-              key === 'info'
-                ? (message: string) => {
-                    if (!message.includes('Pagefind')) {
-                      logger.info(message)
-                    }
-                  }
-                : Reflect.get(logger, key, receiver),
-          }),
-        }),
-    },
   }
 }
 
@@ -146,7 +116,7 @@ export default defineConfig({
         SocialIcons: './src/components/overrides/SocialIcons.astro',
       },
       plugins: [
-        withoutPagefindNotice(zbsearch()),
+        zbsearch(),
         starlightLlmsTxt({
           projectName: 'Knotkit',
           rawContent: ['reference/**'],
