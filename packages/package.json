@@ -138,6 +138,12 @@
       "import": "./build/evolution/index.mjs",
       "default": "./build/evolution/index.mjs"
     },
+    "./fixpoint": {
+      "@knotkit/source": "./fixpoint/src/index.ts",
+      "types": "./build/fixpoint/index.d.mts",
+      "import": "./build/fixpoint/index.mjs",
+      "default": "./build/fixpoint/index.mjs"
+    },
     "./frequency-table": {
       "@knotkit/source": "./frequency-table/src/index.ts",
       "types": "./build/frequency-table/index.d.mts",

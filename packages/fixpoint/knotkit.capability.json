@@ -1,0 +1,73 @@
+{
+  "module": "knotkit/fixpoint",
+  "layer": "policy",
+  "oneLiner": "Solves the least fixed point of monotone equations with declared dependencies, including cycles, within an evaluation budget",
+  "solves": [
+    "find which recursive schema definitions accept null through positive reference, union, and intersection rules",
+    "propagate dataflow facts through a control-flow graph until every reachable equation stabilizes",
+    "compute liveness or reachability across mutually dependent facts with a deterministic worklist",
+    "bound equation evaluation and distinguish budget exhaustion from convergence"
+  ],
+  "notFor": [
+    {
+      "need": "find an execution order for an acyclic dependency graph",
+      "use": "knotkit/graph"
+    },
+    {
+      "need": "represent term equalities and extract an equivalent expression",
+      "use": "knotkit/e-graph"
+    },
+    {
+      "need": "run effectful batch or streaming pipelines",
+      "use": "a pipeline runner such as Apache Beam"
+    }
+  ],
+  "factories": [
+    {
+      "name": "solveLeastFixpoint",
+      "returns": "FixpointResult<Id, Fact>",
+      "summary": "Starts at the least fact and revisits an equation when one of its declared inputs changes.",
+      "since": "0.3.0",
+      "complexity": {
+        "prepare": "O(n + r + e) expected time for n definitions, r root IDs, and e reachable dependency entries",
+        "solve": "O(q + d) expected scheduling time plus callbacks for q evaluations and d dependent visits",
+        "space": "O(n + e) internal space, excluding caller facts and retained traces"
+      },
+      "mutates": false,
+      "throws": [
+        "INVALID_EVALUATION_BUDGET",
+        "DUPLICATE_EQUATION",
+        "UNKNOWN_ROOT",
+        "UNKNOWN_DEPENDENCY",
+        "UNDECLARED_DEPENDENCY",
+        "NON_ASCENDING_FACT"
+      ],
+      "example": {
+        "file": "__tests__/examples/solveLeastFixpoint.ts",
+        "expected": { "status": "converged", "acceptsNull": true }
+      }
+    }
+  ],
+  "kinds": [],
+  "injects": [
+    { "what": "fact order", "as": "(left: Fact, right: Fact) => boolean", "from": "the caller" },
+    { "what": "equation evaluation", "as": "Equation<Id, Fact>['evaluate']", "from": "the caller" }
+  ],
+  "serialization": null,
+  "errors": {
+    "classes": ["FixpointInvalidInputError"],
+    "codes": [
+      "INVALID_EVALUATION_BUDGET",
+      "DUPLICATE_EQUATION",
+      "UNKNOWN_ROOT",
+      "UNKNOWN_DEPENDENCY",
+      "UNDECLARED_DEPENDENCY",
+      "NON_ASCENDING_FACT"
+    ]
+  },
+  "evidence": {
+    "bench": "packages/fixpoint/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.3.0"
+}

@@ -8,6 +8,7 @@ import { budgetAllocation } from './budget-allocation.mjs'
 import { policies } from './cache.mjs'
 import { dijkstraTargets } from './dijkstra.mjs'
 import { eGraphClosure } from './e-graph.mjs'
+import { leastFixpoint } from './least-fixpoint.mjs'
 import { intervalIndex } from './interval-index.mjs'
 import { keyEncoding } from './key-encoding.mjs'
 import { liveVariables } from './live-variables.mjs'
@@ -37,6 +38,7 @@ const plans = [
   ...intervalIndex,
   ...staticFilter,
   eGraphClosure,
+  leastFixpoint,
   ...sortedMerge,
   stringDistances,
 ]

@@ -162,6 +162,8 @@ performance evidence, and how the structure works.
   equivalent expression
 - [`knotkit/evolution`](./packages/evolution): Runs deterministic population evolution with index-based parent selection
   and immutable permutation operators
+- [`knotkit/fixpoint`](./packages/fixpoint): Solves the least fixed point of monotone equations with declared
+  dependencies, including cycles, within an evaluation budget
 - [`knotkit/graph`](./packages/graph): Provides breadth-first search, Dijkstra, topological order, and connected
   components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix
 

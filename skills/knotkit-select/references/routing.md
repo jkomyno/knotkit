@@ -217,6 +217,22 @@ Use another option for these cases.
   act on permutations
 - order the population by score → Array.prototype.sort over `snapshot().population`
 
+## `knotkit/fixpoint`
+
+Solves the least fixed point of monotone equations with declared dependencies, including cycles, within an evaluation
+budget
+
+- find which recursive schema definitions accept null through positive reference, union, and intersection rules
+- propagate dataflow facts through a control-flow graph until every reachable equation stabilizes
+- compute liveness or reachability across mutually dependent facts with a deterministic worklist
+- bound equation evaluation and distinguish budget exhaustion from convergence
+
+Use another option for these cases.
+
+- find an execution order for an acyclic dependency graph → knotkit/graph
+- represent term equalities and extract an equivalent expression → knotkit/e-graph
+- run effectful batch or streaming pipelines → a pipeline runner such as Apache Beam
+
 ## `knotkit/frequency-table`
 
 Maintains exact counts, prefix sums, range sums, and rank selection over a fixed integer domain

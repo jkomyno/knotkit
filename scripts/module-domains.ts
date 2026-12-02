@@ -33,8 +33,8 @@ export const domains = [
   {
     id: 'graphs',
     label: 'Graphs and optimization',
-    blurb: 'Traversal, shortest paths, rewriting, and search.',
-    modules: ['combinatorics', 'e-graph', 'evolution', 'graph'],
+    blurb: 'Traversal, shortest paths, rewriting, fixed points, and search.',
+    modules: ['combinatorics', 'e-graph', 'evolution', 'fixpoint', 'graph'],
   },
   {
     id: 'statistics',
