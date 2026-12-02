@@ -1,6 +1,6 @@
 # Preinstall routing
 
-Generated from the capability records for `knotkit@0.2.0`. Match the task to a module here. Use the installed capability
+Generated from the capability records for `knotkit@0.3.0`. Match the task to a module here. Use the installed capability
 index for API details.
 
 ## `knotkit/bitset`

@@ -2,7 +2,7 @@
   "private": false,
   "type": "module",
   "name": "knotkit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "TypeScript data structures, algorithms, and utilities for browsers, Node.js, and Bun, one module per subpath",
   "keywords": [
     "data-structures",

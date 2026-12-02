@@ -1,5 +1,5 @@
 {
-  "producerVersion": "0.2.0",
+  "producerVersion": "0.3.0",
   "wireVersion": 1,
   "vectors": [
     {
@@ -9,17 +9,17 @@
         "update: update(\"alpha\")"
       ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "split-block-bloom-filter",
         "scalarKind": "string",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b5343010101002800000060000000010101010100000000000200000000000100000000000000070000000000000001000000000000000100000048000000280000000000000001000000000000000400000000040000001000000008000000800000000020000002000000400000",
+      "binaryHex": "4b4b5343010101002800000060000000010101010100000000000300000000000100000000000000070000000000000001000000000000000100000048000000280000000000000001000000000000000400000000040000001000000008000000800000000020000002000000400000",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "split-block-bloom-filter",
         "scalarKind": "string",
         "hash": {
@@ -36,10 +36,23 @@
         },
         "state": {
           "updateCount": "1",
-          "words": [4, 1024, 4096, 2048, 32768, 2097152, 512, 16384]
+          "words": [
+            4,
+            1024,
+            4096,
+            2048,
+            32768,
+            2097152,
+            512,
+            16384
+          ]
         }
       },
-      "queryExpectation": ["1", true, false]
+      "queryExpectation": [
+        "1",
+        true,
+        false
+      ]
     },
     {
       "name": "split-block-bloom-filter/bytes/boundary-single-update",
@@ -48,17 +61,17 @@
         "update: update(Uint8Array.of(0, 127, 255))"
       ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "split-block-bloom-filter",
         "scalarKind": "bytes",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b5343010101002800000060000000010201010100000000000200000000000100000000000000070000000000000001000000000000000100000048000000280000000000000001000000000000000002000000000040080000000000100000010000004000000020000040000000",
+      "binaryHex": "4b4b5343010101002800000060000000010201010100000000000300000000000100000000000000070000000000000001000000000000000100000048000000280000000000000001000000000000000002000000000040080000000000100000010000004000000020000040000000",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "split-block-bloom-filter",
         "scalarKind": "bytes",
         "hash": {
@@ -75,26 +88,41 @@
         },
         "state": {
           "updateCount": "1",
-          "words": [512, 1073741824, 8, 1048576, 256, 16384, 8192, 64]
+          "words": [
+            512,
+            1073741824,
+            8,
+            1048576,
+            256,
+            16384,
+            8192,
+            64
+          ]
         }
       },
-      "queryExpectation": ["1", true]
+      "queryExpectation": [
+        "1",
+        true
+      ]
     },
     {
       "name": "split-block-bloom-filter/uint32/boundary-single-update",
-      "operationTrace": ["create: uint32SplitBlockBloomFilter({ expectedEntries: 8, seed: 7n })", "update: update(0)"],
+      "operationTrace": [
+        "create: uint32SplitBlockBloomFilter({ expectedEntries: 8, seed: 7n })",
+        "update: update(0)"
+      ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "split-block-bloom-filter",
         "scalarKind": "uint32",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b5343010101002800000060000000010301010100000000000200000000000100000000000000070000000000000001000000000000000100000048000000280000000000000001000000000000000000002000080000010000000000001000008000000008000000400000000200",
+      "binaryHex": "4b4b5343010101002800000060000000010301010100000000000300000000000100000000000000070000000000000001000000000000000100000048000000280000000000000001000000000000000000002000080000010000000000001000008000000008000000400000000200",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "split-block-bloom-filter",
         "scalarKind": "uint32",
         "hash": {
@@ -111,26 +139,42 @@
         },
         "state": {
           "updateCount": "1",
-          "words": [536870912, 2048, 1, 268435456, 8388608, 524288, 4194304, 131072]
+          "words": [
+            536870912,
+            2048,
+            1,
+            268435456,
+            8388608,
+            524288,
+            4194304,
+            131072
+          ]
         }
       },
-      "queryExpectation": ["1", true, false]
+      "queryExpectation": [
+        "1",
+        true,
+        false
+      ]
     },
     {
       "name": "split-block-bloom-filter/uint64/boundary-single-update",
-      "operationTrace": ["create: uint64SplitBlockBloomFilter({ expectedEntries: 8, seed: 7n })", "update: update(0n)"],
+      "operationTrace": [
+        "create: uint64SplitBlockBloomFilter({ expectedEntries: 8, seed: 7n })",
+        "update: update(0n)"
+      ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "split-block-bloom-filter",
         "scalarKind": "uint64",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b5343010101002800000060000000010401010100000000000200000000000100000000000000070000000000000001000000000000000100000048000000280000000000000001000000000000000004000000800000000800000000080000010000004000000000040040000000",
+      "binaryHex": "4b4b5343010101002800000060000000010401010100000000000300000000000100000000000000070000000000000001000000000000000100000048000000280000000000000001000000000000000004000000800000000800000000080000010000004000000000040040000000",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "split-block-bloom-filter",
         "scalarKind": "uint64",
         "hash": {
@@ -147,26 +191,42 @@
         },
         "state": {
           "updateCount": "1",
-          "words": [1024, 32768, 2048, 524288, 256, 16384, 262144, 64]
+          "words": [
+            1024,
+            32768,
+            2048,
+            524288,
+            256,
+            16384,
+            262144,
+            64
+          ]
         }
       },
-      "queryExpectation": ["1", true, false]
+      "queryExpectation": [
+        "1",
+        true,
+        false
+      ]
     },
     {
       "name": "hyperloglog/string/boundary-single-update",
-      "operationTrace": ["create: stringHyperLogLog({ precision: 4, seed: 7n })", "update: update(\"alpha\")"],
+      "operationTrace": [
+        "create: stringHyperLogLog({ precision: 4, seed: 7n })",
+        "update: update(\"alpha\")"
+      ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "hyperloglog",
         "scalarKind": "string",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b5343010101002800000048000000020101010100000000000200000000000100000000000000070000000000000004000000010000000100000048000000100000000000000000010000000000000000000000000000",
+      "binaryHex": "4b4b5343010101002800000048000000020101010100000000000300000000000100000000000000070000000000000004000000010000000100000048000000100000000000000000010000000000000000000000000000",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "hyperloglog",
         "scalarKind": "string",
         "hash": {
@@ -184,7 +244,24 @@
           "rankBits": "remaining"
         },
         "state": {
-          "registers": [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          "registers": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
         }
       },
       "queryExpectation": 1.0316330806934568
@@ -196,17 +273,17 @@
         "update: update(Uint8Array.of(0, 127, 255))"
       ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "hyperloglog",
         "scalarKind": "bytes",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b5343010101002800000048000000020201010100000000000200000000000100000000000000070000000000000004000000010000000100000048000000100000000000000000000000000000000000000000000004",
+      "binaryHex": "4b4b5343010101002800000048000000020201010100000000000300000000000100000000000000070000000000000004000000010000000100000048000000100000000000000000000000000000000000000000000004",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "hyperloglog",
         "scalarKind": "bytes",
         "hash": {
@@ -224,26 +301,46 @@
           "rankBits": "remaining"
         },
         "state": {
-          "registers": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4]
+          "registers": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
+          ]
         }
       },
       "queryExpectation": 1.0341606718466263
     },
     {
       "name": "hyperloglog/uint32/boundary-single-update",
-      "operationTrace": ["create: uint32HyperLogLog({ precision: 4, seed: 7n })", "update: update(0)"],
+      "operationTrace": [
+        "create: uint32HyperLogLog({ precision: 4, seed: 7n })",
+        "update: update(0)"
+      ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "hyperloglog",
         "scalarKind": "uint32",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b5343010101002800000048000000020301010100000000000200000000000100000000000000070000000000000004000000010000000100000048000000100000000000000000000000000000000002000000000000",
+      "binaryHex": "4b4b5343010101002800000048000000020301010100000000000300000000000100000000000000070000000000000004000000010000000100000048000000100000000000000000000000000000000002000000000000",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "hyperloglog",
         "scalarKind": "uint32",
         "hash": {
@@ -261,26 +358,46 @@
           "rankBits": "remaining"
         },
         "state": {
-          "registers": [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0]
+          "registers": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
         }
       },
       "queryExpectation": 1.0330759034773365
     },
     {
       "name": "hyperloglog/uint64/boundary-single-update",
-      "operationTrace": ["create: uint64HyperLogLog({ precision: 4, seed: 7n })", "update: update(0n)"],
+      "operationTrace": [
+        "create: uint64HyperLogLog({ precision: 4, seed: 7n })",
+        "update: update(0n)"
+      ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "hyperloglog",
         "scalarKind": "uint64",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b5343010101002800000048000000020401010100000000000200000000000100000000000000070000000000000004000000010000000100000048000000100000000000000000000000000000000200000000000000",
+      "binaryHex": "4b4b5343010101002800000048000000020401010100000000000300000000000100000000000000070000000000000004000000010000000100000048000000100000000000000000000000000000000200000000000000",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "hyperloglog",
         "scalarKind": "uint64",
         "hash": {
@@ -298,7 +415,24 @@
           "rankBits": "remaining"
         },
         "state": {
-          "registers": [0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0]
+          "registers": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
         }
       },
       "queryExpectation": 1.0330759034773365
@@ -310,17 +444,17 @@
         "update: update(\"alpha\", 2)"
       ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "count-min-sketch",
         "scalarKind": "string",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b53430101010028000000500000000301010201000000000002000000000001000000000000000700000000000000040000000120000001000000480000001400000000000000020000000200000000000000000000000000000000000000",
+      "binaryHex": "4b4b53430101010028000000500000000301010201000000000003000000000001000000000000000700000000000000040000000120000001000000480000001400000000000000020000000200000000000000000000000000000000000000",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "count-min-sketch",
         "scalarKind": "string",
         "hash": {
@@ -339,10 +473,19 @@
         },
         "state": {
           "totalWeight": 2,
-          "counters": [2, 0, 0, 0]
+          "counters": [
+            2,
+            0,
+            0,
+            0
+          ]
         }
       },
-      "queryExpectation": [2, 2, 0]
+      "queryExpectation": [
+        2,
+        2,
+        0
+      ]
     },
     {
       "name": "count-min-sketch/bytes/boundary-single-update",
@@ -351,17 +494,17 @@
         "update: update(Uint8Array.of(0, 127, 255), 2)"
       ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "count-min-sketch",
         "scalarKind": "bytes",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b53430101010028000000500000000302010201000000000002000000000001000000000000000700000000000000040000000120000001000000480000001400000000000000020000000200000000000000000000000000000000000000",
+      "binaryHex": "4b4b53430101010028000000500000000302010201000000000003000000000001000000000000000700000000000000040000000120000001000000480000001400000000000000020000000200000000000000000000000000000000000000",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "count-min-sketch",
         "scalarKind": "bytes",
         "hash": {
@@ -380,10 +523,18 @@
         },
         "state": {
           "totalWeight": 2,
-          "counters": [2, 0, 0, 0]
+          "counters": [
+            2,
+            0,
+            0,
+            0
+          ]
         }
       },
-      "queryExpectation": [2, 2]
+      "queryExpectation": [
+        2,
+        2
+      ]
     },
     {
       "name": "count-min-sketch/uint32/boundary-single-update",
@@ -392,17 +543,17 @@
         "update: update(0, 2)"
       ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "count-min-sketch",
         "scalarKind": "uint32",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b53430101010028000000500000000303010201000000000002000000000001000000000000000700000000000000040000000120000001000000480000001400000000000000020000000000000000000000020000000000000000000000",
+      "binaryHex": "4b4b53430101010028000000500000000303010201000000000003000000000001000000000000000700000000000000040000000120000001000000480000001400000000000000020000000000000000000000020000000000000000000000",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "count-min-sketch",
         "scalarKind": "uint32",
         "hash": {
@@ -421,10 +572,19 @@
         },
         "state": {
           "totalWeight": 2,
-          "counters": [0, 0, 2, 0]
+          "counters": [
+            0,
+            0,
+            2,
+            0
+          ]
         }
       },
-      "queryExpectation": [2, 2, 0]
+      "queryExpectation": [
+        2,
+        2,
+        0
+      ]
     },
     {
       "name": "count-min-sketch/uint64/boundary-single-update",
@@ -433,17 +593,17 @@
         "update: update(0n, 2)"
       ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "count-min-sketch",
         "scalarKind": "uint64",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b53430101010028000000500000000304010201000000000002000000000001000000000000000700000000000000040000000120000001000000480000001400000000000000020000000000000000000000000000000200000000000000",
+      "binaryHex": "4b4b53430101010028000000500000000304010201000000000003000000000001000000000000000700000000000000040000000120000001000000480000001400000000000000020000000000000000000000000000000200000000000000",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "count-min-sketch",
         "scalarKind": "uint64",
         "hash": {
@@ -462,26 +622,38 @@
         },
         "state": {
           "totalWeight": 2,
-          "counters": [0, 0, 0, 2]
+          "counters": [
+            0,
+            0,
+            0,
+            2
+          ]
         }
       },
-      "queryExpectation": [2, 2, 0]
+      "queryExpectation": [
+        2,
+        2,
+        0
+      ]
     },
     {
       "name": "minhash/string/boundary-single-update",
-      "operationTrace": ["create: stringMinHash({ signatureSize: 16, seed: 7n })", "update: update(\"alpha\")"],
+      "operationTrace": [
+        "create: stringMinHash({ signatureSize: 16, seed: 7n })",
+        "update: update(\"alpha\")"
+      ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "minhash",
         "scalarKind": "string",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b53430101010028000000b80000000401010201000000000002000000000001000000000000000700000000000000100000000100000001000000480000008000000000000000bfe6da054424e803df90a18954ca8c746503f684810f3e8c81f4975385df78fcebe40078e595e432a027178ab0e9f5c59979295a5143889253f8a0487dc914e52528f8575f42d5fd4e8e4c2ee4f797508d1e60bd52d55f637fb6f269f191b4f5020da069e194cccbb66a0fe3f7147363e34bf6f8c5ddfa464dc3ac5918ad7f89",
+      "binaryHex": "4b4b53430101010028000000b80000000401010201000000000003000000000001000000000000000700000000000000100000000100000001000000480000008000000000000000bfe6da054424e803df90a18954ca8c746503f684810f3e8c81f4975385df78fcebe40078e595e432a027178ab0e9f5c59979295a5143889253f8a0487dc914e52528f8575f42d5fd4e8e4c2ee4f797508d1e60bd52d55f637fb6f269f191b4f5020da069e194cccbb66a0fe3f7147363e34bf6f8c5ddfa464dc3ac5918ad7f89",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "minhash",
         "scalarKind": "string",
         "hash": {
@@ -499,10 +671,38 @@
         "state": {
           "observed": true,
           "signatureWords": [
-            98231999, 65545284, 2309066975, 1955383892, 2230715237, 2352877441, 1402467457, 4235779973, 2013324523,
-            853841381, 2316773280, 3321227696, 1512667545, 2458403665, 1218508883, 3843344765, 1475880997, 4258611807,
-            776769102, 1352136676, 3177193101, 1667224914, 1777514111, 4122251761, 1772096770, 3419182305, 3809438390,
-            1668486391, 4176890851, 1190845893, 1504494413, 2306845976
+            98231999,
+            65545284,
+            2309066975,
+            1955383892,
+            2230715237,
+            2352877441,
+            1402467457,
+            4235779973,
+            2013324523,
+            853841381,
+            2316773280,
+            3321227696,
+            1512667545,
+            2458403665,
+            1218508883,
+            3843344765,
+            1475880997,
+            4258611807,
+            776769102,
+            1352136676,
+            3177193101,
+            1667224914,
+            1777514111,
+            4122251761,
+            1772096770,
+            3419182305,
+            3809438390,
+            1668486391,
+            4176890851,
+            1190845893,
+            1504494413,
+            2306845976
           ]
         }
       },
@@ -515,17 +715,17 @@
         "update: update(Uint8Array.of(0, 127, 255))"
       ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "minhash",
         "scalarKind": "bytes",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b53430101010028000000b800000004020102010000000000020000000000010000000000000007000000000000001000000001000000010000004800000080000000000000007f1cd3029114b68c236153c4f3a895374f955b794b23537baab62faf1ad50565bc341df8eebce1b7fe0eee72da4c3aa3823003173dc44e787278c4cf8c13946ff4edc8c670d810a40918544f2927c4a743af309372058fbf2f35c10c9531fad81fa849f0f76cfc6fdbdbcc8f35fd91bb9d9d73f095a0fe31bb5c8816266e7e46",
+      "binaryHex": "4b4b53430101010028000000b800000004020102010000000000030000000000010000000000000007000000000000001000000001000000010000004800000080000000000000007f1cd3029114b68c236153c4f3a895374f955b794b23537baab62faf1ad50565bc341df8eebce1b7fe0eee72da4c3aa3823003173dc44e787278c4cf8c13946ff4edc8c670d810a40918544f2927c4a743af309372058fbf2f35c10c9531fad81fa849f0f76cfc6fdbdbcc8f35fd91bb9d9d73f095a0fe31bb5c8816266e7e46",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "minhash",
         "scalarKind": "bytes",
         "hash": {
@@ -543,10 +743,38 @@
         "state": {
           "observed": true,
           "signatureWords": [
-            47389823, 2360743057, 3293798691, 932554995, 2036045135, 2069046091, 2939139754, 1694881050, 4162663612,
-            3085024494, 1928204030, 2738506970, 386084994, 2018427965, 3485759602, 1871975308, 3335056884, 2752567408,
-            1330911241, 2814650153, 2469441347, 3213821298, 213988655, 3640275349, 4031359007, 1878813943, 2412567515,
-            3146906933, 4034108829, 838770837, 378035387, 1182690854
+            47389823,
+            2360743057,
+            3293798691,
+            932554995,
+            2036045135,
+            2069046091,
+            2939139754,
+            1694881050,
+            4162663612,
+            3085024494,
+            1928204030,
+            2738506970,
+            386084994,
+            2018427965,
+            3485759602,
+            1871975308,
+            3335056884,
+            2752567408,
+            1330911241,
+            2814650153,
+            2469441347,
+            3213821298,
+            213988655,
+            3640275349,
+            4031359007,
+            1878813943,
+            2412567515,
+            3146906933,
+            4034108829,
+            838770837,
+            378035387,
+            1182690854
           ]
         }
       },
@@ -554,19 +782,22 @@
     },
     {
       "name": "minhash/uint32/boundary-single-update",
-      "operationTrace": ["create: uint32MinHash({ signatureSize: 16, seed: 7n })", "update: update(0)"],
+      "operationTrace": [
+        "create: uint32MinHash({ signatureSize: 16, seed: 7n })",
+        "update: update(0)"
+      ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "minhash",
         "scalarKind": "uint32",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b53430101010028000000b80000000403010201000000000002000000000001000000000000000700000000000000100000000100000001000000480000008000000000000000f998c1238cb0bb25bb4c365b503537abfd570f09db62291d011480e491af8484550241bd36548dcc95744e262a5d622e1eb301106db1fcadfc0934f0aa72674361ad913684bda8a2d11adfa1e23cbe95567bc40fcaeb55e69aa4419cf10f9841ae3f99d10feb952aa98a875be9bc80defdedbb1dda7942ea95f0d5441dca0343",
+      "binaryHex": "4b4b53430101010028000000b80000000403010201000000000003000000000001000000000000000700000000000000100000000100000001000000480000008000000000000000f998c1238cb0bb25bb4c365b503537abfd570f09db62291d011480e491af8484550241bd36548dcc95744e262a5d622e1eb301106db1fcadfc0934f0aa72674361ad913684bda8a2d11adfa1e23cbe95567bc40fcaeb55e69aa4419cf10f9841ae3f99d10feb952aa98a875be9bc80defdedbb1dda7942ea95f0d5441dca0343",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "minhash",
         "scalarKind": "uint32",
         "hash": {
@@ -584,10 +815,38 @@
         "state": {
           "observed": true,
           "signatureWords": [
-            599890169, 633057420, 1530285243, 2872522064, 152000509, 489251547, 3833598977, 2223288209, 3175154261,
-            3431814198, 642675861, 778198314, 268546846, 2919018861, 4029942268, 1130853034, 915516769, 2728967556,
-            2715753169, 2512272610, 264534870, 3864390602, 2621547674, 1100484593, 3516481454, 714468111, 1535609513,
-            3732978921, 498855421, 3930225114, 1154871445, 1124321821
+            599890169,
+            633057420,
+            1530285243,
+            2872522064,
+            152000509,
+            489251547,
+            3833598977,
+            2223288209,
+            3175154261,
+            3431814198,
+            642675861,
+            778198314,
+            268546846,
+            2919018861,
+            4029942268,
+            1130853034,
+            915516769,
+            2728967556,
+            2715753169,
+            2512272610,
+            264534870,
+            3864390602,
+            2621547674,
+            1100484593,
+            3516481454,
+            714468111,
+            1535609513,
+            3732978921,
+            498855421,
+            3930225114,
+            1154871445,
+            1124321821
           ]
         }
       },
@@ -595,19 +854,22 @@
     },
     {
       "name": "minhash/uint64/boundary-single-update",
-      "operationTrace": ["create: uint64MinHash({ signatureSize: 16, seed: 7n })", "update: update(0n)"],
+      "operationTrace": [
+        "create: uint64MinHash({ signatureSize: 16, seed: 7n })",
+        "update: update(0n)"
+      ],
       "compatibilityIdentity": {
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "wireVersion": 1,
         "kind": "minhash",
         "scalarKind": "uint64",
         "hashKind": "xxh64",
         "hashVersion": "0.1.0"
       },
-      "binaryHex": "4b4b53430101010028000000b800000004040102010000000000020000000000010000000000000007000000000000001000000001000000010000004800000080000000000000008ac442b6a0f5868b06a70e007c1bf7c073c5bad4a4e161fe9aa5bd8adc7cdfe4ba65147d0a5e4eb0e1688aab68950da6c572d752e07969249551bdcbbfba14812af16655f8e11173bf5d57cd75e02b099fc52b5215df3d6f79d8e4428e4f4a5bc2729007881bae06f9d18517f443450e884f201fb0059078fc17c65d74e9d6bc",
+      "binaryHex": "4b4b53430101010028000000b800000004040102010000000000030000000000010000000000000007000000000000001000000001000000010000004800000080000000000000008ac442b6a0f5868b06a70e007c1bf7c073c5bad4a4e161fe9aa5bd8adc7cdfe4ba65147d0a5e4eb0e1688aab68950da6c572d752e07969249551bdcbbfba14812af16655f8e11173bf5d57cd75e02b099fc52b5215df3d6f79d8e4428e4f4a5bc2729007881bae06f9d18517f443450e884f201fb0059078fc17c65d74e9d6bc",
       "json": {
         "wireVersion": 1,
-        "producerVersion": "0.2.0",
+        "producerVersion": "0.3.0",
         "kind": "minhash",
         "scalarKind": "uint64",
         "hash": {
@@ -625,10 +887,38 @@
         "state": {
           "observed": true,
           "signatureWords": [
-            3057829002, 2340877728, 960262, 3237419900, 3569010035, 4267827620, 2327684506, 3839851740, 2098488762,
-            2957925898, 2877974753, 2785908072, 1389851333, 610892256, 3418182037, 2165619391, 1432809770, 1930551800,
-            3445054911, 153870453, 1378600351, 1866325781, 1122293881, 1531596686, 126907074, 112073608, 394646009,
-            239420404, 522211208, 2022704560, 1573263356, 3168201076
+            3057829002,
+            2340877728,
+            960262,
+            3237419900,
+            3569010035,
+            4267827620,
+            2327684506,
+            3839851740,
+            2098488762,
+            2957925898,
+            2877974753,
+            2785908072,
+            1389851333,
+            610892256,
+            3418182037,
+            2165619391,
+            1432809770,
+            1930551800,
+            3445054911,
+            153870453,
+            1378600351,
+            1866325781,
+            1122293881,
+            1531596686,
+            126907074,
+            112073608,
+            394646009,
+            239420404,
+            522211208,
+            2022704560,
+            1573263356,
+            3168201076
           ]
         }
       },
