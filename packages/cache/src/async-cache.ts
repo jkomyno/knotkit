@@ -51,6 +51,16 @@ export interface AsyncCache<in out K, in out V> {
 export function asyncCache<K, V>(cache: Cache<K, V>): AsyncCache<K, V> {
   const pending = new Map<K, Promise<V>>()
 
+  function storeIfFits(key: K, value: V): void {
+    try {
+      cache.set(key, value)
+    } catch (error) {
+      if (!isInvalidInputError(error) || error.moduleName !== 'knotkit/cache' || error.code !== 'ENTRY_TOO_HEAVY') {
+        throw error
+      }
+    }
+  }
+
   return {
     getOrCompute: async (key, load) => {
       const inFlight = pending.get(key)
@@ -65,36 +75,25 @@ export function asyncCache<K, V>(cache: Cache<K, V>): AsyncCache<K, V> {
         return cached
       }
 
-      const { promise, resolve, reject } = Promise.withResolvers<V>()
+      const { promise, resolve } = Promise.withResolvers<V>()
+      const loadValue = async (): Promise<V> => {
+        try {
+          const value = await load(key)
 
-      pending.set(key, promise)
-
-      try {
-        const value = await load(key)
-
-        if (pending.get(key) === promise) {
-          try {
-            cache.set(key, value)
-          } catch (error) {
-            if (
-              !isInvalidInputError(error) ||
-              error.moduleName !== 'knotkit/cache' ||
-              error.code !== 'ENTRY_TOO_HEAVY'
-            ) {
-              throw error
-            }
+          if (pending.get(key) === promise) {
+            storeIfFits(key, value)
           }
-        }
 
-        resolve(value)
-      } catch (error) {
-        reject(error)
-      } finally {
-        if (pending.get(key) === promise) {
-          pending.delete(key)
+          return value
+        } finally {
+          if (pending.get(key) === promise) {
+            pending.delete(key)
+          }
         }
       }
 
+      pending.set(key, promise)
+      resolve(loadValue())
       return promise
     },
     peek: (key) => cache.peek(key),
