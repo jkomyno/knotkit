@@ -1,5 +1,7 @@
 import { FixpointInvalidInputError } from './errors'
 
+const LINEAR_DEPENDENT_LIMIT = 64
+
 /** One equation for a fact in the system. */
 export interface Equation<Id extends string | number, Fact> {
   /** Unique within the system. IDs use the same equality as Map keys. */
@@ -43,13 +45,6 @@ export type FixpointResult<Id extends string | number, Fact> =
     }
   | { readonly status: 'budget-exhausted'; readonly evaluations: number }
 
-interface EquationState<Id extends string | number, Fact> {
-  readonly equation: Equation<Id, Fact>
-  readonly inputs: Map<Id, EquationState<Id, Fact>>
-  readonly dependents: EquationState<Id, Fact>[]
-  fact: Fact
-}
-
 /**
  * Solve the monotone equations reachable from the roots. The initial queue is
  * breadth-first in the supplied root and dependency order. A changed fact
@@ -76,28 +71,31 @@ export function solveLeastFixpoint<Id extends string | number, Fact>(
     )
   }
 
-  const definitions = new Map<Id, Equation<Id, Fact>>()
+  const definitions: Equation<Id, Fact>[] = []
+  const definitionIds: Id[] = []
+  const positions = new Map<Id, number>()
 
   for (const equation of equations) {
-    if (definitions.has(equation.id)) {
-      throw new FixpointInvalidInputError('DUPLICATE_EQUATION', `Equation ${equation.id} is defined twice`)
-    }
+    const { id } = equation
 
-    definitions.set(equation.id, equation)
+    positions.set(id, definitions.length)
+    definitions.push(equation)
+    definitionIds.push(id)
+
+    if (positions.size !== definitions.length) {
+      throw new FixpointInvalidInputError('DUPLICATE_EQUATION', `Equation ${id} is defined twice`)
+    }
   }
 
-  const reached = new Map<Id, EquationState<Id, Fact>>()
+  const reached: number[] = []
+  const pending: boolean[] = []
+  const dependents: (number[] | Set<number> | undefined)[] = []
+  const facts: Fact[] = []
 
-  function reach(id: Id, reader?: Id): EquationState<Id, Fact> {
-    const seen = reached.get(id)
+  function reach(id: Id, reader?: Id): number {
+    const index = positions.get(id)
 
-    if (seen !== undefined) {
-      return seen
-    }
-
-    const equation = definitions.get(id)
-
-    if (equation === undefined) {
+    if (index === undefined) {
       if (reader === undefined) {
         throw new FixpointInvalidInputError('UNKNOWN_ROOT', `Root ${id} has no equation`)
       }
@@ -105,78 +103,114 @@ export function solveLeastFixpoint<Id extends string | number, Fact>(
       throw new FixpointInvalidInputError('UNKNOWN_DEPENDENCY', `Equation ${reader} depends on unknown equation ${id}`)
     }
 
-    const node: EquationState<Id, Fact> = {
-      equation,
-      fact: bottom,
-      inputs: new Map(),
-      dependents: [],
+    if (!pending[index]) {
+      pending[index] = true
+      facts[index] = bottom
+      reached.push(index)
     }
 
-    reached.set(id, node)
-
-    return node
+    return index
   }
 
-  for (const root of roots) {
-    reach(root)
+  for (const id of roots) {
+    reach(id)
   }
 
-  // The Map iterator visits dependencies discovered while walking earlier entries.
-  for (const [id, node] of reached) {
-    for (const dependency of node.equation.dependencies) {
-      if (!node.inputs.has(dependency)) {
-        const input = reach(dependency, id)
+  for (let cursor = 0; cursor < reached.length; cursor += 1) {
+    const index = reached[cursor]
+    const { id, dependencies } = definitions[index]
 
-        node.inputs.set(dependency, input)
-        input.dependents.push(node)
+    for (const dependency of dependencies) {
+      const input = reach(dependency, id)
+      const readers = (dependents[input] ??= [])
+
+      if (!Array.isArray(readers)) {
+        readers.add(index)
+        continue
+      }
+
+      if (readers[readers.length - 1] === index) {
+        continue
+      }
+
+      if (readers.push(index) > LINEAR_DEPENDENT_LIMIT) {
+        dependents[input] = new Set(readers)
       }
     }
   }
 
-  // Insertion order makes this a FIFO queue. Deleting before evaluation lets
-  // a change schedule the same equation again when it depends on itself.
-  const pending = new Set(reached.values())
+  // Each equation is pending at most once. Keep one spare slot so the read
+  // and write positions coincide only when the queue is empty.
+  const queue = new Uint32Array(reached.length + 1)
 
+  queue.set(reached)
+
+  let head = 0
+  let tail = reached.length
   let evaluations = 0
+  let active = reached[0]
 
-  for (const node of pending) {
+  function read(id: Id): Fact {
+    const index = positions.get(id)
+
+    if (index !== undefined) {
+      const readers = dependents[index]
+
+      if (Array.isArray(readers) ? readers.includes(active) : readers?.has(active)) {
+        return facts[index]
+      }
+    }
+
+    throw new FixpointInvalidInputError(
+      'UNDECLARED_DEPENDENCY',
+      `Equation ${definitions[active].id} cannot read equation ${id}`,
+    )
+  }
+
+  while (head !== tail) {
     if (evaluations === maxEvaluations) {
       return { status: 'budget-exhausted', evaluations }
     }
 
-    pending.delete(node)
+    active = queue[head]
+    head += 1
 
-    const { equation, inputs, fact } = node
-    const next = equation.evaluate((id) => {
-      const input = inputs.get(id)
+    if (head === queue.length) {
+      head = 0
+    }
 
-      if (input === undefined) {
-        throw new FixpointInvalidInputError(
-          'UNDECLARED_DEPENDENCY',
-          `Equation ${equation.id} cannot read equation ${id}`,
-        )
-      }
+    pending[active] = false
 
-      return input.fact
-    })
+    const equation = definitions[active]
+    const previous = facts[active]
+    const next = equation.evaluate(read)
 
     evaluations += 1
 
-    if (!lessThanOrEqual(fact, next)) {
+    if (!lessThanOrEqual(previous, next)) {
       throw new FixpointInvalidInputError('NON_ASCENDING_FACT', `Equation ${equation.id} produced a non-ascending fact`)
     }
 
-    const changed = !lessThanOrEqual(next, fact)
+    const changed = !lessThanOrEqual(next, previous)
     const enqueued: Id[] | undefined = trace === undefined ? undefined : []
 
     if (changed) {
-      node.fact = next
+      facts[active] = next
 
-      for (const dependent of node.dependents) {
-        if (!pending.has(dependent)) {
-          pending.add(dependent)
-          enqueued?.push(dependent.equation.id)
+      for (const dependent of dependents[active] ?? []) {
+        if (pending[dependent]) {
+          continue
         }
+
+        pending[dependent] = true
+        queue[tail] = dependent
+        tail += 1
+
+        if (tail === queue.length) {
+          tail = 0
+        }
+
+        enqueued?.push(definitions[dependent].id)
       }
     }
 
@@ -185,11 +219,11 @@ export function solveLeastFixpoint<Id extends string | number, Fact>(
     }
   }
 
-  const facts = new Map<Id, Fact>()
+  const result = new Map<Id, Fact>()
 
-  for (const [id, node] of reached) {
-    facts.set(id, node.fact)
+  for (const index of reached) {
+    result.set(definitionIds[index], facts[index])
   }
 
-  return { status: 'converged', evaluations, facts }
+  return { status: 'converged', evaluations, facts: result }
 }

@@ -49,6 +49,43 @@ describe('solveLeastFixpoint', () => {
     ])
   })
 
+  it('uses the prepared definitions if the trace sink clears the input array', () => {
+    const options = schema(true)
+    const expected = solveLeastFixpoint(options)
+    const equations = [...options.equations]
+    const result = solveLeastFixpoint({
+      ...options,
+      equations,
+      trace: {
+        push: () => {
+          equations.length = 0
+        },
+      },
+    })
+
+    expect(equations).toHaveLength(0)
+    expect(result).toEqual(expected)
+  })
+
+  it('keeps discovered fact keys if the trace sink renames an equation', () => {
+    const equation = { id: 'root', dependencies: [], evaluate: () => true }
+
+    expect(
+      solveLeastFixpoint({
+        roots: ['root'],
+        equations: [equation],
+        bottom: false,
+        lessThanOrEqual: (a, b) => !a || b,
+        maxEvaluations: 1,
+        trace: {
+          push: () => {
+            equation.id = 'renamed'
+          },
+        },
+      }),
+    ).toEqual({ status: 'converged', evaluations: 1, facts: new Map([['root', true]]) })
+  })
+
   it('reschedules a self-dependency and distinguishes the exact budget from exhaustion', () => {
     const options: FixpointOptions<number, number> = {
       roots: [0],
@@ -82,6 +119,34 @@ describe('solveLeastFixpoint', () => {
       evaluations: 0,
       facts: new Map(),
     })
+  })
+
+  it('queues each reader once on a shared change with many dependents', () => {
+    const roots = Array.from({ length: 80 }, (_, index) => index + 1)
+    const trace: FixpointStep<number>[] = []
+    const evaluations = 2 * roots.length + 1
+    const result = solveLeastFixpoint<number, boolean>({
+      roots,
+      equations: [
+        { id: 0, dependencies: [], evaluate: () => true },
+        ...roots.map((id) => ({
+          id,
+          dependencies: [0, 0],
+          evaluate: (read: (id: number) => boolean) => read(0),
+        })),
+      ],
+      bottom: false,
+      lessThanOrEqual: (a, b) => !a || b,
+      maxEvaluations: evaluations,
+      trace,
+    })
+
+    expect(result).toEqual({
+      status: 'converged',
+      evaluations,
+      facts: new Map([...roots, 0].map((id) => [id, true])),
+    })
+    expect(trace[roots.length]).toEqual({ id: 0, changed: true, enqueued: roots })
   })
 
   it('supports undefined as a reached fact', () => {

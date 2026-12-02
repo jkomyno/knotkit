@@ -94,6 +94,14 @@ From `packages/fixpoint`, run the benchmark against a root-first full sweep over
 bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts
 ```
 
+To compare solver revisions, run from the repository root with the baseline commit recorded in the
+[paired timings](../../evidence/benchmarks/fixpoint-revisions.json). The harness checks trace, evaluation count, and
+fact order before timing the untraced solves.
+
+```sh
+bun --conditions=@knotkit/source packages/fixpoint/evaluation/compare-revisions.ts 31ec78e
+```
+
 ## How it works
 
 The solver indexes the definitions and walks from the roots through their declared inputs, building reverse dependencies

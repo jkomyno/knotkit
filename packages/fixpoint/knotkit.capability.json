@@ -6,7 +6,7 @@
     "find which recursive schema definitions accept null through positive reference, union, and intersection rules",
     "propagate dataflow facts through a control-flow graph until every reachable equation stabilizes",
     "compute liveness or reachability across mutually dependent facts with a deterministic worklist",
-    "stop an equation solve at an explicit work limit and distinguish exhaustion from convergence"
+    "bound equation evaluation and distinguish budget exhaustion from convergence"
   ],
   "notFor": [
     {
