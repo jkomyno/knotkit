@@ -58,6 +58,27 @@ responses.get('/a') // undefined, its age has reached timeToLive
 
 Nothing in the cache reads the time on its own, so a test replays expiry by moving the clock it passed in.
 
+### Share concurrent lookups
+
+Wrap a cache with `asyncCache` when several callers can request the same missing key before the first load finishes.
+
+```ts
+import { asyncCache, sieveCache } from 'knotkit/cache'
+
+const cache = asyncCache(sieveCache<string, string>({ capacity: 2 }))
+let loadCalls = 0
+
+const search = (query: string) => {
+  loadCalls += 1
+  return Promise.resolve(`Results for ${query}`)
+}
+
+const results = await Promise.all([cache.getOrCompute('heap', search), cache.getOrCompute('heap', search)])
+
+console.log(results) // ['Results for heap', 'Results for heap']
+console.log(loadCalls) // 1
+```
+
 ### Demo
 
 Compare how eviction policies handle a scan that competes with the keys you reuse.
@@ -151,19 +172,46 @@ for (const [kind, create] of Object.entries(__CACHE_LAYOUTS)) {
 
 Keys compare with `SameValueZero`, as `Map` keys do. `set` on a key already held replaces its value and weight and
 counts as a use. An entry walk does not visit entries written after it started. `set` is the only member that evicts,
-and it evicts before it stores, so it never evicts the key it is writing. All members mutate in place except the
-iterators and the reads `peek` and `has`; `get` mutates the policy's bookkeeping. Do not share one instance across
-threads.
+and it evicts before it stores, so it never evicts the key it is writing. `get` records a use for the eviction policy.
+`get`, `peek`, and `has` remove the requested entry if it has expired. Iterators skip expired entries. Do not share one
+instance across threads.
 
 Weighted capacity is checked against the exact sum of the binary floating-point numbers `weigh` returns, without a
 rounding tolerance. `totalWeight` reports that sum rounded to the nearest representable number; removing or replacing a
 large entry still preserves the contributions of small entries. Decimal fractions can exceed a decimal-looking bound:
 weights `0.1` and `0.2` do not fit together at capacity `0.3`. Use integer units when a decimal budget must be exact.
 
-`trace` makes a run replayable: a `get` reports `hit` or `miss`, a `set` reports the `evict` and `expire` events it
-caused and then `insert` or `update`, `delete` reports `delete`, and an entry dropped for age reports `expire` whichever
-member found it. `peek`, `has`, and `clear` report no hit, miss, or removal. The type is `CacheTraceEvent<K>`. Omitted,
-the cache allocates no event objects, and a traced cache behaves identically.
+`trace` makes a run replayable. A `get` reports `hit` or `miss`, `set` reports its evictions and expirations before
+`insert` or `update`, and deleting a live key reports `delete`. Removing an expired key reports `expire`, including from
+`peek` and `has`. `clear` is silent. The type is `CacheTraceEvent<K>`. With no trace sink, the cache allocates no event
+objects.
+
+### Async cache
+
+`asyncCache<K, V>(cache)` returns an `AsyncCache<K, V>` over the supplied `Cache<K, V>`.
+
+| Member                    | Result                                                                                        |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| `getOrCompute(key, load)` | Read a cached value or call `load(key)` once for concurrent requests. Returns a `Promise<V>`. |
+| `peek(key)`               | Read a settled value without counting it as a use. Returns `undefined` on a miss.             |
+| `delete(key)`             | Remove a cached value and invalidate a pending load. Returns `true` if either was present.    |
+| `clear()`                 | Remove all cached values and invalidate all pending loads.                                    |
+
+On a miss, `getOrCompute` registers the pending load and calls the loader before returning. Later callers for the same
+key share that load. The per-call loader can close over a structured request, as in
+`cache.getOrCompute(searchKey(request), () => search(request))`.
+
+A loader error reaches every caller sharing the load, and the next lookup can retry. If a loaded value exceeds the
+backing cache's capacity, callers receive the value uncached. Other backing-cache errors reject the promise. See the
+backing policy for the effects of a throwing callback.
+
+Use the wrapper for invalidation. After `delete` or `clear`, the next lookup starts a fresh load. Original callers still
+receive their own load's outcome, and its result stays out of the cache. Backing cache callbacks should finish before
+calling the wrapper again. A loader must avoid awaiting a lookup that depends on its own completion.
+
+Capacity and expiry apply to settled values. A value's lifetime starts when the backing cache stores it. The wrapper
+keeps one pending entry per loading key. Lookups and per-key invalidation add expected O(1) work to the backing
+operations. Clearing also discards the pending entries.
 
 ### Bring your own policy
 
@@ -244,7 +292,8 @@ behind depends on the callback:
 
 `CacheInvalidInputError` from [`knotkit/errors`](https://www.npmjs.com/package/knotkit) carries
 `moduleName: 'knotkit/cache'`, the `_tag` `'InvalidInputError'`, and a `code` from `CACHE_INVALID_INPUT_ERROR_CODES`.
-`CACHE_ERROR_CODES` and `CacheErrorCode` are derived from that list. A rejected call leaves the cache unchanged.
+`CACHE_ERROR_CODES` and `CacheErrorCode` are derived from that list. Value, weight, and clock checks run before a write.
+For errors during an eviction policy callback, see [Bring your own policy](#bring-your-own-policy).
 
 ```ts
 import { CacheInvalidInputError, sieveCache } from 'knotkit/cache'
@@ -305,6 +354,15 @@ in one run on the hardware above, in milliseconds per replay:
 Here the custom policy costs 2.3 times the built-in on Zipf and 3.8 times on the scan, where nearly every request
 evicts. A policy whose `chooseVictim` scans its keys, like the least-frequently-used example above, adds O(n) per
 eviction on top.
+
+The [async cache benchmark](./__tests__/bench/async-cache.bench.ts) compares same-key lookup bursts with `lru-cache`
+under the same capacity.
+
+### Formal verification
+
+The [async cache model](../../verification/models/AsyncCache.tla) checks load counts and cached results for one key
+through five operations. It includes repeated lookups, deletion, clearing, successful results that exceed capacity,
+failure, and settlement in either order.
 
 ## How it works
 

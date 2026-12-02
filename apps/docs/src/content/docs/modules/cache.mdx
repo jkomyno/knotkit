@@ -50,6 +50,23 @@ now = 60_000
 responses.get('/a') // undefined, its age has reached timeToLive
 ```
 
+```ts twoslash
+import { asyncCache, sieveCache } from 'knotkit/cache'
+
+const cache = asyncCache(sieveCache<string, string>({ capacity: 2 }))
+let loadCalls = 0
+
+const search = (query: string) => {
+  loadCalls += 1
+  return Promise.resolve(`Results for ${query}`)
+}
+
+const results = await Promise.all([cache.getOrCompute('heap', search), cache.getOrCompute('heap', search)])
+
+console.log(results) // ['Results for heap', 'Results for heap']
+console.log(loadCalls) // 1
+```
+
 ## What it solves
 
 <ModuleReference module="cache" part="solves" />

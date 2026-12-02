@@ -293,6 +293,10 @@ takes an option the built-in ones do not.
 Eviction and expiry are different events and the names keep them apart. `set` reports what it evicted; an expired entry
 is not reported as evicted, because the caller could not have read it anyway.
 
+`asyncCache` wraps a policy's `Cache` with asynchronous loading. `getOrCompute` reads a value or runs a loader on a
+miss. Concurrent calls share the first pending load for the key. `delete` and `clear` invalidate pending results as well
+as removing stored values.
+
 ## Rate limiting vocabulary
 
 A rate limit answers one question per request: may this request spend its weight now, and if not, how long until it may.

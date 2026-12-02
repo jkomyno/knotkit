@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { check, formatValue } from 'tla-ts'
 import manifest from '../packages/package.json' with { type: 'json' }
 import { moduleDirectories } from '../scripts/package-modules.ts'
+import { asyncCacheLoads } from './async-cache.mjs'
 import { budgetAllocation } from './budget-allocation.mjs'
 import { policies } from './cache.mjs'
 import { dijkstraTargets } from './dijkstra.mjs'
@@ -22,6 +23,7 @@ import { structures } from './structures.mjs'
 const plans = [
   ...structures,
   ...policies,
+  asyncCacheLoads,
   ...sketches,
   ...rateLimit,
   ...nearestNeighbors,

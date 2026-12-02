@@ -1,3 +1,5 @@
+export { asyncCache } from './async-cache'
+export type { AsyncCache } from './async-cache'
 export type {
   Cache,
   CacheEntry,

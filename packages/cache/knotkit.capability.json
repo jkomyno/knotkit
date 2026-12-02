@@ -3,8 +3,8 @@
   "layer": "structure",
   "oneLiner": "Bounds an in-memory key-value store by entry count or total weight, with least-recently-used, SIEVE, S3-FIFO, or caller-supplied eviction and optional expiry",
   "solves": [
-    "keep the results of repeated lookups in memory without letting them grow past a fixed size",
-    "bound a store by total byte size or cost instead of by number of entries",
+    "keep repeated lookup results in memory under a fixed entry count, byte size, or other total cost",
+    "share one asynchronous load across simultaneous requests for the same key and cache the result",
     "let stored results expire after a fixed time while the clock stays under test control",
     "find out which entries were pushed out to make room, so they can be flushed or logged",
     "switch the eviction policy for a given traffic shape without changing any call site",
@@ -12,8 +12,8 @@
   ],
   "notFor": [
     {
-      "need": "deduplicate concurrent asynchronous lookups, or compute a missing value on demand",
-      "use": "a Map<K, Promise<V>> next to a Cache, because the cache is synchronous and stores no promises for you"
+      "need": "limit how many different keys can load at the same time",
+      "use": "a concurrency limiter around the loader passed to asyncCache"
     },
     {
       "need": "a map that must never drop an entry",
@@ -199,6 +199,27 @@
           }
         ]
       }
+    },
+    {
+      "name": "asyncCache",
+      "returns": "AsyncCache<K, V>",
+      "summary": "Starts a load on a miss before returning and shares it by key. Returns oversized results uncached. Deletion and clearing keep invalidated loads out of the supplied Cache.",
+      "since": "0.3.0",
+      "complexity": {
+        "getOrCompute": "O(1) average plus the backing get and, on a miss, the loader and backing set",
+        "peek": "O(1) average",
+        "delete": "O(1) average plus the backing delete",
+        "clear": "O(p) for p pending keys plus the backing clear"
+      },
+      "mutates": true,
+      "throws": ["INVALID_VALUE", "INVALID_WEIGHT", "INVALID_CLOCK_READING", "INVALID_VICTIM", "REENTRANT_POLICY"],
+      "example": {
+        "file": "__tests__/examples/asyncCache.ts",
+        "expected": {
+          "loadCalls": 1,
+          "values": ["result", "result"]
+        }
+      }
     }
   ],
   "kinds": [
@@ -242,6 +263,16 @@
       "what": "eviction order for a custom cache: a factory from capacity to the callbacks added, used, deleted, chooseVictim, and optional clear",
       "as": "(capacity: number) => CacheEvictionPolicy<K>",
       "from": "knotkit/cache"
+    },
+    {
+      "what": "storage, capacity, and expiry for values loaded by asyncCache",
+      "as": "Cache<K, V>",
+      "from": "knotkit/cache"
+    },
+    {
+      "what": "asynchronous computation to run on a miss",
+      "as": "(key: K) => PromiseLike<V>",
+      "from": "the caller"
     }
   ],
   "serialization": null,
