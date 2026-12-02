@@ -89,6 +89,13 @@ source, and multiplicity when keys compare equal. The same model checks `mergeSo
 exhaustion by a microtask, and once with an async first source and a sync array second, so 4,095 histories in all.
 Reversing the async tie-break fails on two equal keys appended to source 0 and then source 1.
 
+For string comparisons, run `bun run check:structures distance` and `bun run check:proofs`. The
+[distance proof record](../../../verification/proofs/README.md#string-distances) maps bounded Damerau–Levenshtein,
+Indel, Jaro–Winkler, and weighted Levenshtein to their independent references. The replay checks 463 histories over 21
+strings, including repeated and astral symbols, and all edit budgets through three. Dafny checks the diagonal bounds and
+indexing, the insertion/deletion cost identity and word borrow, the similarity range, and transposing a weighted
+alignment.
+
 The scope includes stored collections, their layouts, a grid view, a content-addressed store and a reservoir sampler.
 The factory inventory in `verification/check.mjs` also classifies the remaining algorithms and utilities. A new
 classified factory or kind changes that check. Limits include unbounded sizes, wire formats, adversarial callbacks,

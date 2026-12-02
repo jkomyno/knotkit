@@ -1,12 +1,13 @@
 {
   "module": "knotkit/distance",
   "layer": "policy",
-  "oneLiner": "Compares vectors, probability distributions, and sets and exposes each rule’s mathematical guarantees",
+  "oneLiner": "Compares vectors, probability distributions, sets, and strings and exposes each rule’s mathematical guarantees",
   "solves": [
     "rank vector differences by coordinate magnitude or angle",
     "measure the extra information cost of approximating one probability distribution with another",
     "bound how much any event probability can change between two probability distributions",
     "compute exact set overlap or set distance",
+    "count character edits, filter spelling candidates by a typo limit, or rank name matches and OCR corrections",
     "look up which direction to rank a comparison and whether it is symmetric or follows the triangle inequality"
   ],
   "notFor": [
@@ -21,6 +22,10 @@
     {
       "need": "test whether samples plausibly came from a given distribution",
       "use": "knotkit/hypothesis-test"
+    },
+    {
+      "need": "search indexed documents with typo tolerance and relevance ranking",
+      "use": "ZBSearch (https://www.zbsearch.dev/docs/zbsearch/search)"
     }
   ],
   "factories": [
@@ -135,6 +140,94 @@
       "throws": []
     },
     {
+      "name": "levenshtein",
+      "returns": "number",
+      "summary": "Count the fewest insertions, deletions, and substitutions between two Unicode code-point sequences.",
+      "since": "0.3.0",
+      "complexity": {
+        "compare": "O((m + 1)(n + 1)) time and O(m + n) extra space for code-point lengths m and n"
+      },
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "boundedLevenshtein",
+      "returns": "number | undefined",
+      "summary": "Filter spelling candidates by an inclusive edit limit. Returns an exact Levenshtein score within the limit and undefined above it.",
+      "since": "0.3.0",
+      "complexity": {
+        "compare": "O(m + n + max(m, n) min(min(m, n), 2k + 1)) time and O(m + n) extra space for limit k"
+      },
+      "mutates": false,
+      "throws": ["INVALID_MAX_DISTANCE"]
+    },
+    {
+      "name": "damerauLevenshtein",
+      "returns": "number",
+      "summary": "Count the fewest insertions, deletions, substitutions, and adjacent swaps between Unicode code-point sequences.",
+      "since": "0.3.0",
+      "complexity": {
+        "compare": "O((m + 1)(n + 1)) time and extra space for code-point lengths m and n"
+      },
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "hamming",
+      "returns": "number",
+      "summary": "Count unequal code points at corresponding positions in two equal-length strings.",
+      "since": "0.3.0",
+      "complexity": {
+        "compare": "O(n) time and O(1) extra space for code-point length n"
+      },
+      "mutates": false,
+      "throws": ["UNEQUAL_STRING_LENGTHS"]
+    },
+    {
+      "name": "boundedDamerauLevenshtein",
+      "returns": "number | undefined",
+      "summary": "Filter candidates by an inclusive edit limit that counts adjacent swaps. Returns the exact score within the limit or undefined.",
+      "since": "0.3.0",
+      "complexity": {
+        "compare": "O(m + n + min(m, n) min(max(m, n), k + 1)) time and space for code-point lengths m and n and limit k"
+      },
+      "mutates": false,
+      "throws": ["INVALID_MAX_DISTANCE"]
+    },
+    {
+      "name": "indel",
+      "returns": "number",
+      "summary": "Minimum number of insertions and deletions between Unicode code-point sequences.",
+      "since": "0.3.0",
+      "complexity": {
+        "compare": "O((m + 1)(n + 1)) worst-case time and O(m + n) extra space for code-point lengths m and n"
+      },
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "jaroWinklerSimilarity",
+      "returns": "number",
+      "summary": "Similarity from 0 to 1 for short names or labels. A shared prefix can raise the score.",
+      "since": "0.3.0",
+      "complexity": {
+        "compare": "O(m + n) expected time and extra space for code-point lengths m and n"
+      },
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "weightedLevenshtein",
+      "returns": "number",
+      "summary": "Minimum alignment cost with supplied insertion, deletion, and substitution costs. The score can be directional.",
+      "since": "0.3.0",
+      "complexity": {
+        "compare": "O((m + 1)(n + 1)) time assuming constant-time substitution costs and O(m + n) extra space"
+      },
+      "mutates": false,
+      "throws": ["INVALID_EDIT_COST"]
+    },
+    {
       "name": "jaccardOverlap",
       "returns": "JaccardOverlap",
       "summary": "Return exact intersection and union counts and the corresponding Jaccard similarity in one pass.",
@@ -239,13 +332,51 @@
       "factory": "jaccardDistance",
       "chooseWhen": "you have both sets and need an overlap distance that obeys the triangle inequality",
       "cost": "O(min(a.size, b.size)) membership checks and O(1) extra space"
+    },
+    {
+      "value": "levenshtein",
+      "factory": "levenshtein",
+      "chooseWhen": "every pair needs an exact score and insertion, deletion, and substitution each cost one edit",
+      "cost": "O((m + 1)(n + 1)) time and O(m + n) extra space"
+    },
+    {
+      "value": "damerau-levenshtein",
+      "factory": "damerauLevenshtein",
+      "chooseWhen": "an adjacent swap such as form to from counts as one edit",
+      "cost": "O((m + 1)(n + 1)) time and extra space"
+    },
+    {
+      "value": "hamming",
+      "factory": "hamming",
+      "chooseWhen": "the strings have equal code-point counts and each position has independent meaning, as in fixed-width codes",
+      "cost": "O(n) time and O(1) extra space"
+    },
+    {
+      "value": "indel",
+      "factory": "indel",
+      "chooseWhen": "edits consist of insertions and deletions, as in a diff",
+      "cost": "O((m + 1)(n + 1)) worst-case time and O(m + n) extra space"
+    },
+    {
+      "value": "jaro-winkler-similarity",
+      "factory": "jaroWinklerSimilarity",
+      "chooseWhen": "a shared beginning should raise the similarity of names or short labels",
+      "cost": "O(m + n) expected time and extra space"
     }
   ],
   "injects": [],
   "serialization": null,
   "errors": {
     "classes": ["DistanceInvalidInputError"],
-    "codes": ["INVALID_DIMENSION", "NON_FINITE_COORDINATE", "ZERO_VECTOR", "INVALID_PROBABILITIES"]
+    "codes": [
+      "INVALID_DIMENSION",
+      "NON_FINITE_COORDINATE",
+      "ZERO_VECTOR",
+      "INVALID_PROBABILITIES",
+      "INVALID_MAX_DISTANCE",
+      "UNEQUAL_STRING_LENGTHS",
+      "INVALID_EDIT_COST"
+    ]
   },
   "evidence": {
     "bench": "packages/distance/__tests__/bench",

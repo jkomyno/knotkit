@@ -128,12 +128,13 @@ Use another option for these cases.
 
 ## `knotkit/distance`
 
-Compares vectors, probability distributions, and sets and exposes each rule’s mathematical guarantees
+Compares vectors, probability distributions, sets, and strings and exposes each rule’s mathematical guarantees
 
 - rank vector differences by coordinate magnitude or angle
 - measure the extra information cost of approximating one probability distribution with another
 - bound how much any event probability can change between two probability distributions
 - compute exact set overlap or set distance
+- count character edits, filter spelling candidates by a typo limit, or rank name matches and OCR corrections
 - look up which direction to rank a comparison and whether it is symmetric or follows the triangle inequality
 
 Use another option for these cases.
@@ -141,6 +142,8 @@ Use another option for these cases.
 - estimate overlap when only set signatures fit in memory → knotkit/scalar-sketch
 - find least-cost paths between graph vertices → knotkit/graph
 - test whether samples plausibly came from a given distribution → knotkit/hypothesis-test
+- search indexed documents with typo tolerance and relevance ranking → ZBSearch
+  (https://www.zbsearch.dev/docs/zbsearch/search)
 
 ## `knotkit/distribution`
 

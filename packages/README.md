@@ -106,8 +106,8 @@ entrypoint never loads a parser. There is no root entrypoint: import a module by
 
 ### Randomness and statistics
 
-- [`knotkit/distance`](./distance/README.md): Compares vectors, probability distributions, and sets and exposes each
-  rule’s mathematical guarantees
+- [`knotkit/distance`](./distance/README.md): Compares vectors, probability distributions, sets, and strings and exposes
+  each rule’s mathematical guarantees
 - [`knotkit/distribution`](./distribution/README.md): Computes probabilities, quantiles, moments, and seeded draws for
   named and caller-defined distributions
 - [`knotkit/hypothesis-test`](./hypothesis-test/README.md): Computes t-test, ANOVA, rank-test, goodness-of-fit, and

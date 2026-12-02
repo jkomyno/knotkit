@@ -14,7 +14,16 @@ export {
   type DistanceInvalidInputErrorCode,
 } from './errors'
 export { jaccardDistance, jaccardOverlap, jaccardSimilarity, type JaccardOverlap } from './jaccard'
+export { indel } from './indel'
+export { jaroWinklerSimilarity } from './jaro-winkler'
 export { kullbackLeiblerDivergence } from './kullback-leibler'
+export {
+  boundedDamerauLevenshtein,
+  boundedLevenshtein,
+  damerauLevenshtein,
+  hamming,
+  levenshtein,
+} from './string-distance'
 export { totalVariationDistance } from './total-variation'
 export type { NumericVector } from './vector'
 export {
@@ -26,3 +35,4 @@ export {
   uncheckedSquaredEuclideanDistance,
   uncheckedSquaredEuclideanDistance2D,
 } from './vector-distance'
+export { weightedLevenshtein, type LevenshteinCosts } from './weighted-levenshtein'

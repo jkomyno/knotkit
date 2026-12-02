@@ -167,8 +167,8 @@ performance evidence, and how the structure works.
 
 ### Randomness and statistics
 
-- [`knotkit/distance`](./packages/distance): Compares vectors, probability distributions, and sets and exposes each
-  rule’s mathematical guarantees
+- [`knotkit/distance`](./packages/distance): Compares vectors, probability distributions, sets, and strings and exposes
+  each rule’s mathematical guarantees
 - [`knotkit/distribution`](./packages/distribution): Computes probabilities, quantiles, moments, and seeded draws for
   named and caller-defined distributions
 - [`knotkit/hypothesis-test`](./packages/hypothesis-test): Computes t-test, ANOVA, rank-test, goodness-of-fit, and

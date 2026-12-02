@@ -159,7 +159,7 @@ describe('DISTANCE_RULES', () => {
     const higherIsBetter = DISTANCE_KINDS.filter((kind) => DISTANCE_RULES[kind].better === 'higher')
     const lowerIsBetter = DISTANCE_KINDS.filter((kind) => DISTANCE_RULES[kind].better === 'lower')
 
-    expect(higherIsBetter).toEqual(['cosine-similarity', 'jaccard-similarity'])
+    expect(higherIsBetter).toEqual(['cosine-similarity', 'jaccard-similarity', 'jaro-winkler-similarity'])
     expect(lowerIsBetter).toEqual([
       'manhattan',
       'euclidean',
@@ -169,6 +169,10 @@ describe('DISTANCE_RULES', () => {
       'kullback-leibler-divergence',
       'total-variation-distance',
       'jaccard-distance',
+      'levenshtein',
+      'damerau-levenshtein',
+      'hamming',
+      'indel',
     ])
   })
 

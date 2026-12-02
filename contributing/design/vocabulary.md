@@ -632,6 +632,15 @@ is `true` for a general guarantee, `false` for a rule with counterexamples, and 
 the scalar planar coordinate signature `(firstX, firstY, secondX, secondY)`. See the
 [distance API](../../packages/distance/README.md#api) for the domains and kind names.
 
+The `string` input domain compares Unicode code-point sequences. `levenshtein` counts insertions, deletions, and
+substitutions. `damerau-levenshtein` also counts adjacent transpositions and uses unrestricted edit sequences. `hamming`
+counts mismatches at corresponding positions within a fixed length. `boundedLevenshtein` returns the exact distance
+within an inclusive limit and `undefined` outside it.
+
+`boundedDamerauLevenshtein` applies the same return convention to unrestricted adjacent swaps. `indel` counts insertions
+and deletions. `jaroWinklerSimilarity` gives a higher score to a closer pair. `weightedLevenshtein` uses caller-supplied
+edit costs and can be directional. The two-argument rules in the catalog carry no edit budgets or costs.
+
 `closestInsertion` and `farthestInsertion` name which candidate wins; the shared machinery is not a third export, so
 neither heuristic is spelled `insertionTsp` or `insertionHeuristic`. They say nothing about where the tour starts, and
 the two problems that ship them start differently: `problems/metric-tsp` draws the first vertex from the caller's

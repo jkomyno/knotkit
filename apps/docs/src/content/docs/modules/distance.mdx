@@ -1,6 +1,6 @@
 ---
 title: knotkit/distance
-description: "Compares vectors, probability distributions, and sets and exposes each rule’s mathematical guarantees"
+description: "Compares vectors, probability distributions, sets, and strings and exposes each rule’s mathematical guarantees"
 sidebar:
   label: distance
 ---
@@ -20,6 +20,32 @@ import GuideRunner from '../../../components/GuideRunner.astro'
 <GuideRunner slug="modules/distance">
 
 ```ts twoslash
+import { boundedLevenshtein } from 'knotkit/distance'
+
+const query = 'headphones'
+const candidates = ['headphnes', 'headset', 'headphones']
+const matches = candidates
+  .flatMap((candidate) => {
+    const edits = boundedLevenshtein(query, candidate, 1)
+    return edits === undefined ? [] : [{ candidate, edits }]
+  })
+  .sort((first, second) => first.edits - second.edits)
+
+console.log(matches)
+// [{ candidate: 'headphones', edits: 0 }, { candidate: 'headphnes', edits: 1 }]
+```
+
+</GuideRunner>
+
+```ts twoslash
+import { damerauLevenshtein, hamming, levenshtein } from 'knotkit/distance'
+
+console.log(levenshtein('form', 'from')) // 2
+console.log(damerauLevenshtein('form', 'from')) // 1
+console.log(hamming('AB17', 'AB71')) // 2 positional mismatches
+```
+
+```ts twoslash
 import { DISTANCE_RULES, jaccardDistance, totalVariationDistance } from 'knotkit/distance'
 
 const distance = jaccardDistance(new Set(['a', 'b']), new Set(['b', 'c']))
@@ -33,8 +59,6 @@ const eventGap = totalVariationDistance([0.75, 0.25], [0.5, 0.5])
 // 0.25, or 25 percentage points
 ```
 
-</GuideRunner>
-
 ```ts twoslash
 import { DISTANCE_KINDS, DISTANCE_RULES } from 'knotkit/distance'
 
@@ -46,6 +70,21 @@ const scores = DISTANCE_KINDS.flatMap((kind) => {
   return []
 })
 // [{ kind: 'manhattan', score: 7 }, { kind: 'euclidean', score: 5 }]
+```
+
+```ts twoslash
+import { boundedDamerauLevenshtein, indel, jaroWinklerSimilarity, weightedLevenshtein } from 'knotkit/distance'
+
+console.log(boundedDamerauLevenshtein('form', 'from', 1)) // 1
+console.log(jaroWinklerSimilarity('MARTHA', 'MARHTA').toFixed(3)) // '0.961'
+console.log(indel('cat', 'cut')) // 2
+console.log(
+  weightedLevenshtein('C0DE', 'CODE', {
+    insertion: 1,
+    deletion: 1,
+    substitution: (from, to) => (from === '0' && to === 'O' ? 0.25 : 1),
+  }),
+) // 0.25
 ```
 
 ## What it solves

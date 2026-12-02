@@ -18,6 +18,7 @@ import { sketches } from './sketches.mjs'
 import { sortedBlock } from './sorted-block.mjs'
 import { sortedMerge } from './sorted-merge.mjs'
 import { staticFilter } from './static-filter.mjs'
+import { stringDistances } from './string-distances.mjs'
 import { structures } from './structures.mjs'
 
 const plans = [
@@ -37,6 +38,7 @@ const plans = [
   ...staticFilter,
   eGraphClosure,
   ...sortedMerge,
+  stringDistances,
 ]
 const modelText = (name) => readFile(new URL(`./models/${name}.tla`, import.meta.url), 'utf8')
 const explorer = await modelText('Explore')
@@ -67,10 +69,13 @@ const otherFactories = {
     'tupleCursor',
   ],
   distance: [
+    'boundedDamerauLevenshtein',
+    'boundedLevenshtein',
     'jaccardOverlap',
     'uncheckedEuclideanDistance2D',
     'uncheckedSquaredEuclideanDistance',
     'uncheckedSquaredEuclideanDistance2D',
+    'weightedLevenshtein',
   ],
   distribution: [
     'sampleMean',
