@@ -9,7 +9,9 @@ import {
   type Graph,
   type GraphKind,
   path,
+  reaches,
   topologicalOrder,
+  transitiveClosure,
 } from '../../src'
 import {
   build,
@@ -306,6 +308,33 @@ describe('floydWarshall', () => {
 
         for (const [, graph] of everyLayout(spec)) {
           expect(floydWarshall(graph)).toStrictEqual({ negativeCycle: false, distance: Float64Array.from(expected) })
+        }
+      }),
+    )
+  })
+})
+
+describe('transitiveClosure', () => {
+  it('matches a search from the neighbors of every vertex, identically on every layout and a hand-written adjacency', () => {
+    fc.assert(
+      fc.property(graphSpecArbitrary({ maxVertices: 40, maxEdges: 60 }), (spec) => {
+        const model = modelOf(spec)
+        const reference = transitiveClosure(modelAdjacency(model))
+
+        for (let from = 0; from < spec.vertexCount; from += 1) {
+          const hops = bellmanFord(
+            model,
+            model.out[from].map(([to]) => to),
+            () => 1,
+          )
+
+          for (let to = 0; to < spec.vertexCount; to += 1) {
+            expect(reaches(reference, from, to)).toBe(hops[to] !== Infinity)
+          }
+        }
+
+        for (const [, graph] of everyLayout(spec)) {
+          expect(transitiveClosure(graph)).toStrictEqual(reference)
         }
       }),
     )

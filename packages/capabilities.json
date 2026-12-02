@@ -2484,7 +2484,7 @@
         "find the fewest-hops route between two points or the cheapest routes to selected destinations, all reachable points, or between every pair on a small graph",
         "order tasks, builds, or courses so every dependency comes first, or find the cycle that makes that impossible",
         "count the islands or connected pieces of a map, a grid, or a network, and say which piece each item is in",
-        "decide whether one item can reach another, and list the steps of the path between them",
+        "decide whether one item can reach another, list the steps of the path between them, or answer it for every pair at once, such as every task's transitive dependencies",
         "ask who depends on an item and what it depends on, with in-degree and out-degree",
         "store a graph from an edge list as compact typed arrays, and persist it as bytes"
       ],
@@ -2718,6 +2718,39 @@
           "example": {
             "file": "__tests__/examples/floydWarshall.ts",
             "expected": [0, 4, 5, null, 0, 1, null, null, 0]
+          }
+        },
+        {
+          "name": "transitiveClosure",
+          "returns": "TransitiveClosureResult",
+          "summary": "Which vertices each vertex reaches by a walk of one or more edges, as a row-major bit matrix of ⌈n / 32⌉ words per row; runs on every layout and allocates its own 4n⌈n / 32⌉-byte matrix; O(n + m) for Tarjan's strongly connected components plus n / 32 word operations per vertex and per distinct pair of components an edge joins.",
+          "since": "0.3.0",
+          "complexity": null,
+          "mutates": false,
+          "throws": [
+            "MAX_CAPACITY_EXCEEDED",
+            "INVALID_VERTEX",
+            "INVALID_WEIGHT",
+            "INVALID_VERTEX_COUNT",
+            "INVALID_FLAG",
+            "MODIFIED_DURING_ITERATION"
+          ],
+          "example": {
+            "file": "__tests__/examples/transitiveClosure.ts",
+            "expected": [false, true, true, false]
+          }
+        },
+        {
+          "name": "reaches",
+          "returns": "boolean",
+          "summary": "Whether a walk of one or more edges leads from one vertex to another, read from a transitiveClosure result; O(1).",
+          "since": "0.3.0",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_VERTEX"],
+          "example": {
+            "file": "__tests__/examples/reaches.ts",
+            "expected": [true, false, true]
           }
         },
         {

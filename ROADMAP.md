@@ -124,6 +124,13 @@ a package that ships because a table had a gap is a package somebody has to keep
 - **A JSON format and lazy tuple iteration over edges.** `edges()` columns are the inspectable projection. Trigger: a
   JSON-only consumer.
 
+### `knotkit/fixpoint`
+
+- **Delta-driven revisits.** A revisited equation reads each input's whole fact, so a set-valued fact such as liveness
+  pays for its full size every time one input gains an element. Handing an equation only what changed since its last
+  evaluation needs a join and a difference beside `lessThanOrEqual`, which changes what every caller supplies. Trigger:
+  a fixpoint benchmark whose revisit time grows with fact size while each revisit's change stays small.
+
 ### `knotkit/cache`
 
 - **Caching asynchronous failures.** Start when a caller needs to cache a failed load for a cooldown before retrying.
