@@ -169,6 +169,37 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
     expect(pq.keyOf('a')).toBe(1)
   })
 
+  it.each([
+    ['rise', [0, 5, 1, 9, 8, 4, 2], 3, [0, 6, 1, 3, 4, 10, 9, 8, 7, 5, 2], 5],
+    ['sink', [0, 1, 5, 2, 3, 6, 7], 1, [0, 1, 5, 6, 7, 2, 3, 8, 9, 10], 1],
+  ] as const)(
+    'drains by priority after deleting an entry whose replacement must %s',
+    (_direction, binaryKeys, binaryIndex, fourAryKeys, fourAryIndex) => {
+      const pq = make()
+      const sign = effective(0, 1) < 0 ? 1 : -1
+      const fourAry = 'arity' in pq && pq.arity === 4
+      const keys = fourAry ? fourAryKeys : binaryKeys
+      const cancelled = `v${fourAry ? fourAryIndex : binaryIndex}`
+      const entries = keys.map((key, index) => [sign * key, `v${index}`] as const)
+
+      for (const [key, value] of entries) {
+        pq.push(key, value)
+      }
+
+      expect(pq.delete('missing')).toBe(false)
+      expect(pq.delete(cancelled)).toBe(true)
+      expect(pq.has(cancelled)).toBe(false)
+      expect(pq.delete(cancelled)).toBe(false)
+      expect(drainEntries(pq)).toEqual(
+        entries.filter(([, value]) => value !== cancelled).toSorted(([left], [right]) => effective(left, right)),
+      )
+
+      pq.push(12, cancelled)
+
+      expect(pq.popEntry()).toEqual([12, cancelled])
+    },
+  )
+
   it('updateKey bubbles an improved key to the root', () => {
     const pq = make([
       [5, 'a'],
@@ -475,6 +506,19 @@ describe('comparator-equal updateKey is O(1)', () => {
 })
 
 describe('value identity', () => {
+  it('deletes by SameValueZero and tracks the replacement when keys tie', () => {
+    const pq = minPriorityQueue<number, number | undefined>(numberOrder, [
+      [0, 0],
+      [1, Number.NaN],
+      [1, undefined],
+    ])
+
+    expect(pq.delete(Number.NaN)).toBe(true)
+    expect(pq.keyOf(undefined)).toBe(1)
+    expect(pq.delete(-0)).toBe(true)
+    expect(drainEntries(pq)).toEqual([[1, undefined]])
+  })
+
   it('distinguishes object values by reference, not structure', () => {
     const first = { id: 1 }
     const second = { id: 1 }

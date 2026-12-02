@@ -279,15 +279,13 @@ Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by
 - repeatedly take the smallest or largest item from a changing collection
 - run Dijkstra, Prim, or A* with decrease-key on a keyed queue
 - keep a running top-k over a stream, evicting the worst entry as it arrives
-- schedule tasks by priority and re-prioritize work that is already queued
+- schedule tasks by priority, change their priority, or cancel queued work
 - drain a set in sorted order without sorting all of it first
 
 Use another option for these cases.
 
 - sort a fixed array once → Array.prototype.sort with a comparator
 - an exact set or map, with no ordering → Set, Map
-- remove an arbitrary resident entry, or cancel a queued task → a Map plus a heap of stale entries re-checked on pop;
-  delete is not implemented
 - track which elements are connected, and merge groups → knotkit/disjoint-set
 - count distinct values or estimate frequencies in bounded memory → knotkit/scalar-sketch
 - decrease-key when values are sparse or arbitrary, or the dense integer domain capacity is unknown → minPriorityQueue

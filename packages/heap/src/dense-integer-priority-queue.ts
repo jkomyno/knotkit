@@ -177,16 +177,28 @@ function buildDenseQueue(
     return values[0]
   }
 
-  function pop(): number {
-    const value = root()
-
+  function removeAt(slot: number, value: number): void {
     size--
     positions[value] = 0
 
-    if (size > 0) {
-      siftDown(0, values[size])
-    }
+    if (slot < size) {
+      const last = values[size]
+      const repairDirection = slot === 0 ? -1 : keyOrder(keys[value], keys[last])
 
+      if (repairDirection > 0) {
+        siftUp(slot, last)
+      } else if (repairDirection < 0) {
+        siftDown(slot, last)
+      } else {
+        place(slot, last)
+      }
+    }
+  }
+
+  function pop(): number {
+    const value = root()
+
+    removeAt(0, value)
     return value
   }
 
@@ -228,6 +240,16 @@ function buildDenseQueue(
       return [keys[value], value]
     },
     push: (key, value) => siftUp(append(key, value), value),
+    delete: (value) => {
+      const position = positions[value]
+
+      if (!(position > 0)) {
+        return false
+      }
+
+      removeAt(position - 1, value)
+      return true
+    },
     pop,
     popEntry: () => {
       const value = pop()

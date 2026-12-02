@@ -620,7 +620,7 @@ for (const [layouts, layoutArguments] of [
       {
         model: 'PriorityQueue',
         constants: `Smallest = ${min ? 'TRUE' : 'FALSE'}`,
-        actions: ['insert(a,1)', 'insert(b,2)', 'rekey(a,3)', 'pop'],
+        actions: ['insert(a,1)', 'insert(b,2)', 'rekey(a,3)', 'pop', 'delete(a)'],
         depth: 5,
       },
       (make, history) => {
@@ -628,7 +628,11 @@ for (const [layouts, layoutArguments] of [
         const entries = new Map()
         const ordered = () => [...entries].toSorted((a, b) => (min ? a[1] - b[1] : b[1] - a[1]))
 
+        let deleted = false
+
         for (const op of history) {
+          deleted = false
+
           if (op <= 2 && !entries.has(op)) {
             queue.push(op, op)
             entries.set(op, op)
@@ -645,6 +649,11 @@ for (const [layouts, layoutArguments] of [
             assert.deepEqual(queue.popEntry(), [key, value])
             entries.delete(value)
           }
+
+          if (op === 5) {
+            deleted = queue.delete(1)
+            assert.equal(deleted, entries.delete(1))
+          }
         }
 
         assert.equal(queue.size, entries.size)
@@ -658,7 +667,7 @@ for (const [layouts, layoutArguments] of [
           assert.deepEqual(queue.popEntry(), [key, value])
         }
 
-        return residentKeys
+        return [residentKeys, deleted]
       },
     )
   }

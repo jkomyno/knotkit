@@ -30,10 +30,8 @@ concept.
 | range minima or maxima over a mutable array | `knotkit/segment-tree` for aggregates beyond the frequency sums in [frequency tables](./packages/frequency-table) | a benchmarked workload needs range minima or maxima after point updates                                         |
 | budgeted monotone submodular maximization   | an L3 package of `greedy`, `lazy-greedy`, and `stochastic-greedy` solvers over an injected marginal-gain oracle   | a second problem, likely RR-set influence maximization, needs the contract `problems/budget-allocation` defines |
 
-The second is **density inside the packages that do ship**. `knotkit/heap` has no `delete`, so a scheduler can lower a
-key but cannot cancel an entry. It is recorded under [shipped modules](#shipped-modules) rather than here, because it
-needs a design pass on a package that exists, not a new package. It is named in this section only because it decides
-whether a caller stays, which is the same question the table above answers.
+The second is **density inside the packages that do ship**. See [shipped modules](#shipped-modules) for operations that
+would extend an existing package.
 
 Triggers, not dates. A row moves when the stated evidence appears, and not because the tree looks incomplete without it:
 a package that ships because a table had a gap is a package somebody has to keep correct forever.
@@ -59,8 +57,6 @@ a package that ships because a table had a gap is a package somebody has to keep
 
 ### `knotkit/heap`
 
-- **`delete(value)` on priority queues.** A scheduler can lower a key but cannot cancel an entry. Trigger: a workload
-  that cancels resident entries and measures lazy deletion against an indexed removal.
 - **`pushPop(value)`**. Trigger: a caller that needs to insert first and return the resulting extreme in one operation.
 - **`drain()` convenience iterator.** Destructive-iteration semantics need their own design pass.
 - **Exported `lessThan`/`greaterThan`** order-derived predicates. Internal and test-local for now.

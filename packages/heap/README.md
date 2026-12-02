@@ -5,9 +5,9 @@
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 [![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/heap/)
 
-`knotkit/heap` provides binary and k-ary heaps, min and max, plus indexed priority queues with O(1) lookup and in-place
-`updateKey`, all ordered by a comparator you supply. Use it under schedulers, Dijkstra-style algorithms, event loops,
-top-k selection, and any workload that repeatedly takes the best remaining item.
+`knotkit/heap` provides binary and k-ary heaps, min and max, plus indexed priority queues with in-place key updates and
+deletion, all ordered by a comparator you supply. Use it under schedulers, Dijkstra-style algorithms, event loops, top-k
+selection, and any workload that repeatedly takes the best remaining item.
 
 Construction from an iterable is O(n) with Floyd's bottom-up heapify, `push` and `pop` are logarithmic, and every
 structure serializes to a binary or JSON snapshot that restores exactly.
@@ -43,7 +43,8 @@ if (7 > largest.peek()) largest.replaceRoot(7) // returns 3
 largest.peek() // 5
 ```
 
-An indexed priority queue tracks values by identity and orders them by key, so a key can change in place:
+An indexed priority queue tracks values by identity. Change a job's priority with `updateKey` or cancel it with
+`delete`.
 
 ```ts
 import { maxPriorityQueue, numberOrder } from 'knotkit/heap'
@@ -58,6 +59,9 @@ pq.peek() // 'a'
 pq.updateKey(10, 'b') // 'b' climbs to the root
 pq.peek() // 'b'
 pq.keyOf('b') // 10
+pq.delete('b') // true
+pq.peek() // 'a'
+pq.delete('b') // false
 ```
 
 ### Demo
@@ -76,7 +80,7 @@ fixture. Decreasing priorities by identity favors the shallower 4-ary queue. [Op
 | Situation                                              | Choose                                                   |
 | ------------------------------------------------------ | -------------------------------------------------------- |
 | You only push and pop elements                         | A heap: `minBinaryHeap` / `maxBinaryHeap`                |
-| You change a resident element's priority               | A priority queue: `minPriorityQueue`, `maxPriorityQueue` |
+| You change a priority or cancel a queued value         | A priority queue: `minPriorityQueue`, `maxPriorityQueue` |
 | The same value may be resident more than once          | A heap; priority-queue values are unique                 |
 | Pushes far outnumber pops                              | A k-ary layout (`minKHeap`, `minKPriorityQueue`)         |
 | Pops are as frequent as pushes                         | The binary layout                                        |
@@ -132,6 +136,7 @@ Members from `push(key, value)` down exist on priority queues only, where `n` is
 | `peekEntry()`           | Fresh `readonly [key, value]` tuple for the top entry | O(1)         | O(1)         |
 | `popEntry()`            | Removes the extreme entry, returns a fresh tuple      | O(log n)     | O(k log_k n) |
 | `updateKey(key, value)` | Replaces a resident value's key, sifts one direction  | O(log n)     | O(k log_k n) |
+| `delete(value)`         | Deletes a value and returns whether it was resident   | O(log n)     | O(k log_k n) |
 | `keyOf(value)`          | The key currently stored for `value`                  | O(1) average | O(1) average |
 | `has(value)`            | Whether `value` is resident                           | O(1) average | O(1) average |
 | `clear()`               | Removes every element or entry (O(n) on queues)       | O(1) / O(n)  | O(1) / O(n)  |
@@ -149,9 +154,12 @@ previously resident priority-queue value can be pushed again.
 `peek`, `pop`, `replaceRoot`, `peekEntry`, and `popEntry` throw `EMPTY` on an empty structure rather than returning
 `undefined`. Heap elements may repeat; elements that compare equal have unspecified relative extraction order.
 Priority-queue values are unique by `SameValueZero`: objects match by reference, `NaN` matches itself, and `0` matches
-`-0`. Pushing a resident value throws `DUPLICATE_VALUE`; a value becomes pushable again once popped. Duplicate keys are
-fine. `keyOf` and `updateKey` throw `VALUE_NOT_FOUND` for an absent value; a comparator-equal key in `updateKey`
-replaces the stored key in O(1) with no movement.
+`-0`. Pushing a resident value throws `DUPLICATE_VALUE`. A value becomes pushable again after it is popped or deleted.
+Duplicate keys are allowed. `keyOf` and `updateKey` throw `VALUE_NOT_FOUND` for an absent value. An equal-priority key
+update keeps the entry in place.
+
+The table gives costs once the position index exists. The first `keyOf`, `updateKey`, or successful `delete` builds it
+in O(n) if needed. Deleting an absent value returns `false` in O(1) average time.
 
 ### Orders
 
@@ -174,20 +182,20 @@ resident. Violating either leaves the structure inconsistent with no error signa
 `denseIntegerMinPriorityQueue(capacity, numberOrder, entries?)` preallocates an integer domain `[0, capacity)`, for
 example the vertices of a road graph. It keeps numeric keys in `Float64Array` and positions in `Int32Array`, using no
 hash index. Construction takes `O(capacity + entries)` time including allocation and Floyd heapify. Key reads and
-membership take constant time. Inserts, extraction, and changes to a key take logarithmic time in the number of
-residents. `clear()` releases the residents in linear time and keeps the arrays for reuse. `entries()` and iteration
+membership take constant time. Inserts, extraction, deletion, and changes to a key take logarithmic time in the number
+of residents. `clear()` releases the residents in linear time and keeps the arrays for reuse. `entries()` and iteration
 behave as on the other queues.
 
 The factory accepts a capacity from zero through 2³¹ − 1. A push outside the domain throws `INVALID_VALUE`. Pushing a
-resident id throws `DUPLICATE_VALUE`; an extracted or cleared id can be pushed again. Membership returns false for an
-out-of-domain id. Key reads and updates of any missing id throw `VALUE_NOT_FOUND`.
+resident id throws `DUPLICATE_VALUE`. An extracted, deleted, or cleared id can be pushed again. Membership and deletion
+return `false` for an out-of-domain id. Key reads and updates of any missing id throw `VALUE_NOT_FOUND`.
 
 The binary wire format stores capacity alongside arity 2 and uses parallel key and value runs in exact heap order. JSON
 projects the same entries and capacity. Both formats enforce the decoder's one-million-entry capacity budget for this
 layout. Supply numeric codecs and the original order to the binary decoder.
 
-The dense layout is covered by the existing bounded priority-queue model and by an interleaved reference-model property
-test. The heap benchmark's dense-domain workload sweeps the new layout alongside binary and k-ary queues.
+The bounded priority-queue model checks all five layouts against insertion, key updates, deletion, and extraction. The
+dense layout also has an interleaved reference-model property test and a dense-domain benchmark.
 
 ## Save and restore
 
@@ -311,6 +319,16 @@ bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/heap.benc
 Each `bench.compare` prints a table and a `knotkit-benchmark` JSON line; set `KNOTKIT_BENCH_SAMPLES=1` to include the
 raw samples. Re-measure on your deployment hardware and keep generated reports local.
 
+### Cancel queued jobs
+
+The cancellation benchmark starts with 10,000 jobs, cancels 5,000, then drains the survivors in priority order. Indexed
+deletion leaves 5,000 entries in the queue. The lazy cancellation set leaves all 10,000 entries in the heap until they
+are popped. Both start with fresh heaps outside the timer. Run the comparison from `packages/heap`.
+
+```bash
+bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/priority-queue.bench.ts -t 'cancel and drain'
+```
+
 ### Fixed-size top-k replacement
 
 On an Apple M1 Pro with Bun 1.4.0, a batch of 4,096 admitted values in a 32-element binary min heap took **0.116 ms**
@@ -349,10 +367,10 @@ Plain heap `pop` promotes the better child down to a leaf, then inserts the form
 typically belongs near the bottom, so this saves comparisons during draining. Construction retains its early-exit sift.
 The factory selects the root kernel and push implementation once, and native array `pop` truncates storage.
 
-Priority queues store `{ key, value }` entries in the same array layout, compared by key, plus a `Set<V>` for membership
-and a lazily-created `Map<V, number>` from value to live index. Bulk construction and deserialization check values with
-the set and heapify without the map; the first `keyOf` or `updateKey` builds it in O(n), after which indexed operations
-stay O(1) average and every sift write refreshes one map entry. A construct-and-drain workload never activates the map.
+Generic priority queues store `{ key, value }` entries in the same array layout, plus a `Set<V>` for membership and a
+lazy `Map<V, number>` from value to heap position. A sift updates the position of each entry it moves. Deletion fills
+the vacant position with the final entry and compares the two keys to choose the direction of the sift. A queue used
+only for pushes and pops never builds the map.
 
 ## License
 

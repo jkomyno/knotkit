@@ -2686,7 +2686,7 @@
         "repeatedly take the smallest or largest item from a changing collection",
         "run Dijkstra, Prim, or A* with decrease-key on a keyed queue",
         "keep a running top-k over a stream, evicting the worst entry as it arrives",
-        "schedule tasks by priority and re-prioritize work that is already queued",
+        "schedule tasks by priority, change their priority, or cancel queued work",
         "drain a set in sorted order without sorting all of it first"
       ],
       "notFor": [
@@ -2697,10 +2697,6 @@
         {
           "need": "an exact set or map, with no ordering",
           "use": "Set, Map"
-        },
-        {
-          "need": "remove an arbitrary resident entry, or cancel a queued task",
-          "use": "a Map plus a heap of stale entries re-checked on pop; delete is not implemented"
         },
         {
           "need": "track which elements are connected, and merge groups",
@@ -2818,13 +2814,14 @@
           "name": "minPriorityQueue",
           "returns": "BinaryPriorityQueue<K, V>",
           "kind": "binary-priority-queue-min",
-          "summary": "Indexed binary min queue: unique values, O(1) key lookup, in-place decrease-key.",
+          "summary": "Indexed binary min queue with unique values, in-place key updates, and deletion.",
           "since": "0.1.0",
           "complexity": {
             "peek": "O(1)",
             "pop": "O(log n)",
             "push": "O(log n)",
             "updateKey": "O(log n)",
+            "delete": "O(log n) once indexed, O(n) on a first hit without the index, O(1) average on a miss",
             "keyOf": "O(1) average",
             "clear": "O(n)",
             "entries": "O(n)",
@@ -2845,13 +2842,14 @@
           "name": "maxPriorityQueue",
           "returns": "BinaryPriorityQueue<K, V>",
           "kind": "binary-priority-queue-max",
-          "summary": "Indexed binary max queue: unique values, O(1) key lookup, in-place decrease-key.",
+          "summary": "Indexed binary max queue with unique values, in-place key updates, and deletion.",
           "since": "0.1.0",
           "complexity": {
             "peek": "O(1)",
             "pop": "O(log n)",
             "push": "O(log n)",
             "updateKey": "O(log n)",
+            "delete": "O(log n) once indexed, O(n) on a first hit without the index, O(1) average on a miss",
             "keyOf": "O(1) average",
             "clear": "O(n)",
             "entries": "O(n)",
@@ -2875,6 +2873,7 @@
             "pop": "O(k log_k n)",
             "push": "O(log_k n)",
             "updateKey": "O(k log_k n)",
+            "delete": "O(k log_k n) once indexed, O(n) on a first hit without the index, O(1) average on a miss",
             "keyOf": "O(1) average",
             "clear": "O(n)",
             "entries": "O(n)",
@@ -2898,6 +2897,7 @@
             "pop": "O(k log_k n)",
             "push": "O(log_k n)",
             "updateKey": "O(k log_k n)",
+            "delete": "O(k log_k n) once indexed, O(n) on a first hit without the index, O(1) average on a miss",
             "keyOf": "O(1) average",
             "clear": "O(n)",
             "entries": "O(n)",
@@ -2967,6 +2967,7 @@
             "pop": "O(log n)",
             "popEntry": "O(log n)",
             "updateKey": "O(log n)",
+            "delete": "O(log n)",
             "clear": "O(n)",
             "entries": "O(n)",
             "[Symbol.iterator]": "O(n)"
@@ -3007,13 +3008,13 @@
         {
           "value": "binary-priority-queue-min",
           "factory": "minPriorityQueue",
-          "chooseWhen": "resident values require in-place re-keying, the dense numeric domain is unavailable, and pop count is at least the decrease-key count",
+          "chooseWhen": "resident values must be re-keyed or deleted, the dense numeric domain is unavailable, and pop count is at least the decrease-key count",
           "cost": "2 comparisons per sift level plus one Map lookup per key read"
         },
         {
           "value": "binary-priority-queue-max",
           "factory": "maxPriorityQueue",
-          "chooseWhen": "resident values must be re-keyed in place and the caller needs the largest key first",
+          "chooseWhen": "resident values must be re-keyed or deleted and the caller needs the largest key first",
           "cost": "2 comparisons per sift level plus one Map lookup per key read"
         },
         {
@@ -3031,7 +3032,7 @@
         {
           "value": "dense-integer-priority-queue-min",
           "factory": "denseIntegerMinPriorityQueue",
-          "chooseWhen": "numeric keys require resident decrease-key and values index a known fixed dense integer domain",
+          "chooseWhen": "the caller needs a min queue with resident key updates or deletion, the keys are numeric, and values index a known fixed dense integer domain",
           "cost": "O(capacity) space with constant-time direct position lookup and two comparisons per sift-down level"
         }
       ],

@@ -14,15 +14,15 @@
  * move below the child key when it compares greater; max kinds: when it
  * compares smaller — never a `reverseOrder` wrapper on the hot path), plus
  * a `Set<V>` for membership and a lazily-created `Map<V, number>` from value
- * to live index for `keyOf`/`updateKey`. Values are the queue's identity:
+ * to live index for `keyOf`, `updateKey`, and `delete`. Values are the queue's identity:
  * unique by SameValueZero (the equality `Set` and `Map` themselves use),
  * while keys may duplicate freely.
  *
  * Membership is tracked separately from the optional index overlay. Before
  * an indexed lookup is requested, structural writes use only the membership
  * set, so a construct-and-drain workload pays no index-map writes. The first
- * `keyOf` or `updateKey` builds the map in O(n); after that, every structural
- * write goes through the indexed `place` and keeps the overlay exact.
+ * `keyOf`, `updateKey`, or successful `delete` builds the map in O(n). Later
+ * writes keep the overlay current.
  *
  * Bulk construction — initial entries here, deserialization in
  * `./serialization.ts` — fills the entry array while checking value
@@ -125,9 +125,16 @@ export interface PriorityQueueSurface<in out K, in out V> {
    * unsoundly through the `PriorityQueue` union (see the interface comment).
    *
    * @throws {HeapInvalidInputError} With code `DUPLICATE_VALUE` when `value`
-   * is already resident. A value becomes pushable again after it is popped.
+   * is already resident. A value becomes pushable again after removal.
    */
   readonly push: (key: K, value: V) => void
+  /**
+   * Remove `value` by identity and return `true` if it was resident.
+   * An absent value returns `false` in O(1) average time. A successful
+   * deletion costs O(log n) for binary queues or O(k log_k n) for k-ary
+   * queues after the generic queue's O(n) index construction on first use.
+   */
+  readonly delete: (value: V) => boolean
   /**
    * Replace the key of a resident value and restore the heap invariant in
    * the one direction the change requires. O(log n) binary, O(k log_k n)
@@ -345,38 +352,53 @@ function createPqMethods<K, V>(
     return nodes[0]
   }
 
-  /**
-   * Remove and return the root entry. The move-and-sift is guarded on size,
-   * never on the extracted value: `undefined` is a legitimate value, so a
-   * value-based guard would return the root twice while stranding it.
-   *
-   * The overlay's stale entry for the extracted root is deleted *after* the
-   * sift: the sift's `place` calls rewrite the index of every entry that
-   * moved, but no `place` ever mentions the root, so its old mapping
-   * survives the sift and dies here.
-   */
+  function removeAt(index: number): PQEntry<K, V> {
+    const removed = nodes[index]
+    const lastIndex = nodes.length - 1
+    const last = nodes[lastIndex]
+
+    nodes.length = lastIndex
+
+    if (index < lastIndex) {
+      nodes[index] = last
+      const repairDirection = index === 0 ? -1 : keyOrder(removed.key, last.key) * direction
+
+      if (repairDirection > 0) {
+        siftUpIndexed(nodes, keyOrder, direction, valueToIndex, index)
+      } else if (repairDirection < 0) {
+        siftDownIndexed(nodes, keyOrder, direction, valueToIndex, index)
+      } else {
+        valueToIndex?.set(last.value, index)
+      }
+    }
+
+    values.delete(removed.value)
+    valueToIndex?.delete(removed.value)
+
+    return removed
+  }
+
   function extractRoot(): PQEntry<K, V> {
     if (nodes.length === 0) {
       throw new HeapInvalidInputError('EMPTY', 'Cannot pop from an empty priority queue')
     }
 
-    const root = nodes[0]
+    return removeAt(0)
+  }
 
-    if (nodes.length > 1) {
-      const last = nodes[nodes.length - 1]
-
-      nodes.length -= 1
-      nodes[0] = last
-      valueToIndex?.set(last.value, 0)
-      siftDownIndexed(nodes, keyOrder, direction, valueToIndex, 0)
-    } else {
-      nodes.length = 0
+  function deleteValue(value: V): boolean {
+    if (valueToIndex === undefined && values.has(value)) {
+      valueToIndex = indexValues(nodes)
     }
 
-    values.delete(root.value)
-    valueToIndex?.delete(root.value)
+    const index = valueToIndex?.get(value)
 
-    return root
+    if (index === undefined) {
+      return false
+    }
+
+    removeAt(index)
+    return true
   }
 
   function push(key: K, value: V): void {
@@ -478,6 +500,7 @@ function createPqMethods<K, V>(
     },
 
     push,
+    delete: deleteValue,
     updateKey,
     keyOf,
     clear,
@@ -572,7 +595,7 @@ function buildKPriorityQueue<K, V>(
  * Construction is index-lazy: the entries are copied and checked for
  * duplicate values in one pass, Floyd's bottom-up O(n) heapification runs
  * without an index map, and the value-to-index overlay is built only when
- * `keyOf` or `updateKey` first needs it. A construct-and-drain workload
+ * `keyOf`, `updateKey`, or a successful `delete` first needs it. A construct-and-drain workload
  * therefore performs no positional map writes.
  *
  * @param keyOrder - Total ordering over the keys.
@@ -733,8 +756,8 @@ export function maxKPriorityQueue<K, V>(
  * satisfies the heap invariant under `keyOrder` in the direction `kind`
  * fixes. Internal to this package; `./serialization.ts` calls it after
  * validating a payload, so the restored layout is exactly the array it was
- * handed — never reheapified. The value-to-index overlay is rebuilt from
- * the adopted entries in one O(n) sweep; values are assumed already unique.
+ * handed. The value-to-index overlay is built lazily from the adopted
+ * entries, whose values are already unique.
  *
  * The array is captured by reference, not copied: it becomes the queue's
  * internal storage, and mutating it afterwards is unsupported.

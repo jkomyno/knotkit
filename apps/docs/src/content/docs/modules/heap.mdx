@@ -24,7 +24,7 @@ resident entry's key changes, which is the case Dijkstra, Prim, and A\* are buil
   <Complexity
     time="O(n) build, O(log n) push/pop, O(1) peek"
     space="O(n), or O(n) plus a position index"
-    note="Floyd's bottom-up heapify; updateKey is O(log n) through the index, never a search"
+    note="After the position index is built, binary updateKey and delete take O(log n)"
   />
 </div>
 
@@ -53,7 +53,12 @@ const queue = minPriorityQueue(numberOrder, [
 ])
 queue.updateKey(0, 'layout') // sifts in place, no search
 queue.peek() // 'layout'
+queue.delete('layout') // true. The job leaves the queue immediately.
+queue.peek() // 'parse'
 ```
+
+Call `queue.delete(value)` to cancel a resident job by value. It returns `false` if the job is already absent. The
+first successful deletion can build the position index in O(n) if a key lookup or update has yet to build it.
 
 To keep the three largest values, hold a **min** heap and admit only values that beat its root: an inverted order is
 what makes an eviction structure out of a priority structure.
@@ -66,8 +71,8 @@ The `kind` table on this page carries the predicates; the short version is the o
 | ------------------------------------------------ | --------------------------------------- | ------------------------------------------------------------------ |
 | pops at least as frequent as pushes, values only | `minBinaryHeap` / `maxBinaryHeap`       | fewest comparisons per sift level at the same depth                |
 | pushes far outnumber pops, values only           | `minKHeap` / `maxKHeap` with `k = 4`    | a flatter tree pays `k` comparisons over fewer levels              |
-| resident values are re-keyed                     | `minPriorityQueue` / `maxPriorityQueue` | O(1) lookup and an in-place sift; a heap cannot find its own entry |
-| keys are dense integers and re-keying dominates  | `denseIntegerMinPriorityQueue`          | no value-to-index registry at all                                  |
+| resident values are re-keyed or canceled         | `minPriorityQueue` / `maxPriorityQueue` | the index finds the entry and the heap repairs its order            |
+| numeric keys and a fixed dense integer ID range  | `denseIntegerMinPriorityQueue`          | the ID indexes the position array directly                         |
 
 Every layout, with the rule for choosing it:
 
