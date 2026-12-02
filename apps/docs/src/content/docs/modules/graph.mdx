@@ -1,6 +1,6 @@
 ---
 title: knotkit/graph
-description: "Provides breadth-first search, Dijkstra, topological order, and connected components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix"
+description: "Provides paths, dependency ordering, and directed or undirected components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix"
 sidebar:
   label: graph
 ---
@@ -43,6 +43,30 @@ else result.cycle // the courses that wait on each other
 ```
 
 </GuideRunner>
+
+```ts twoslash
+import { compressedSparseRowGraph, stronglyConnectedComponents } from 'knotkit/graph'
+
+const modules = ['types', 'schema', 'parser', 'api']
+const dependencies = compressedSparseRowGraph({
+  vertexCount: modules.length,
+  directed: true,
+  weighted: false,
+  edges: [
+    [0, 1],
+    [1, 0],
+    [1, 2],
+    [2, 3],
+  ],
+})
+
+const { count, component } = stronglyConnectedComponents(dependencies)
+const buildGroups = Array.from({ length: count }, (): string[] => [])
+for (const [vertex, name] of modules.entries()) {
+  buildGroups[component[vertex]].push(name)
+}
+buildGroups // [['types', 'schema'], ['parser'], ['api']]
+```
 
 ```ts twoslash
 import { compressedSparseRowGraph, dijkstra, path } from 'knotkit/graph'

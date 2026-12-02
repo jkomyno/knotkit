@@ -126,7 +126,7 @@ function checkFigure(figure: Figure, where: string): void {
   }
 }
 
-/** Every input at its default, then each input alone at its lower and upper bound. */
+/** Every input at its default, then each input alone at a different bound or option. */
 function inputSweep(inputs: readonly DemoInput[]): readonly DemoValues[] {
   const defaults: DemoValues = Object.fromEntries(inputs.map((input) => [input.id, input.value]))
   const sweep: DemoValues[] = [defaults]
@@ -135,7 +135,9 @@ function inputSweep(inputs: readonly DemoInput[]): readonly DemoValues[] {
     const ends = input.kind === 'range' ? [input.min, input.max] : input.options.map(({ value }) => value)
 
     for (const value of ends) {
-      sweep.push({ ...defaults, [input.id]: value })
+      if (value !== input.value) {
+        sweep.push({ ...defaults, [input.id]: value })
+      }
     }
   }
 

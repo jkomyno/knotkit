@@ -162,8 +162,8 @@ performance evidence, and how the structure works.
   equivalent expression
 - [`knotkit/evolution`](./packages/evolution): Runs deterministic population evolution with index-based parent selection
   and immutable permutation operators
-- [`knotkit/graph`](./packages/graph): Provides breadth-first search, Dijkstra, topological order, and connected
-  components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix
+- [`knotkit/graph`](./packages/graph): Provides paths, dependency ordering, and directed or undirected components over
+  integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix
 
 ### Randomness and statistics
 

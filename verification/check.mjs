@@ -17,6 +17,7 @@ import { sketches } from './sketches.mjs'
 import { sortedBlock } from './sorted-block.mjs'
 import { sortedMerge } from './sorted-merge.mjs'
 import { staticFilter } from './static-filter.mjs'
+import { stronglyConnectedComponentPlans } from './strongly-connected-components.mjs'
 import { structures } from './structures.mjs'
 
 const plans = [
@@ -29,6 +30,7 @@ const plans = [
   ...lsmCompaction,
   ...liveVariables,
   ...dijkstraTargets,
+  ...stronglyConnectedComponentPlans,
   ...keyEncoding,
   ...sortedBlock,
   ...intervalIndex,

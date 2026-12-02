@@ -113,8 +113,9 @@ a package that ships because a table had a gap is a package somebody has to keep
   within `k` hops.
 - **A\* with a heuristic.** Trigger: a caller whose grid or road search visits enough vertices for a heuristic to
   matter.
-- **Strongly connected components, weak components, bridges, and articulation points.** `connectedComponents` rejects a
-  directed graph rather than answering one of these silently. Trigger: a caller that needs one of them by name.
+- **Weak components, bridges, and articulation points.** Use `stronglyConnectedComponents` for mutual reachability on
+  directed graphs and `connectedComponents` for undirected connectivity. Trigger: a caller that needs one of the
+  remaining algorithms.
 - **Minimum spanning tree.** Trigger: `problems/mst` adopting this package and measuring Prim or Kruskal over it.
 - **Euler paths, bipartite checks, induced subgraphs, and a depth-first walk export.** Trigger: a caller that needs one
   of them; `topologicalOrder` already walks depth-first internally.

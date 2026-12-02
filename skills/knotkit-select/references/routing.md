@@ -233,12 +233,12 @@ Use another option for these cases.
 
 ## `knotkit/graph`
 
-Provides breadth-first search, Dijkstra, topological order, and connected components over integer-vertex graphs, stored
-as adjacency lists, compressed sparse rows, or an adjacency matrix
+Provides paths, dependency ordering, and directed or undirected components over integer-vertex graphs, stored as
+adjacency lists, compressed sparse rows, or an adjacency matrix
 
 - find the fewest-hops route between two points or the cheapest routes to selected destinations, all reachable points,
   or between every pair on a small graph
-- order tasks, builds, or courses so every dependency comes first, or find the cycle that makes that impossible
+- order tasks by dependency, find a cycle that prevents a linear order, or schedule mutually dependent modules as groups
 - count the islands or connected pieces of a map, a grid, or a network, and say which piece each item is in
 - decide whether one item can reach another, and list the steps of the path between them
 - ask who depends on an item and what it depends on, with in-degree and out-degree
@@ -249,8 +249,7 @@ Use another option for these cases.
 - merge groups and ask whether two items are connected, without keeping the edges → knotkit/disjoint-set
 - a visited flag per vertex you already index by number → a pre-sized Uint8Array
 - a graph keyed by strings with attributes on every node and edge, or a format such as GraphML → graphology
-- maximum flow, matching, minimum spanning trees, or strongly connected components → Effect's Graph module, until a
-  caller moves one of them here
+- maximum flow, matching, or minimum spanning trees → Effect's Graph module, until a caller moves one of them here
 - an ordered frontier of your own, such as A* with a heuristic → knotkit/heap
 
 ## `knotkit/hash`

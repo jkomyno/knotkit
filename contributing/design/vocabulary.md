@@ -503,9 +503,11 @@ share. On a graph, `weight` is the number an edge stores and `cost` is the callb
 the standard spelling in the shortest-path literature.
 
 An algorithm is named for the problem it answers when its method is invisible to the caller: `breadthFirstSearch`,
-`topologicalOrder`, `connectedComponents`. It keeps its literature name when the caller must check a precondition the
-name carries: `dijkstra` needs non-negative costs, and `floydWarshall` costs `O(n³)` time and `O(n²)` memory. No
-algorithm is spelled `bfs`, `dfs`, `topoSort`, `toposort`, or `shortestPath`.
+`topologicalOrder`, `connectedComponents`, `stronglyConnectedComponents`. Directed strong components group mutually
+reachable vertices and number the groups so every edge between groups points toward a larger label. An algorithm keeps
+its literature name when the caller must check a precondition the name carries: `dijkstra` needs non-negative costs, and
+`floydWarshall` costs `O(n³)` time and `O(n²)` memory. No algorithm is spelled `bfs`, `dfs`, `topoSort`, `toposort`, or
+`shortestPath`.
 
 `hasEdge` is the one total member, as `has` is on a bitset: it answers `false` for an endpoint outside the graph. Every
 other member that takes a vertex validates it and throws.

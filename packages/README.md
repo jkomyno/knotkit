@@ -101,8 +101,8 @@ entrypoint never loads a parser. There is no root entrypoint: import a module by
   equivalent expression
 - [`knotkit/evolution`](./evolution/README.md): Runs deterministic population evolution with index-based parent
   selection and immutable permutation operators
-- [`knotkit/graph`](./graph/README.md): Provides breadth-first search, Dijkstra, topological order, and connected
-  components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix
+- [`knotkit/graph`](./graph/README.md): Provides paths, dependency ordering, and directed or undirected components over
+  integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix
 
 ### Randomness and statistics
 

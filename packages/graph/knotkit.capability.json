@@ -1,10 +1,10 @@
 {
   "module": "knotkit/graph",
   "layer": "structure",
-  "oneLiner": "Provides breadth-first search, Dijkstra, topological order, and connected components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix",
+  "oneLiner": "Provides paths, dependency ordering, and directed or undirected components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix",
   "solves": [
     "find the fewest-hops route between two points or the cheapest routes to selected destinations, all reachable points, or between every pair on a small graph",
-    "order tasks, builds, or courses so every dependency comes first, or find the cycle that makes that impossible",
+    "order tasks by dependency, find a cycle that prevents a linear order, or schedule mutually dependent modules as groups",
     "count the islands or connected pieces of a map, a grid, or a network, and say which piece each item is in",
     "decide whether one item can reach another, and list the steps of the path between them",
     "ask who depends on an item and what it depends on, with in-degree and out-degree",
@@ -24,7 +24,7 @@
       "use": "graphology"
     },
     {
-      "need": "maximum flow, matching, minimum spanning trees, or strongly connected components",
+      "need": "maximum flow, matching, or minimum spanning trees",
       "use": "Effect's Graph module, until a caller moves one of them here"
     },
     {
@@ -226,6 +226,30 @@
         "expected": {
           "count": 3,
           "component": [0, 0, 1, 1, 2]
+        }
+      }
+    },
+    {
+      "name": "stronglyConnectedComponents",
+      "returns": "StronglyConnectedComponentsResult",
+      "summary": "Groups mutually reachable vertices in a directed Adjacency. Returns the count and one label per vertex, with every edge between components pointing from a smaller label to a larger one. O(n + m) on compressed-sparse-row and adjacency-list, O(n² / 32 + m) on an unweighted adjacency-matrix and O(n²) on a weighted one.",
+      "since": "0.2.0",
+      "complexity": null,
+      "mutates": false,
+      "throws": [
+        "DIRECTED_GRAPH_REQUIRED",
+        "INVALID_VERTEX",
+        "INVALID_WEIGHT",
+        "INVALID_VERTEX_COUNT",
+        "INVALID_FLAG",
+        "MAX_CAPACITY_EXCEEDED",
+        "MODIFIED_DURING_ITERATION"
+      ],
+      "example": {
+        "file": "__tests__/examples/stronglyConnectedComponents.ts",
+        "expected": {
+          "count": 3,
+          "component": [0, 0, 1, 2]
         }
       }
     },

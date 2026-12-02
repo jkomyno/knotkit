@@ -47,6 +47,38 @@ if (result.acyclic) result.order // Int32Array [0, 1, 2, 3]
 else result.cycle // the courses that wait on each other
 ```
 
+Group modules with circular dependencies, then read the groups in build order. Each edge runs from prerequisite to
+dependent.
+
+```ts
+import { compressedSparseRowGraph, stronglyConnectedComponents } from 'knotkit/graph'
+
+const modules = ['types', 'schema', 'parser', 'api']
+const dependencies = compressedSparseRowGraph({
+  vertexCount: modules.length,
+  directed: true,
+  weighted: false,
+  edges: [
+    [0, 1],
+    [1, 0],
+    [1, 2],
+    [2, 3],
+  ],
+})
+
+const { count, component } = stronglyConnectedComponents(dependencies)
+const buildGroups = Array.from({ length: count }, (): string[] => [])
+for (const [vertex, name] of modules.entries()) {
+  buildGroups[component[vertex]].push(name)
+}
+buildGroups // [['types', 'schema'], ['parser'], ['api']]
+```
+
+To build a graph of the groups, project each edge through `component` and discard edges that stay inside one group. Pass
+the remaining pairs and `vertexCount: count` to `compressedSparseRowGraph`. The default unweighted simple graph
+coalesces repeated pairs. The component labels already order the groups, so the new graph is useful when you also need
+to traverse dependencies between groups.
+
 The cheapest route, from 1-based input. Pass `n + 1` vertices and leave vertex `0` isolated:
 
 ```ts
@@ -152,9 +184,11 @@ const id = (key: string) => ids.get(key) ?? (ids.set(key, ids.size), ids.size - 
 
 ### Demo
 
-Compare the modeled buffer sizes, then run a traversal over a grid whose neighbors are computed on demand.
+Compare the modeled buffer sizes, run an implicit grid traversal, and group circular build dependencies.
 
-Run `bun run demo:graph` from the repository root to compare graph layouts and explore an implicit grid.
+Run `bun run demo:graph --no-input` from the repository root. On the
+[graph module page](https://knotkit.jkomyno.dev/modules/graph/#try-it), change **Parser back edge** to see the first two
+groups merge while the API stays in its own group.
 
 ![At 2,048 vertices the adjacency matrix stays at 512 KiB, the adjacency list passes it at 29 arcs per vertex, and compressed sparse rows pass it at 63.](./figures/layout-storage.png)
 
@@ -166,6 +200,8 @@ rows exclude the lazy transpose. List storage supports edits. A matrix uses dire
 
 The second plot counts the cells first reached at each distance in a fixed 5 × 5 grid with three blocked cells, beside
 the same grid with no blocked cells. Use an implicit grid when a small neighbor rule can replace stored edges.
+
+![Four modules form three build groups. Types and schema share the first group, followed by parser and API.](./figures/build-groups.png)
 
 ## Choose an implementation
 
@@ -252,6 +288,7 @@ a failing edge leaves no graph behind.
 | `dijkstra(adjacency, { sources, target?, targets?, cost?, trace? })` | `{ distance: Float64Array, parent }`; `Infinity` marks unreached                              |
 | `topologicalOrder(adjacency)`                                        | `{ acyclic: true, order }` or `{ acyclic: false, cycle }`                                     |
 | `connectedComponents(adjacency)`                                     | `{ count, component }`, labels numbered by each component's smallest vertex                   |
+| `stronglyConnectedComponents(adjacency)`                             | `{ count, component }`, labels in topological order on a directed graph                       |
 | `floydWarshall(graph)`                                               | `{ negativeCycle: false, distance }` (row-major `n × n`) or `{ negativeCycle: true, vertex }` |
 | `path(result, target)`                                               | the vertices from a source to `target`, or `undefined` when unreached                         |
 | `gridAdjacency({ rows, columns, connectivity?, open?, passable? })`  | an `Adjacency` over cells `row * columns + column`, with `cell(row, column)`                  |
@@ -267,12 +304,13 @@ float64 sums, subject to rounding. A sum that overflows to `Infinity` reads as u
 keep their literature names because each carries a precondition you check: `dijkstra` needs non-negative costs, and
 `floydWarshall` costs `O(n³)` time and `8n²` bytes, plus a Bellman-Ford pass over the rows when it finds a negative
 cycle, so the vertex it names lies on that cycle. A cycle and a negative cycle are answers, not errors.
-`topologicalOrder` needs a directed graph, and `connectedComponents` an undirected one. On a grid, `open` closes cells
-and keeps the grid undirected, and `passable` refuses single moves and makes it directed.
+`topologicalOrder` and `stronglyConnectedComponents` need a directed graph. `connectedComponents` needs an undirected
+one. On a grid, `open` closes cells and keeps the grid undirected, and `passable` refuses single moves and makes it
+directed.
 
-`bun run check:structures graph` includes a bounded model of multi-target Dijkstra. Across all three graph layouts, it
-checks distances, parents, and which rows are expanded for all 32 edge subsets and 8 goal subsets of a four-vertex
-directed graph. The model computes its answers by enumerating paths on that graph.
+Strong component labels are dense in `0 … count - 1`. Edges between different labels point forward. Independent groups
+can have several valid orders. The result is the same across layouts for the same vertex IDs and ordered rows. Every
+isolated vertex has its own label. Self-loops and parallel edges leave the grouping unchanged.
 
 Pass `trace: []` to `dijkstra` to record each step for replay: `{ kind: 'settle', vertex, distance }` when a vertex
 leaves the frontier, and `{ kind: 'relax', from, to, weight, distance, improved }` for each edge into an unsettled
@@ -326,6 +364,12 @@ Every throw is a `GraphInvalidInputError` or a `GraphParseError` with a `code` f
 | `GRAPH_PARSE_ERROR_CODES`                              | `deserializeGraph` receives malformed, truncated, over-budget, or inconsistent bytes                                |
 
 ## Performance
+
+The strong-components benchmark compares iterative Tarjan with a two-pass Kosaraju reference built on the public
+adjacency API. The build graphs have 1,024 and 16,384 vertices, with rings of 16 mutually dependent modules and edges to
+the next group. The graph and the reference's reverse rows are prepared before timing. Both solvers return the same
+component labels and count. Run `bun test --conditions=@knotkit/source --rerun-each=4 ./__tests__/bench/*.bench.ts` from
+`packages/graph` and add `-t stronglyConnectedComponents` to select this comparison.
 
 Measured on an Apple M1 Pro, macOS 14.4, inside the Vitest bench runner, under Bun 1.4.0 (JSC) and Node.js 26.8.1 (V8),
 over the seeded inputs `__tests__/bench/graph.bench.ts` builds. Each value is the mean of the run's samples, with every
@@ -414,12 +458,30 @@ per vertex rather than one per neighbor. `breadthFirstSearch` reads the rows of 
 `knotkit/heap`'s indexed `minPriorityQueue`, using `updateKey` for decrease-key. `topologicalOrder` runs Kahn's
 algorithm, then a depth-first walk over the vertices it left behind to extract one cycle.
 
+`stronglyConnectedComponents` uses iterative Tarjan. A depth-first stack tracks suspended row walks. A second stack
+holds vertices whose components are still open. When a vertex cannot reach an earlier open vertex through its remaining
+descendants, the algorithm closes its component. It closes sinks first, then reverses the labels in one pass. It reads
+each row once, uses `O(n)` workspace on packed rows and adjacency lists, and copies only active rows when the adjacency
+reuses its row buffer. That takes up to `O(n + m)` workspace on a matrix or callback adjacency.
+
+### Formal verification
+
+`bun run check:structures graph` checks strong components on all 512 directed edge masks, including self-loops, on three
+vertices across all three layouts. The [model](../../verification/models/StronglyConnectedComponents.tla) enumerates
+paths independently. It checks that equal labels mean mutual reachability, labels are dense, and each edge between
+components points toward a larger label. Removing label reversal fails on `0 → 1`. Ignoring low-link updates from active
+neighbors fails on `0 ↔ 1`.
+
+The same command checks multi-target Dijkstra over all 32 edge subsets and eight goal subsets of a four-vertex graph. It
+compares distances, parents, and expanded rows against an independent enumeration of paths.
+
 ## References
 
 - Yousef Saad,
   [_Iterative Methods for Sparse Linear Systems_](https://www-users.cse.umn.edu/~saad/IterMethBook_2ndEd.pdf), §3.4 —
   the compressed sparse row format.
 - Arthur B. Kahn, "Topological sorting of large networks", _Communications of the ACM_ 5(11), 1962.
+- Robert Tarjan, ["Depth-First Search and Linear Graph Algorithms"](https://doi.org/10.1137/0201010), 1972.
 - Edsger W. Dijkstra, "A note on two problems in connexion with graphs", _Numerische Mathematik_ 1, 1959.
 - Robert W. Floyd, "Algorithm 97: Shortest path", _Communications of the ACM_ 5(6), 1962.
 - [petgraph](https://docs.rs/petgraph) and the [Boost Graph Library](https://www.boost.org/libs/graph) — algorithms

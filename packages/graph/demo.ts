@@ -1,6 +1,15 @@
-import { __GRAPH_LAYOUTS, GRAPH_KINDS, breadthFirstSearch, dijkstra, gridAdjacency } from 'knotkit/graph'
-import { readRange } from '../../scripts/demos/types'
-import type { Demo, DemoResult, DemoValues, Figure, RangeInput } from '../../scripts/demos/types'
+import {
+  __GRAPH_LAYOUTS,
+  GRAPH_KINDS,
+  breadthFirstSearch,
+  compressedSparseRowGraph,
+  dijkstra,
+  type GraphEdgeTuple,
+  gridAdjacency,
+  stronglyConnectedComponents,
+} from 'knotkit/graph'
+import { readRange, readSelect } from '../../scripts/demos/types'
+import type { Demo, DemoResult, DemoValues, Figure, RangeInput, SelectInput } from '../../scripts/demos/types'
 
 const degrees = [1, 2, 4, 8, 16, 32, 64, 128, 256]
 const vertexCountInput: RangeInput = {
@@ -12,6 +21,16 @@ const vertexCountInput: RangeInput = {
   step: 1,
   value: 2048,
   scale: 'power-of-two',
+}
+const parserBackEdge: SelectInput = {
+  kind: 'select',
+  id: 'parserBackEdge',
+  label: 'Parser back edge',
+  options: [
+    { value: 'absent', label: 'No back edge' },
+    { value: 'present', label: 'Parser is also a prerequisite of types' },
+  ],
+  value: 'absent',
 }
 const grouped = new Intl.NumberFormat('en-US').format
 const argmax = (values: readonly number[]): number => values.indexOf(Math.max(...values))
@@ -63,6 +82,51 @@ function rowStorage(vertexCount: number): Figure {
   }
 }
 
+function buildGroups(values?: DemoValues): { readonly summary: string; readonly figure: Figure } {
+  const modules = ['types', 'schema', 'parser', 'api']
+  const edges: GraphEdgeTuple[] = [
+    [0, 1],
+    [1, 0],
+    [1, 2],
+    [2, 3],
+  ]
+
+  if (readSelect(parserBackEdge, values) === 'present') {
+    edges.push([2, 0])
+  }
+
+  const graph = compressedSparseRowGraph({ vertexCount: modules.length, directed: true, weighted: false, edges })
+  const { count, component } = stronglyConnectedComponents(graph)
+  const groups = Array.from({ length: count }, (): string[] => [])
+
+  for (const [vertex, name] of modules.entries()) {
+    groups[component[vertex]].push(name)
+  }
+
+  const positions = groups.map((_, index) => index + 1)
+
+  return {
+    summary: `Build ${count} groups in order: ${groups.map((group) => group.join(' + ')).join(' → ')}.`,
+    figure: {
+      id: 'build-groups',
+      plots: [
+        {
+          title: `${modules.length} modules form ${count} build groups`,
+          xLabel: 'Build order',
+          yLabel: 'Modules per group',
+          xTicks: positions.map((value, index) => ({ value, label: groups[index].join(' + ') })),
+          yTicks: [0, 1, 2, 3].map((value) => ({ value, label: String(value) })),
+          yLimits: [0, 3.5],
+          legend: false,
+          series: [
+            { label: 'Modules', x: positions, y: groups.map(({ length }) => length), kind: 'bar', colorIndex: 0 },
+          ],
+        },
+      ],
+    },
+  }
+}
+
 function routes(values?: DemoValues): DemoResult {
   const vertexCount = readRange(vertexCountInput, values)
   const distances = GRAPH_KINDS.map((kind) => {
@@ -88,12 +152,14 @@ function routes(values?: DemoValues): DemoResult {
   const open = breadthFirstSearch(gridAdjacency({ rows: 5, columns: 5 }), { sources: [0] })
   const openReachable = steps.map((step) => [...open.distance].filter((distance) => distance === step).length)
   const thinned = steps.filter((step) => reachable[step] < openReachable[step])
+  const groups = buildGroups(values)
 
   return {
     summary: [
       `Dijkstra finds distance ${distances.join(' / ')} across packed rows, list, and matrix on the same weighted edges.`,
       `The storage model counts buffers for fresh, unweighted layouts over ${grouped(vertexCount)} vertices.`,
       `Implicit grid BFS finds ${fromCorner.visitOrder.length} reachable cells without storing edges.`,
+      groups.summary,
     ],
     figures: [
       rowStorage(vertexCount),
@@ -124,13 +190,14 @@ function routes(values?: DemoValues): DemoResult {
           },
         ],
       },
+      groups.figure,
     ],
   }
 }
 
 export const demo: Demo = {
-  title: 'Choosing a graph representation',
-  context: 'Graph layouts store the same edges in different ways, which changes their storage and traversal costs.',
-  inputs: [vertexCountInput],
+  title: 'Routes, storage, and build dependencies',
+  context: 'Compare graph layouts and group circular build dependencies.',
+  inputs: [vertexCountInput, parserBackEdge],
   build: routes,
 }
