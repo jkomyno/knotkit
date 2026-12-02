@@ -101,7 +101,15 @@ const otherFactories = {
     'rotateLeftMutation',
     'rotateRightMutation',
   ],
-  graph: ['breadthFirstSearch', 'topologicalOrder', 'connectedComponents', 'floydWarshall', 'path'],
+  graph: [
+    'breadthFirstSearch',
+    'topologicalOrder',
+    'connectedComponents',
+    'floydWarshall',
+    'transitiveClosure',
+    'reaches',
+    'path',
+  ],
   hash: ['xxh64', 'hashFromIdentity'],
   // The encodeKeyTuple replays also decode, compare and invert every key they check.
   'key-encoding': ['commonPrefixLength', 'compareBytes', 'decodeKeyTuple', 'invertKeyBytes'],

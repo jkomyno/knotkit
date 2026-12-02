@@ -10,7 +10,9 @@ import {
   type GraphKind,
   breadthFirstSearch,
   dijkstra,
+  floydWarshall,
   gridAdjacency,
+  transitiveClosure,
 } from '../../src'
 import { deserializeGraph, serializeGraph } from '../../src/wire'
 
@@ -344,6 +346,79 @@ for (const density of [0.05, 0.25, 0.5]) {
     )
   })
 }
+
+const CLOSURE_VERTICES = 2_000
+
+function acyclicEdges(vertexCount: number, degree: number, seed: number): GraphEdges {
+  const random = splitmix32(seed)
+  const edgeCount = Math.round(vertexCount * degree)
+  const sources = new Int32Array(edgeCount)
+  const targets = new Int32Array(edgeCount)
+
+  for (let edge = 0; edge < edgeCount; edge += 1) {
+    const source = Math.floor((edge * (vertexCount - 1)) / edgeCount)
+
+    sources[edge] = source
+    targets[edge] = source + 1 + uniformInt(random, vertexCount - source - 1)
+  }
+
+  return { sources, targets, weights: undefined }
+}
+
+for (const [shape, degree] of [
+  ['random', 1.3],
+  ['random', 10],
+  ['acyclic', 1.3],
+  ['acyclic', 10],
+] as const) {
+  benchmark(`transitiveClosure (n = 2,000, m / n = ${degree}, shape = ${shape})`, async ({ bench }) => {
+    const edges =
+      shape === 'random'
+        ? randomEdges(CLOSURE_VERTICES, degree, 0xc105, false)
+        : acyclicEdges(CLOSURE_VERTICES, degree, 0xc105)
+    const graphs = buildAll(CLOSURE_VERTICES, edges, false)
+    const [baselineKind, baselineGraph] = graphs[0]
+    const expected = transitiveClosure(baselineGraph)
+
+    for (const [kind, graph] of graphs) {
+      expect({ kind, ...transitiveClosure(graph) }).toStrictEqual({ kind, ...expected })
+    }
+
+    await bench.compare(
+      ...graphs.map(([kind, graph]) =>
+        bench(`kind = ${kind}`, () => {
+          sink[0] = transitiveClosure(graph).rows.length
+        }),
+      ),
+      bench(`breadthFirstSearch from every vertex, kind = ${baselineKind}`, () => {
+        let reached = 0
+
+        for (let source = 0; source < CLOSURE_VERTICES; source += 1) {
+          reached += breadthFirstSearch(baselineGraph, { sources: [source] }).visitOrder.length
+        }
+
+        sink[0] = reached
+      }),
+      HEAVY_OPTIONS,
+    )
+  })
+}
+
+benchmark('transitiveClosure against floydWarshall (n = 500, m / n = 2)', async ({ bench }) => {
+  const [[, graph]] = buildAll(500, randomEdges(500, 2, 0xc105, false), false)
+
+  await bench.compare(
+    bench('transitiveClosure', () => {
+      sink[0] = transitiveClosure(graph).rows.length
+    }),
+    bench('floydWarshall', () => {
+      const result = floydWarshall(graph)
+
+      sink[0] = result.negativeCycle ? -1 : result.distance.length
+    }),
+    HEAVY_OPTIONS,
+  )
+})
 
 benchmark('edges, conversion, serializeGraph, and deserializeGraph (n = 100,000, m / n = 10)', async ({ bench }) => {
   const edges = randomEdges(SPARSE_VERTICES, 10, 0x5eed, true)

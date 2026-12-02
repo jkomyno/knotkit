@@ -178,8 +178,9 @@ construction, and how dense the graph is.
 | edges or vertices arrive after construction                                     | `adjacencyListGraph`       |
 | no pair repeats, at least 5% of vertex pairs are edges, and you probe `hasEdge` | `adjacencyMatrixGraph`     |
 
-`floydWarshall` runs on every layout and allocates its own `8n²`-byte distance matrix, so an all-pairs question does not
-pick the layout: build the graph by the rows above and pass it in.
+`floydWarshall` runs on every layout and allocates its own `8n²`-byte distance matrix, and `transitiveClosure` its own
+`4n⌈n / 32⌉`-byte bit matrix, so an all-pairs question does not pick the layout: build the graph by the rows above and
+pass it in.
 
 `compressed-sparse-row` is the recommended default and the first entry in `GRAPH_KINDS`. It is the smallest layout, it
 cannot change after construction, and its rows are contiguous, so a search walks memory in order: in the benchmark
@@ -253,6 +254,8 @@ a failing edge leaves no graph behind.
 | `topologicalOrder(adjacency)`                                        | `{ acyclic: true, order }` or `{ acyclic: false, cycle }`                                     |
 | `connectedComponents(adjacency)`                                     | `{ count, component }`, labels numbered by each component's smallest vertex                   |
 | `floydWarshall(graph)`                                               | `{ negativeCycle: false, distance }` (row-major `n × n`) or `{ negativeCycle: true, vertex }` |
+| `transitiveClosure(adjacency)`                                       | `{ rowWords, rows }`, one bit per vertex pair in a row-major `Uint32Array`                    |
+| `reaches(closure, from, to)`                                         | whether a walk of one or more edges leads from `from` to `to`                                 |
 | `path(result, target)`                                               | the vertices from a source to `target`, or `undefined` when unreached                         |
 | `gridAdjacency({ rows, columns, connectivity?, open?, passable? })`  | an `Adjacency` over cells `row * columns + column`, with `cell(row, column)`                  |
 
@@ -269,6 +272,12 @@ keep their literature names because each carries a precondition you check: `dijk
 cycle, so the vertex it names lies on that cycle. A cycle and a negative cycle are answers, not errors.
 `topologicalOrder` needs a directed graph, and `connectedComponents` an undirected one. On a grid, `open` closes cells
 and keeps the grid undirected, and `passable` refuses single moves and makes it directed.
+
+`transitiveClosure` answers reachability for every pair at once, in `4n⌈n / 32⌉` bytes: 504 KB at `n = 2,000`. Bit
+`to & 31` of `rows[from * rowWords + (to >>> 5)]` is set when `from` reaches `to`, and `reaches(closure, from, to)`
+reads that bit after checking both vertices. A vertex reaches itself only along a cycle: a self-loop, a directed cycle
+through it, or, on an undirected graph, any edge it has, walked there and back. Weights do not change the answer. For
+one source, `breadthFirstSearch` is cheaper; for distances between every pair, use `floydWarshall`.
 
 `bun run check:structures graph` includes a bounded model of multi-target Dijkstra. Across all three graph layouts, it
 checks distances, parents, and which rows are expanded for all 32 edge subsets and 8 goal subsets of a four-vertex
@@ -372,6 +381,22 @@ Dense graphs, `n = 2,000`, 100,000 random `hasEdge` probes and one breadth-first
 | search, packed rows    | 0.36 ms | 0.26 ms | 0.87 ms | 1.2 ms | 1.5 ms  | 2.3 ms |
 | search, list           | 0.20 ms | 0.23 ms | 0.75 ms | 1.2 ms | 1.5 ms  | 2.2 ms |
 
+Transitive closure, `n = 2,000`, measured under `bun test` with Bun 1.4.4 (JSC) on an Apple M1 Pro, macOS 14.4.1. Each
+value is the median of 8 samples from one run; a second run differed by up to 0.4 ms on a closure cell and 2 ms on a
+search cell. The acyclic graphs send each edge to a uniform later vertex:
+
+| Workload, median time                  | random, `m / n = 1.3` | random, `m / n = 10` | acyclic, `m / n = 1.3` | acyclic, `m / n = 10` |
+| -------------------------------------- | --------------------- | -------------------- | ---------------------- | --------------------- |
+| `transitiveClosure`, packed rows       | 0.7 ms                | 0.4 ms               | 0.4 ms                 | 1.6 ms                |
+| `transitiveClosure`, list              | 0.6 ms                | 0.5 ms               | 0.4 ms                 | 1.6 ms                |
+| `transitiveClosure`, matrix            | 1.0 ms                | 0.9 ms               | 0.6 ms                 | 1.9 ms                |
+| `breadthFirstSearch` from every vertex | 18 ms                 | 68 ms                | 4.9 ms                 | 23 ms                 |
+
+The word ORs bound the closure. A random graph at these degrees is mostly one strongly connected component, so it merges
+few rows and copies one to every vertex. An acyclic graph is a component per vertex and merges a 63-word row per edge,
+about 1.3 million word operations at `m / n = 10`. At `n = 500` and `m / n = 2`, `transitiveClosure` takes 0.05 ms and
+`floydWarshall` 32 ms.
+
 A breadth-first search over a 1,000 × 1,000 `gridAdjacency` with 30% of cells closed takes 68 ms on JSC and 132 ms on
 V8, against 20 ms and 29 ms for a hand-written loop over the same board. The grid computes every move through `open`, so
 a hot loop over a fixed board is faster stored as a `compressedSparseRowGraph`.
@@ -413,6 +438,11 @@ per vertex rather than one per neighbor. `breadthFirstSearch` reads the rows of 
 `Adjacency` is read through `forEachNeighbor` with one visitor per search. `dijkstra` orders its frontier with
 `knotkit/heap`'s indexed `minPriorityQueue`, using `updateKey` for decrease-key. `topologicalOrder` runs Kahn's
 algorithm, then a depth-first walk over the vertices it left behind to extract one cycle.
+
+`transitiveClosure` copies the rows once into packed arrays, then runs Tarjan's strongly connected components algorithm
+without recursion. Tarjan finishes a component only after every component it reaches, so the component's row is the
+targets of its edges plus the rows of the components those edges enter, each merged once with a 32-bit OR per word.
+Every vertex of a component reaches the same vertices, so the component's row is copied to each of them.
 
 ## References
 

@@ -258,7 +258,8 @@ as adjacency lists, compressed sparse rows, or an adjacency matrix
   or between every pair on a small graph
 - order tasks, builds, or courses so every dependency comes first, or find the cycle that makes that impossible
 - count the islands or connected pieces of a map, a grid, or a network, and say which piece each item is in
-- decide whether one item can reach another, and list the steps of the path between them
+- decide whether one item can reach another, list the steps of the path between them, or answer it for every pair at
+  once, such as every task's transitive dependencies
 - ask who depends on an item and what it depends on, with in-degree and out-degree
 - store a graph from an edge list as compact typed arrays, and persist it as bytes
 

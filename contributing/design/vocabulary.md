@@ -485,6 +485,7 @@ interns them with a `Map` in two lines. The words below are the ones a graph nee
 | `distance` / `parent` / `visitOrder`     | search results indexed by vertex: hops or summed weight, the previous vertex, and the order of discovery | `dist`, `prev`, `predecessors`, `discoveryOrder`     |
 | `order` / `cycle` / `acyclic`            | a topological order, one directed cycle, and the flag that says which of the two a result holds          | `sorted`, `hasCycle`, `isDag`                        |
 | `negativeCycle`                          | the flag that says an all-pairs result found a cycle of negative total weight                            | `hasNegativeCycle`, `invalid`                        |
+| `reaches` / `rows` / `rowWords`          | whether a walk of one or more edges joins two vertices, a closure's bit matrix, and its words per row    | `canReach`, `isReachable`, `matrix`, `stride`        |
 | `component` / `count`                    | a component label per vertex, and how many components exist                                              | `componentId`, `labels`, `islands`                   |
 | `path`                                   | the vertices from a source to a target, read from a result's `parent` array                              | `route`, `trail`, `reconstructPath`                  |
 | `gridAdjacency` / `cell`                 | an `Adjacency` over a rows × columns board, and the vertex id of one board position                      | `gridGraph`, `tile`, `square`                        |
@@ -507,9 +508,9 @@ share. On a graph, `weight` is the number an edge stores and `cost` is the callb
 the standard spelling in the shortest-path literature.
 
 An algorithm is named for the problem it answers when its method is invisible to the caller: `breadthFirstSearch`,
-`topologicalOrder`, `connectedComponents`. It keeps its literature name when the caller must check a precondition the
-name carries: `dijkstra` needs non-negative costs, and `floydWarshall` costs `O(n³)` time and `O(n²)` memory. No
-algorithm is spelled `bfs`, `dfs`, `topoSort`, `toposort`, or `shortestPath`.
+`topologicalOrder`, `connectedComponents`, `transitiveClosure`. It keeps its literature name when the caller must check
+a precondition the name carries: `dijkstra` needs non-negative costs, and `floydWarshall` costs `O(n³)` time and `O(n²)`
+memory. No algorithm is spelled `bfs`, `dfs`, `topoSort`, `toposort`, or `shortestPath`.
 
 `hasEdge` is the one total member, as `has` is on a bitset: it answers `false` for an endpoint outside the graph. Every
 other member that takes a vertex validates it and throws.
